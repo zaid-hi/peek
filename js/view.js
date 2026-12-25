@@ -2,7 +2,7 @@
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 // a spring: moves towards its target with a little follow-through
 class Spr{constructor(w,z){this.w=w;this.z=z;this.x=this.v=0}to(t,dt){let n=Math.ceil(dt*240)||1;const h=dt/n;while(n--){this.v+=((t-this.x)*this.w*this.w-2*this.z*this.w*this.v)*h;this.x+=this.v*h}return this.x}}
-const ANG=[7,8,17,18],GHOSTS=7;
+const ANG=[7,8,17,18],GHOSTS=MOB?0:7;
 class View{
   constructor(){this.root=new THREE.Group();this.k={};this.t=0;const f=()=>new Float32Array(PN);this.p=f();this.n=f();this.n2=f();this.pp=f();this.o0=f();this.v0=f();this.pv=f();this.ot=9;this.ct=0;this.stop=0;this.lookT=9;this.shT=9;this.bw=0;this.heat=0;this.li=0;
     this.sx=new Spr(17,.62);this.sy=new Spr(17,.62);this.ln=new Spr(11,.6);this.fb=new Spr(11,.7);this.jy=new Spr(13,.55);this.hx=new Spr(9,.5);this.hy=new Spr(9,.5);this.hz=new Spr(9,.5);
