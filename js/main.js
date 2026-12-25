@@ -37,8 +37,8 @@ document.addEventListener('mousedown',e=>{if(!locked||!G.on)return;e.preventDefa
 document.addEventListener('mouseup',e=>{if(e.button===0)trig=false;else if(e.button===2)trig2=false});
 document.addEventListener('wheel',e=>{if(!G.on||!locked)return;e.preventDefault();if(now()-wheelT>90){wheelT=now();const n=[0,1,2].filter(i=>i>1||me.lo[i]),i=n.indexOf(me.slot);swap(n[(i+(e.deltaY>0?1:-1)+n.length)%n.length])}},{passive:false});let wheelT=0;
 document.addEventListener('contextmenu',e=>{if(G.on)e.preventDefault()});
-const MAPK={KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',Space:'j',KeyC:'c',ShiftLeft:'w',ControlLeft:'c'};
-addEventListener('keydown',e=>{if(!G.on||!locked)return;const k=e.code==='ControlLeft'&&!(keyLock&&document.fullscreenElement)&&!TEST?0:MAPK[e.code];if(k){K[k]=1;e.preventDefault();}else if(e.repeat){}else if(e.code==='KeyR')reload();else if(e.code==='KeyB')buy(buyT?0:1);else if(/^Digit\d$/.test(e.code)){const n=+e.code[5];if(buyT)buyPick(n);else if(n>0&&n<4)swap(n-1)}else if(e.code==='KeyQ')swap(me.lastSlot);else if(e.code==='KeyF')inspect();else if(e.code==='Tab')e.preventDefault()});
+const MAPK={KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',Space:'j',KeyC:'c',ShiftLeft:'w',ControlLeft:'c',ControlRight:'c'};
+addEventListener('keydown',e=>{if(!G.on||!locked)return;const k=MAPK[e.code];if(e.ctrlKey)e.preventDefault();if(k){K[k]=1;e.preventDefault();}else if(e.repeat){}else if(e.code==='KeyR')reload();else if(e.code==='KeyB')buy(buyT?0:1);else if(/^Digit\d$/.test(e.code)){const n=+e.code[5];if(buyT)buyPick(n);else if(n>0&&n<4)swap(n-1)}else if(e.code==='KeyQ')swap(me.lastSlot);else if(e.code==='KeyF')inspect();else if(e.code==='Tab')e.preventDefault()});
 addEventListener('keyup',e=>{const k=MAPK[e.code];if(k)K[k]=0});
 addEventListener('beforeunload',e=>{if(G.on&&G.st!=='end'&&!TEST)e.preventDefault()});
 function reload(){if(G.st==='live'&&me.reload()){SFX.reload(me.g);if(net.live)net.tx({k:'rl'})}}

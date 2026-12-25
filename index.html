@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Peek</title>
 <meta name="description" content="1v1 aim duels in the browser. Eleven guns, three knives, against the computer or a friend.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23161a1d'/%3E%3Cpath d='M16 5v8M16 19v8M5 16h8M19 16h8' stroke='%2346f08a' stroke-width='3'/%3E%3C/svg%3E"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"><link rel="stylesheet" href="style.css?v=6"></head>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23161a1d'/%3E%3Cpath d='M16 5v8M16 19v8M5 16h8M19 16h8' stroke='%2346f08a' stroke-width='3'/%3E%3C/svg%3E"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"><link rel="stylesheet" href="style.css?v=7"></head>
 <body class="loading"><canvas id="c"></canvas><canvas id="x" aria-hidden="true"></canvas>
 <div id="scope" hidden><i></i><b></b></div><div id="hurt"></div><div id="dir"></div>
 <section id="hud" aria-live="off"><div id="score"><span class="me"><em id="n0">You</em><b id="s0">0</b></span><time id="clock">1:00</time><span class="foe"><b id="s1">0</b><em id="n1">Computer</em></span></div>
@@ -35,7 +35,7 @@
   <div class="row"><span>Knife finish</span><div class="seg fin" data-key="kfin"><button data-v="0" class="f0">Plain</button><button data-v="1" class="f1">Fade</button><button data-v="2" class="f2">Doppler</button><button data-v="3" class="f3">Tiger</button><button data-v="4" class="f4">Marble</button><button data-v="5" class="f5">Emerald</button><button data-v="6" class="f6">Ruby</button></div></div>
   <p id="kst"></p><button class="big" id="kdone">Done</button></div>
  <p class="foot"><button id="open">Mouse, crosshair and settings</button></p>
- <dl><div><dt>W A S D</dt><dd>Move</dd></div><div><dt>Left click</dt><dd>Fire, slash</dd></div><div><dt>Right click</dt><dd>Scope, stab</dd></div><div><dt>C</dt><dd>Crouch</dd></div><div><dt>Shift</dt><dd>Walk silently</dd></div><div><dt>Space</dt><dd>Jump</dd></div><div><dt>R</dt><dd>Reload</dd></div><div><dt>1 2 3, Q, wheel</dt><dd>Gun, pistol, knife</dd></div><div><dt>B</dt><dd>Change guns</dd></div><div><dt>F</dt><dd>Inspect</dd></div></dl>
+ <dl><div><dt>W A S D</dt><dd>Move</dd></div><div><dt>Left click</dt><dd>Fire, slash</dd></div><div><dt>Right click</dt><dd>Scope, stab</dd></div><div><dt>Ctrl or C</dt><dd>Crouch</dd></div><div><dt>Shift</dt><dd>Walk silently</dd></div><div><dt>Space</dt><dd>Jump</dd></div><div><dt>R</dt><dd>Reload</dd></div><div><dt>1 2 3, Q, wheel</dt><dd>Gun, pistol, knife</dd></div><div><dt>B</dt><dd>Change guns</dd></div><div><dt>F</dt><dd>Inspect</dd></div></dl>
  <details><summary>Credits</summary><p>Soldier: Microsoft Rocketbox (MIT), changed. Pistol, bolt rifle, crate, barrel, barrier, surfaces and skies: <a href="https://polyhaven.com">Poly Haven</a> (CC0). Recoil measurements: akiver/cs-spray-patterns (MIT). 3D library: three.js (MIT). Online: PeerJS (MIT).</p></details>
 </main>
 <section id="pause" class="panel" hidden><div><h2 id="ph">Paused</h2><p id="pp"></p><button class="big" id="pfree" hidden>Play without mouse capture</button><button class="big" id="resume">Resume</button><button id="pset">Settings</button><button id="quit">Leave duel</button></div></section>
@@ -64,6 +64,6 @@
  <div class="f"><label for="s-vol">Volume</label><input type="range" id="s-vol" min="0" max="100" step="5"><output></output></div>
  <button class="big" id="done">Done</button></div></section>
 <div id="load"><h1>Peek</h1><p id="lm">Loading</p></div>
-<script src="vendor/three.js?v=6"></script><script src="vendor/peerjs.js?v=6"></script>
-<script src="data/surf.js?v=6"></script><script src="data/sky.js?v=6"></script><script src="data/models.js?v=6"></script><script src="data/guns.js?v=6"></script>
-<script src="js/core.js?v=6"></script><script src="js/maps.js?v=6"></script><script src="js/sim.js?v=6"></script><script src="js/knife.js?v=6"></script><script src="js/body.js?v=6"></script><script src="js/view.js?v=6"></script><script src="js/post.js?v=6"></script><script src="js/audio.js?v=6"></script><script src="js/bot.js?v=6"></script><script src="js/net.js?v=6"></script><script src="js/fx.js?v=6"></script><script src="js/main.js?v=6"></script></body></html>
+<script src="vendor/three.js?v=7"></script><script src="vendor/peerjs.js?v=7"></script>
+<script src="data/surf.js?v=7"></script><script src="data/sky.js?v=7"></script><script src="data/models.js?v=7"></script><script src="data/guns.js?v=7"></script>
+<script src="js/core.js?v=7"></script><script src="js/maps.js?v=7"></script><script src="js/sim.js?v=7"></script><script src="js/knife.js?v=7"></script><script src="js/body.js?v=7"></script><script src="js/view.js?v=7"></script><script src="js/post.js?v=7"></script><script src="js/audio.js?v=7"></script><script src="js/bot.js?v=7"></script><script src="js/net.js?v=7"></script><script src="js/fx.js?v=7"></script><script src="js/main.js?v=7"></script></body></html>
