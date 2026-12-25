@@ -18,7 +18,18 @@ const _cib=window.createImageBitmap.bind(window);window.createImageBitmap=async(
 const texC={};
 const tex=(n,srgb,rep)=>texC[n]||(texC[n]=(async()=>{const im=await createImageBitmap(new Blob([bytes(n)],{type:mime(n)}));const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);
   const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.flipY=!!rep;t.anisotropy=8;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})());
-const glb=n=>new Promise((y,x)=>new THREE.GLTFLoader().parse(bytes(n).buffer,'',y,x));
+// Models are stored packed (tools/squeeze.py says how). This turns one back into an ordinary GLB.
+async function unpack(b){const u=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()),n=new DataView(u.buffer).getUint32(0,true),j=JSON.parse(new TextDecoder().decode(u.subarray(4,4+n))),L=j.buffers[0].byteLength,g=new ArrayBuffer(28+n+L),d=new DataView(g),B=28+n;let p=4+n;
+  [0x46546C67,2,28+n+L,n,0x4E4F534A].forEach((v,i)=>d.setUint32(i*4,v,true));new Uint8Array(g,20,n).set(u.subarray(4,4+n));d.setUint32(20+n,L,true);d.setUint32(24+n,0x4E4942,true);
+  for(const[k,o,c,w,lo,st]of j.z){const at=B+o;
+    if(k==='r'){const q=new Uint8Array(g,at,c*w);for(let i=0;i<w;i++)for(let v=0;v<c;v++)q[v*w+i]=u[p++]}
+    else if(k==='i'){const q=w===4?new Uint32Array(g,at,c):w===2?new Uint16Array(g,at,c):new Uint8Array(g,at,c);let a=0;for(let v=0;v<c;v++,p++){const z=(u[p]|u[p+c]<<8|u[p+2*c]<<16|u[p+3*c]<<24)>>>0;a+=z&1?-((z+1)/2):z/2;q[v]=a}p+=3*c}
+    else{const q=new Float32Array(g,at,c*w);for(let i=0;i<w;i++){let a=0;for(let v=0;v<c;v++,p++){const z=u[p]|u[p+c]<<8;a+=z&1?-(z+1>>1):z>>1;const r=k==='q'?a&65535:a<<16>>16;q[v*w+i]=k==='q'?lo[i]+r*st[i]:r/1023}p+=c}
+      if(k==='n')for(let v=0;v<c*3;v+=3){const l=1/(Math.hypot(q[v],q[v+1],q[v+2])||1);q[v]*=l;q[v+1]*=l;q[v+2]*=l}}}
+  return g}
+// all start straight away, so nothing waits for its turn
+const packed={};for(const n in window.ASSETS||{})if(n.endsWith('.glb')){packed[n]=unpack(bytes(n));packed[n].catch(()=>{})}
+const glb=async n=>{const g=await(packed[n]||unpack(bytes(n)));delete packed[n];return new Promise((y,x)=>new THREE.GLTFLoader().parse(g,'',y,x))};
 const pbr=async(n,rep,o={})=>{const[d,m,a]=await Promise.all([tex(n+'_d',true,rep),tex(n+'_n',false,rep),ASSETS[n+'_a']?tex(n+'_a',false,rep):null]);
   return new THREE.MeshStandardMaterial({map:d,normalMap:m,...(a?{roughnessMap:a,metalnessMap:a,metalness:1,roughness:1}:{roughness:.85}),...o})};
 // Rays against the solid boxes of the current map. Returns distance or Infinity.
