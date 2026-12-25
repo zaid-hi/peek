@@ -18,13 +18,13 @@ const HOLD={
  deagle:{...PR,R:[.012,-.038,.038],L:[-.028,-.058,.02],ML:[0,-.14,.055],muzzle:[0,.04,-.17],port:[.012,.055,-.04],at:[.07,-.108,-.37],fl:.24}};
 const Kit={
  async load(){
-  const S=(c,m,r)=>({c,m,r}),wood=await pbr('rosewood_veneer1',true,{color:new THREE.Color(.74,.62,.42)}),pm=await pbr('pistol'),bm=await pbr('bolt'),bx=await pbr('boltx');
+  const S=(c,m,r)=>({c,m,r}),wood=await pbr('rosewood_veneer1',true,{color:new THREE.Color(.56,.6,.34)}),pm=await pbr('pistol'),bm=await pbr('bolt'),bx=await pbr('boltx');
   // colour, metalness, roughness. Edges get a lighter, shinier version so they look worn
-  const T={steel:S('#4b4c4e',.86,.44),dark:S('#323336',.8,.46),poly:S('#1c1d1f',.0,.56),mag:S('#3e3f42',.8,.5),sight:S('#0d0e0f',.4,.6),rub:S('#17181a',0,.88),grn:S('#76844e',0,.5),amb:S('#6b5230',.05,.22),brass:S('#c9973a',.9,.3),chrome:S('#c2c7cc',1,.2)},PAINT={steel:.66,dark:.62,grn:.6,chrome:.8};
+  const T={steel:S('#4b4c4e',.86,.44),dark:S('#323336',.8,.46),poly:S('#1c1d1f',.0,.56),mag:S('#3e3f42',.8,.5),sight:S('#0d0e0f',.4,.6),rub:S('#17181a',0,.88),grn:S('#76844e',0,.5),amb:S('#6b5230',.05,.22),brass:S('#c9973a',.9,.3),chrome:S('#a4a8ab',1,.27)},PAINT={steel:.66,dark:.62,grn:.6,chrome:.8};
   this.mc={};this.mat=(n,u)=>{if(/^(glass|dot|wood)_e$/.test(n))n=n.slice(0,-2);const id=n+u;if(this.mc[id])return this.mc[id];const F=FINU['g'+u],L=[0,-1.6,.2];let m;
-    if(n==='wood')m=wood.clone();else if(n==='glass')m=new THREE.MeshPhysicalMaterial({color:'#24344a',metalness:1,roughness:.04,emissive:'#0b1420'});else if(n==='dot')m=new THREE.MeshBasicMaterial({color:new THREE.Color('#7dff9a').multiplyScalar(1.4)});
+    if(n==='wood'){m=wood.clone();m.roughnessMap=m.metalnessMap=null;m.metalness=0;m.roughness=.58;m.envMapIntensity=.55}else if(n==='glass')m=new THREE.MeshPhysicalMaterial({color:'#24344a',metalness:1,roughness:.04,emissive:'#0b1420'});else if(n==='dot')m=new THREE.MeshBasicMaterial({color:new THREE.Color('#7dff9a').multiplyScalar(1.4)});
     else if(n==='pm'||n==='bm'||n==='bx')m=coat((n==='pm'?pm:n==='bm'?bm:bx).clone(),F,16,L,{met:.92,rg:.26,lum:.8,w:[0,1,.12,.7]});
-    else{const e=n.endsWith('_e'),b=n.replace(/_e$/,''),t=T[b]||T.steel,c=new THREE.Color(t.c);if(e)c.multiplyScalar(1.3);m=new THREE.MeshStandardMaterial({color:c,metalness:t.m,roughness:Math.min(1,t.r*(e?.85:1))});coat(m,PAINT[b]?F:NOF,15,L,{met:.92,rg:.24,k:(PAINT[b]||1)*(e?1.15:1),mz:1,w:[e?(b==='sight'?.35:1):0,t.m>.3?1:0,b==='chrome'?0:.22,b==='chrome'||b==='brass'?.35:1]})}
+    else{const e=n.endsWith('_e'),b=n.replace(/_e$/,''),t=T[b]||T.steel,c=new THREE.Color(t.c);if(e)c.multiplyScalar(1.3);m=new THREE.MeshStandardMaterial({color:c,metalness:t.m,roughness:Math.min(1,t.r*(e?.85:1))});coat(m,PAINT[b]?F:NOF,15,L,{met:.92,rg:.24,k:(PAINT[b]||1)*(e?1.15:1),mz:1,w:[e?(b==='sight'?.35:1):0,t.m>.3?1:0,b==='chrome'?0:.07,b==='brass'?.35:1]})}
     return this.mc[id]=m};
   const flat=(g,f)=>{g.updateMatrixWorld(true);const o={};g.traverse(m=>{if(!m.isMesh)return;const h=m.geometry.clone().applyMatrix4(m.matrixWorld);h.rotateY(Math.PI/2);const k=new THREE.Mesh(h);k.userData.mt=f(m.material.name);k.castShadow=k.receiveShadow=true;let n=m.name,p=m.parent;if(p&&p!==g)n=p.name;(o[n]=o[n]||new THREE.Group()).add(k)});return o};
   const mk=l=>{const g=new THREE.Group();for(const[n,o,p]of l){const q=new THREE.Group();q.name=n;if(p)q.position.set(...p);q.add(o);g.add(q)}return g};

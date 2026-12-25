@@ -16,7 +16,7 @@ void wear(inout vec3 c,inout float me,inout float ro){vec2 a=vO.zy+vO.x*vec2(.37
  float sc=max(smoothstep(.63,.70,n3),smoothstep(.70,.76,n4)*.5)*smoothstep(.50,.64,n1),w=uW.x*(.16+.5*smoothstep(.42,.66,n1*.8+n2*.2)+.34*smoothstep(.52,.66,n2)*smoothstep(.4,.6,n1)),k=uW.w;
  if(uW.y>.5){c*=mix(1.,mix(.84,1.16,n1),k);w=clamp(w+sc*.34,0.,1.)*k;c=mix(c,vec3(.25,.242,.228),w);me=mix(me,1.,w);ro=mix(ro*mix(1.,mix(.8,1.22,n1*.6+n2*.4),k),.34,w*.8);}
  else{w=clamp(w*.55+sc*.3,0.,1.)*k;c=mix(c*mix(1.,mix(.8,1.2,n2),k),vec3(.13,.125,.115),w);ro=clamp(ro*mix(1.,mix(.8,1.25,n2),k),.1,1.);}
- float d=uW.z*smoothstep(.44,.72,n1*.7+n2*.3)*k;c=mix(c,vec3(.27,.22,.15),d);me*=1.-d;ro=mix(ro,.95,d);}
+ float d=uW.z*smoothstep(.3,.8,n1*.8+n2*.2)*k;c=mix(c,vec3(.27,.22,.15),d);me*=1.-d;ro=mix(ro,.95,d);}
 vec3 ff(vec3 p,float l){if(uF==1){vec3 a=vec3(.95,.52,.05),b=vec3(.86,.05,.26),c=vec3(.32,.04,.74),d=vec3(.04,.24,.8);return l<.38?mix(a,b,smoothstep(.0,.38,l)):l<.72?mix(b,c,smoothstep(.38,.72,l)):mix(c,d,smoothstep(.72,1.05,l));}
  vec3 w=p+vec3(0.,fb(p*.45)-.5,fb(p*.45+5.)-.5)*7.;
  if(uF==2){float n=fb(w*.42),m=fb(w*.36+4.);vec3 c=mix(vec3(.006,.008,.03),vec3(.02,.07,.62),smoothstep(.36,.64,n));return mix(c,vec3(.72,.03,.34),smoothstep(.5,.72,m)*smoothstep(.3,.6,n)*.9);}

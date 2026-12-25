@@ -18,14 +18,14 @@ vec4 tri(sampler2D t,float k,vec3 b){return texture(t,vO.zy*k)*b.x+texture(t,vO.
 `+s.fragmentShader.replace('#include <map_fragment>',`
  {vec3 b=pow(abs(normalize(vB)),vec3(4.));b/=b.x+b.y+b.z;vec4 r=smoothstep(.38,.62,vM);r.x=smoothstep(.485,.515,vM.x);float big=tri(uN,9.,b).r,fine=tri(uN,55.,b).r;
   vec4 kn=tri(uV,105.,b),tw=tri(uV,72.,b);
-  vec3 cl=vec3(.034,.036,.034)*kn.g*mix(.75,1.3,big);float h=kn.r*.00022;hR=.93;
+  vec3 cl=vec3(.036,.038,.036)*kn.g*mix(.88,1.12,big);float h=kn.r*.00022;hR=.93;
   float gr=tri(uN,150.,b).r;vec3 le=vec3(.092,.083,.064)*mix(.7,1.25,big)*mix(.86,1.12,gr);le=mix(le,vec3(.04,.036,.03),smoothstep(.5,.72,big)*.6);cl=mix(cl,le,r.x);h=mix(h,gr*.00012+fine*.0001,r.x);hR=mix(hR,.66,r.x);
-  cl=mix(cl,vec3(.017)*mix(.8,1.3,fine),r.y);h=mix(h,fine*.00005,r.y);hR=mix(hR,.5,r.y);
+  cl=mix(cl,vec3(.017)*mix(.8,1.3,fine),r.y);h=mix(h,fine*.00005,r.y);hR=mix(hR,.66,r.y);
   cl=mix(cl,vec3(.02,.02,.019)*tw.g,r.z);h=mix(h,tw.r*.0003,r.z);hR=mix(hR,.85,r.z);
   vec3 sv=vec3(.135,.125,.082)*mix(.72,1.0,tw.g)*mix(.8,1.18,big);cl=mix(cl,sv,r.w);h=mix(h,tw.r*.00026,r.w);hR=mix(hR,.95,r.w);
   // the join between two materials is a sewn edge
   vec4 e=vM*(1.-vM)*4.;float ed=max(1.-smoothstep(.0,.07,abs(vM.x-.5)),max(e.y,e.z));cl*=1.-.45*ed*step(.2,ed);h-=ed*.0004;
-  cl=mix(cl,vec3(.30,.25,.17),.10*smoothstep(.45,.7,big)*(1.-r.w));
+  cl=mix(cl,vec3(.30,.25,.17),.035*smoothstep(.3,.8,big)*(1.-r.w));
   diffuseColor.rgb=cl*mix(.38,1.,vA);hH=h;}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=hR;')
        .replace('#include <normal_fragment_maps>',`{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec2 dh=vec2(dFdx(hH),dFdy(hH));vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 g=sign(dt)*(dh.x*r1+dh.y*r2);normal=normalize(abs(dt)*normal-g*1.6);}`)
        .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(.45,1.,vA);reflectedLight.indirectSpecular*=vA;')};m.customProgramCacheKey=()=>'hand';return m}};

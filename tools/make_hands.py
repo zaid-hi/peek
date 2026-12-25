@@ -57,7 +57,7 @@ def parts(P):
     # hard guard over the knuckles, four humps in one moulding
     g=None
     for f in range(4):
-        d=ell(P,MCP[f]+A(-10.6,0,-3),(6.6,10.8,15));g=d if g is None else su(g,d,3)
+        d=ell(P,MCP[f]+A(-9.8,0,-4),(5.2,11.6,16));g=d if g is None else su(g,d,3)
     # wrist, cuff and strap
     t,x,y=fore(P);an=np.arctan2(y,x);rr=np.hypot(x/.86,y)
     wr=np.maximum(rr-(24.5+t*.05),np.abs(t-16)-26);body=su(body,wr,16)
