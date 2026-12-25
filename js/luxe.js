@@ -31,7 +31,7 @@ const LUXM={
  screen:['#050302',0,.12,{},'','float s=vO.x>0.?1.:-1.;vec2 k=vec2((-vO.z*1000.+4.2)/20.8*s+.5,(vO.y*1000.-63.)/17.);e+=mix(a,b,.45)*(texture2D(uK,k).r*(3.6+act*2.)+.10)*(.75+.25*step(.5,fract(k.y*11.)));'],
  ceramic:['#c3c8d1',.15,.2,{clearcoat:1,clearcoatRoughness:.06},'','e+=a*pow(fr,3.)*(.08+act*.8);'],redge:['#000000',0,.3,{},'','float s=smoothstep(.10,0.,abs(fract(vO.y*3.4-t*.5)-.5));e+=mix(a,mix(b,vec3(1.),.4),.1+.75*s)*(2.3+3.5*act+s*2.4);'],
  black:['#101114',.35,.28,{clearcoat:.7,clearcoatRoughness:.25},'',''],accent:['#200004',.4,.3,{},'','e+=a*(.55+1.8*act);'],
- obsidian:['#090a0e',.25,.05,{clearcoat:1,clearcoatRoughness:.02,flatShading:true},'','e+=a*pow(fr,4.)*(.15+act*1.2);'],magma:['#000000',0,.5,{},'','float n=texture2D(uN,vec2(vO.y*5.+t*.14,vO.z*6.)).r;e+=mix(a,mix(b,vec3(1.,.95,.6),.35),smoothstep(.32,.62,n))*(2.6+2.6*n+act*1.2);'],
+ obsidian:['#090a0e',.25,.05,{clearcoat:1,clearcoatRoughness:.02,flatShading:true},'','e+=a*pow(fr,4.)*(.15+act*1.2);'],magma:['#000000',0,.5,{},'','float n=texture2D(uN,vec2(vO.y*5.+t*.14,vO.z*6.)).r;e+=mix(a,mix(b,vec3(1.,.95,.6),.12),smoothstep(.36,.7,n))*(1.35+1.5*n+act*.7);'],
  cord:['#5b2f20',0,.8,{},'c*=.7+.6*texture2D(uN,vO.zy*40.).r;',''],stone:['#4a4644',0,.85,{flatShading:true},'c*=.6+.8*texture2D(uN,vO.zy*8.).r;',''],
  jade:['#034d2c',.55,.12,{clearcoat:1,clearcoatRoughness:.05},'c=mix(c,a*.4,.35);c=mix(c,b,fr*fr*.5);','e+=a*(.05+act*.35)+b*smoothstep(.1,0.,abs(fract(vO.y*4.-t*.6)-.5))*.25*(.3+act*2.);'],silver:['#d6dbe0',1,.16,{},'',''],fila:['#000000',0,.4,{},'','e+=mix(a,b,.5+.5*sin(vO.y*90.-t*9.))*(2.4+4.*act);'],
  wyblade:['#5a0f0a',1,.2,{},'float n=texture2D(uN,vec2(vO.y*2.2+vO.z*1.4,vO.z*5.)).r,w=abs(fract(n*7.)-.5);c=mix(c*.25,mix(c,a,.35),smoothstep(.1,.32,w));','float h=texture2D(uN,vec2(vO.y*4.+t*.4,vO.z*4.)).r;e+=a*smoothstep(.5,.72,h)*(.05+act*1.4);']};
@@ -85,7 +85,7 @@ const LX={act:0,open:0,k:'',ph:0,sh:[],kt:{value:null},n0:-1,
  show(V,k){this.hide();const L=LUX[k];V.tr.material=L?this.tm:this.tm0;V.lux=!!L;this.k=k;if(!L)return;this.pm.visible=true;this.act=.9;this.em=0;this.age=0;this.tm.uniforms.k.value=k==='mon'?0:LUXR[k][4];for(const s of this.sh)s.p.set(.12,-.4,-.35);SFX.lux&&SFX.lux(k,'draw')},
  warm(V){this.w.visible=this.pm.visible=V.tr.visible=true;this.act=1;for(const s of this.sh)s.m.visible=true;this.x=new THREE.Mesh(V.tr.geometry,this.tm);this.x.frustumCulled=false;V.root.add(this.x)},
  // a knife kill: the world effect, its sound and the counter
- kill(k,pos,d){S.kks=(+S.kks||0)+1;save();this.count(S.kks);if(!LUX[k])return;kfx&&kfx.play(k,pos,d,luxCol(k,S.kglow));SFX.lux&&SFX.lux(k,'kill')},
+ kill(k,pos,d){S.kks=(+S.kks||0)+1;save();this.count(S.kks);if(!LUX[k])return;kfx&&kfx.play(k,pos,d,+S.kglow?luxCol(k,S.kglow):undefined);SFX.lux&&SFX.lux(k,'kill')},
  step(V,G,dt,rate){const k=this.k,c=V.clip,cut=c&&c.cut&&V.ct>c.cut[0]-.03&&V.ct<c.cut[1]+.05,R=Math.random;this.age+=dt;const want=cut?1:clamp((rate-4)/12,0,1);this.act+=(want-this.act)*(1-Math.exp(-dt*(want>this.act?16:2.6)));const a=this.act;LUXU.me.p.value=a;
   _lr.copy(V.root.quaternion).invert();V.root.updateMatrixWorld(true);const wp=V.root.position;
   this.at(G,.55,_la).sub(wp);this.l.position.copy(_la);this.l.color.copy(LUXU.me.b.value);this.l.intensity=(k==='wyr'?.05+.02*Math.sin(LUXT.value*17)+a*.2:.03+a*.16);
