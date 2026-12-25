@@ -35,11 +35,11 @@ class Hand{
     const me=this.me=new THREE.SkinnedMesh(Hands.geo[s],Hands.m);me.frustumCulled=false;me.castShadow=me.receiveShadow=true;root.add(me);me.bind(new THREE.Skeleton(B,at.map(p=>new THREE.Matrix4().makeTranslation(-p.x,-p.y,-p.z))),new THREE.Matrix4());
     this.d=this.J.map(f=>[f[1].clone().sub(f[0]),f[2].clone().sub(f[1])]);this.a=new Float32Array(15)}
   // w wrist, q hand turn, e forearm turn, cu four finger curls and the thumb, tr: first finger on the trigger
-  set(w,q,e,cu,th,cv=CURL,tr=0){const B=this.B,f=this.f,Q=_hq,R=_hr;B[0].position.copy(w);B[0].quaternion.copy(q);B[1].position.copy(this.fo).applyQuaternion(q).add(w);B[1].quaternion.copy(e);
-    for(let i=0;i<4;i++){const c=cu[i],p=_hp.copy(this.J[i][0]).applyQuaternion(q).add(w),un=_hs.setFromAxisAngle(HX,HANDM.sp[i]*clamp(c*1.1,0,1));for(let j=0;j<3;j++){Q.copy(q).multiply(R.setFromAxisAngle(HY,f*(tr&&!i?lerp(TRIG[j],cv[j],(c-.45)/.55):c*cv[j]))).multiply(un);const b=B[2+i*3+j];b.position.copy(p);b.quaternion.copy(Q);if(j<2)p.add(_hv.copy(this.d[i][j]).applyQuaternion(Q))}}
+  set(w,q,e,cu,th,cv=CURL,tr=0,hk=0){const B=this.B,f=this.f,Q=_hq,R=_hr;B[0].position.copy(w);B[0].quaternion.copy(q);B[1].position.copy(this.fo).applyQuaternion(q).add(w);B[1].quaternion.copy(e);
+    for(let i=0;i<4;i++){const c=cu[i],p=_hp.copy(this.J[i][0]).applyQuaternion(q).add(w),un=_hs.setFromAxisAngle(HX,HANDM.sp[i]*clamp(c*1.1,0,1));for(let j=0;j<3;j++){Q.copy(q).multiply(R.setFromAxisAngle(HY,f*lerp(tr&&!i?lerp(TRIG[j],cv[j],(c-.45)/.55):c*cv[j],(i?FIST:HOOK)[j],hk))).multiply(un);const b=B[2+i*3+j];b.position.copy(p);b.quaternion.copy(Q);if(j<2)p.add(_hv.copy(this.d[i][j]).applyQuaternion(Q))}}
     const p=_hp.copy(this.J[4][0]).applyQuaternion(q).add(w);Q.copy(q);for(let j=0;j<3;j++){const t=th[j];Q.multiply(R.setFromEuler(_he.set(t[0],f*t[1],f*t[2])));const b=B[14+j];b.position.copy(p);b.quaternion.copy(Q);if(j<2)p.add(_hv.copy(this.d[4][j]).applyQuaternion(Q))}}
 }
-const CURL=[.62,1.35,1.9],FIST=[1.05,2.2,2.95],GRIPC=[.36,1.8,2.85],TRIG=[.12,.5,1.35],_hq=new Q4(),_hr=new Q4(),_hs=new Q4(),_hp=new V3(),_hv=new V3(),_he=new THREE.Euler();
+const CURL=[.62,1.35,1.9],FIST=[1.05,2.2,2.95],GRIPC=[.36,1.8,2.85],TRIG=[.12,.5,1.35],HOOK=[-.05,.3,.45],_hq=new Q4(),_hr=new Q4(),_hs=new Q4(),_hp=new V3(),_hv=new V3(),_he=new THREE.Euler();
 // thumb: three joints, each [towards the little finger, towards the palm, roll]. Wrapped round a handguard, and round a grip
 const THUMB={L:[[-.1,.1,0],[.05,.1,0],[.1,.1,0]],R:[[-.36,.02,0],[-.12,.06,0],[-.1,.08,0]],P:[[-.05,.5,0],[0,.4,0],[0,.35,0]],K:[[-.36,.4,0],[-.1,.75,0],[0,.75,0]]};
 // Keeps the fingers out of the way of a moving blade. Every frame it looks at the knife now and a few moments ahead,

@@ -3,7 +3,8 @@
 // s: spin about the trigger finger. ox oy oz: gun out of the hand. b: roll about its own barrel. f: right fingers open.
 // off: left hand let go (1 = free), ux uy uz: where the free hand floats. lx ly lz: left hand moved along the gun. m: left hand on the magazine. rk: left hand over the slide.
 // mg: magazine out (share of a reload). sl: slide or bolt back, metres. bl: bolt lifted, radians. bh: right hand on the bolt.
-const GCH=['x','y','z','p','w','r','s','ox','oy','oz','b','f','off','ux','uy','uz','lx','ly','lz','m','rk','mg','sl','bl','bh'],GN=GCH.length,GI=Object.fromEntries(GCH.map((k,i)=>[k,i]));
+// hk: the gun hangs on the trigger finger, which points across the view through the guard, the other fingers folded away.
+const GCH=['x','y','z','p','w','r','s','ox','oy','oz','b','f','off','ux','uy','uz','lx','ly','lz','m','rk','mg','sl','bl','bh','hk'],GN=GCH.length,GI=Object.fromEntries(GCH.map((k,i)=>[k,i]));
 // ev: [time, sound part]. hold: the moment that stays up while the key is held. loop: [from, to] repeats instead while held, both ends must look the same
 const gclip=(d,keys,o={})=>{const T=keys.map(k=>k[0]),K=keys.map(k=>GCH.map(c=>k[1][c]||0));
  // same limited tangents as the knife clips: a held pose stays held, nothing overshoots unless a key says so
@@ -61,7 +62,7 @@ const GINS=(()=>{const A=Object.assign,T=TAU;
   // snappy: flat on its side, over to the other, quick press check
   gclip(3.3,[[0,{}],[.13,P1],[.34,PS],[.95,k(PS,{w:1.25,p:.36})],[1.2,k(PR,{r:1.0})],[1.7,k(PR,{r:1.2,p:.68})],[2.0,k(RK,{x:.0,y:.06,z:-.08,p:.16,w:.8,r:.15})],[2.12,k(RK,{x:.0,y:.062,z:-.075,p:.22,w:.84,r:.2,sl:.03,lz:.042})],[2.3,k(RK,{x:.0,y:.062,z:-.075,p:.22,w:.84,r:.2,sl:.03,lz:.042})],[2.38,k(RK,{x:.0,y:.055,z:-.09,p:.08,w:.78,r:.1,lz:.055,ly:.125})],[2.65,{x:-.01,y:.02,p:.08,w:.08,r:.05,ly:.02}],[2.95,{y:-.006,p:-.03}],[3.3,{}]],{hold:.85,ev:[[.03,'cloth'],[1.05,'cloth'],[2.05,'slideback'],[2.36,'sliderel'],[2.7,'grab']]}),
   // two fast turns round the finger, snapped into a sideways grip
-  gclip(2.8,[[0,{}],[.13,{x:-.01,y:.035,z:-.03,p:.12,w:.15,off:.39,f:.6}],[.26,{x:-.02,y:.055,z:-.04,w:.25,off:1,f:1,s:-1}],[.48,{x:-.03,y:.07,z:-.04,w:.3,off:1,f:1,s:-T}],[.7,{x:-.03,y:.065,z:-.04,w:.3,off:1,f:1,s:-T*1.93}],[.78,{x:-.03,y:.05,z:-.03,p:.2,w:.3,off:1,s:-T*2}],[1.0,{x:-.05,y:.085,z:-.05,p:.38,w:.5,r:-1.2,off:1,s:-T*2}],[1.12,{x:-.05,y:.08,z:-.05,p:.36,w:.5,r:-1.08,off:1,s:-T*2}],[1.65,{x:-.05,y:.082,z:-.05,p:.42,w:.6,r:-1.14,off:1,s:-T*2}],[2.0,k(PS,{w:.9,off:.9,s:-T*2})],[2.35,{y:.03,z:-.01,p:.12,w:.3,off:.3,s:-T*2}],[2.58,{y:-.006,p:-.03,s:-T*2}],[2.8,{s:-T*2}]],{hold:1.5,ev:[[.03,'cloth'],[.26,'spin'],[.5,'spin'],[.77,'grab'],[1.85,'cloth'],[2.4,'tap']]})],
+  gclip(2.8,[[0,{}],[.13,{x:-.01,y:.035,z:-.03,p:.12,w:.15,off:.39,hk:.25}],[.26,{x:-.02,y:.055,z:-.04,w:.25,off:1,hk:1,s:-1}],[.48,{x:-.03,y:.07,z:-.04,w:.3,off:1,hk:1,s:-T}],[.7,{x:-.03,y:.065,z:-.04,w:.3,off:1,hk:1,s:-T*1.93}],[.78,{x:-.03,y:.05,z:-.03,p:.2,w:.3,ofhk:1,s:-T*2}],[1.0,{x:-.05,y:.085,z:-.05,p:.38,w:.5,r:-1.2,ofhk:1,s:-T*2}],[1.12,{x:-.05,y:.08,z:-.05,p:.36,w:.5,r:-1.08,ofhk:1,s:-T*2}],[1.65,{x:-.05,y:.082,z:-.05,p:.42,w:.6,r:-1.14,ofhk:1,s:-T*2}],[2.0,k(PS,{w:.9,off:.9,s:-T*2})],[2.35,{y:.03,z:-.01,p:.12,w:.3,off:.3,s:-T*2}],[2.58,{y:-.006,p:-.03,s:-T*2}],[2.8,{s:-T*2}]],{hold:1.5,ev:[[.03,'cloth'],[.26,'spin'],[.5,'spin'],[.77,'grab'],[1.85,'cloth'],[2.4,'tap']]})],
  p250:[
   // flipped end over end in the air and caught
   gclip(3,[[0,{}],[.13,{x:-.01,y:.02,z:-.02,p:.1,w:.15,off:.39}],[.27,{x:-.02,y:.0,z:-.04,p:-.05,w:.25,off:1}],[.38,{x:-.02,y:.055,z:-.04,p:.2,w:.25,off:1,f:.8,oy:.025,s:.6}],[.6,{x:-.02,y:.02,z:-.04,p:.1,w:.25,off:1,f:1,oy:.15,s:T*.52}],[.82,{x:-.02,y:.035,z:-.04,p:.1,w:.25,off:1,f:.8,oy:.025,s:T*.95}],[.9,{x:-.02,y:.0,z:-.04,p:-.05,w:.25,off:1,s:T}],[1.02,{x:-.02,y:.045,z:-.04,p:.16,w:.35,off:1,s:T}],[1.28,k(PS,{s:T})],[1.85,k(PS,{w:1.24,p:.37,s:T})],[2.1,k(PR,{r:.9,off:.9,s:T})],[2.35,k(PR,{r:1.0,off:.6,s:T})],[2.62,{y:.02,z:-.01,p:.08,w:.08,r:.1,off:.1,s:T}],[2.8,{y:-.006,p:-.03,s:T}],[3,{s:T}]],{hold:1.7,ev:[[.03,'cloth'],[.37,'spin'],[.88,'grab'],[1.95,'cloth'],[2.65,'tap']]}),
@@ -71,7 +72,7 @@ const GINS=(()=>{const A=Object.assign,T=TAU;
   // slow and heavy: one side, the other, then the slide drawn right back
   gclip(4.6,[[0,{}],[.17,P1],[.5,PS],[1.3,k(PS,{w:1.25,p:.38,y:.075})],[1.65,k(PS,{w:.8,p:.6,r:.5,x:-.02})],[1.95,PR],[2.5,k(PR,{r:1.22,p:.7})],[2.85,k(RK,{x:.0,y:.06,z:-.09,p:.14,w:.8,r:.1})],[3.08,k(RK,{x:.0,y:.063,z:-.08,p:.26,w:.86,r:.2,sl:.045,lz:.057})],[3.55,k(RK,{x:.0,y:.066,z:-.08,p:.28,w:.9,r:.3,sl:.047,lz:.059})],[3.63,k(RK,{x:.0,y:.052,z:-.1,p:.0,w:.78,r:.1,lz:.07,ly:.13})],[3.85,{x:-.01,y:.03,p:.12,w:.1,r:.08,ly:.02}],[4.2,{y:-.008,p:-.035}],[4.6,{}]],{hold:1.15,ev:[[.03,'cloth'],[1.5,'cloth'],[2.98,'slideback'],[3.61,'sliderel'],[3.95,'grab']]}),
   // the spin: round and round the trigger finger, stopped dead, shown. Keeps spinning while the key is held
-  gclip(3.9,[[0,{}],[.15,{x:-.01,y:.035,z:-.03,p:.16,w:.12,off:.39,f:.6}],[.3,{x:-.02,y:.06,z:-.05,w:.22,r:-.05,off:1,f:1,s:-.9}],[.6,{x:-.02,y:.07,z:-.06,w:.25,r:-.05,off:1,f:1,s:-T}],[.92,{x:-.05,y:.08,z:-.06,w:.42,r:-.05,off:1,f:1,s:-T*2}],[1.24,{x:-.02,y:.07,z:-.06,w:.25,r:-.05,off:1,f:1,s:-T*3}],[1.52,{x:-.02,y:.06,z:-.05,w:.25,r:-.05,off:1,f:1,s:-T*3.93}],[1.61,{x:-.02,y:.035,z:-.03,p:.26,w:.28,off:1,s:-T*4}],[1.76,{x:-.02,y:.055,z:-.04,p:.08,w:.35,off:1,s:-T*4}],[2.1,k(PS,{s:-T*4})],[2.75,k(PS,{w:1.24,p:.38,s:-T*4})],[3.2,{y:.03,z:-.01,p:.14,w:.3,off:.4,s:-T*4}],[3.55,{y:-.008,p:-.035,s:-T*4}],[3.9,{s:-T*4}]],{loop:[.6,1.24],ev:[[.03,'cloth'],[.3,'spin'],[.62,'spin'],[.92,'spin'],[1.24,'spin'],[1.6,'grab'],[1.9,'cloth'],[3.25,'tap']]})]}})();
+  gclip(3.9,[[0,{}],[.15,{x:-.01,y:.035,z:-.03,p:.16,w:.12,off:.39,hk:.25}],[.3,{x:-.02,y:.06,z:-.05,w:.22,r:-.05,off:1,hk:1,s:-.9}],[.6,{x:-.02,y:.07,z:-.06,w:.25,r:-.05,off:1,hk:1,s:-T}],[.92,{x:-.05,y:.08,z:-.06,w:.42,r:-.05,off:1,hk:1,s:-T*2}],[1.24,{x:-.02,y:.07,z:-.06,w:.25,r:-.05,off:1,hk:1,s:-T*3}],[1.52,{x:-.02,y:.06,z:-.05,w:.25,r:-.05,off:1,hk:1,s:-T*3.93}],[1.61,{x:-.02,y:.035,z:-.03,p:.26,w:.28,ofhk:1,s:-T*4}],[1.76,{x:-.02,y:.055,z:-.04,p:.08,w:.35,ofhk:1,s:-T*4}],[2.1,k(PS,{s:-T*4})],[2.75,k(PS,{w:1.24,p:.38,s:-T*4})],[3.2,{y:.03,z:-.01,p:.14,w:.3,off:.4,s:-T*4}],[3.55,{y:-.008,p:-.035,s:-T*4}],[3.9,{s:-T*4}]],{loop:[.6,1.24],ev:[[.03,'cloth'],[.3,'spin'],[.62,'spin'],[.92,'spin'],[1.24,'spin'],[1.6,'grab'],[1.9,'cloth'],[3.25,'tap']]})]}})();
 
 // How fast an inspect clip runs right now: slows into the pose worth looking at while the key is held, and out of it again. Knife clips find their own pose: the longest still stretch.
 const lookHoldAt=c=>{if(c.hold===undefined){let b=0;c.hold=c.d;for(let i=1;i<c.T.length-2;i++){const l=c.T[i+1]-c.T[i],s=Math.abs(c.K[i+1][7]-c.K[i][7])+Math.abs(c.K[i+1][17]-c.K[i][17])+Math.abs(c.K[i+1][18]-c.K[i][18]);if(s<.1&&l>b){b=l;c.hold=c.T[i+1]-.05}}}return c.hold};
@@ -101,15 +102,15 @@ const gunInspect={
    // the left hand has further to travel, so between two inspects it takes a little longer
    for(let j=0;j<GN;j++){const l=j>11&&j<21,W=l?W2:W1;s.p[j]+=(s.o[j]+(s.v0[j]+W*s.o[j])*t)*(l?e2:e1)}}else if(!c)this.wipe(s,V.name);
   if(dt>1e-5)for(let j=0;j<GN;j++){const d=s.p[j]-s.pp[j];s.v[j]=(j===6||j===10?wrap(d):d)/dt}
-  for(const j of[11,12,19,20,24])s.p[j]=clamp(s.p[j],0,1);if(s.p[22]<0)s.p[22]=0;return s.p},
+  for(const j of[11,12,19,20,24,25])s.p[j]=clamp(s.p[j],0,1);if(s.p[22]<0)s.p[22]=0;return s.p},
  snd(g,part){if(SFX.gun)SFX.gun(g,part);else if(SFX.c)SFX.click(SFX.c.currentTime,part==='cloth'?700:part==='spin'?1200:2000,.1)},
  // extra shift that makes a turn happen about the grip instead of the middle of the gun. R0: turn without the inspect
  grip(H,rx,ry,rz,p,o){const r=H.r||_Z0;_e1.set(rx+r[0],ry+r[1],rz+r[2],'YXZ');_e2.set(rx+r[0]+p[3],ry+r[1]+p[4],rz+r[2]+p[5],'YXZ');o.set(...H.R).applyEuler(_e1).sub(_c1.set(...H.R).applyEuler(_e2));o.x+=p[0];o.y+=p[1];o.z+=p[2];return o},
  // parts of the gun and where the hands go on it. Lo, Ro: hand shifts in gun space
- parts(V,p,G,Lo,Ro){const{P,gun,H}=G.userData,g=V.name,tr=GTR[g]||_Z0;const u=G.userData;if(u.gi){gun.position.set(...H.at);gun.quaternion.identity();u.gi=0}if(!p)return;u.gi=1;
+ parts(V,p,G,Lo,Ro){const{P,gun,H}=G.userData,g=V.name;const u=G.userData;if(u.gi){gun.position.set(...H.at);gun.quaternion.identity();u.gi=0}if(!p)return;u.gi=1;
   // u.gi: only undo what an inspect itself moved, so reload and firing motion elsewhere is left alone
   // the gun turns about the finger, a little clear of the palm so nothing passes through it
-  if(p[6]||p[10]||p[11]||p[7]||p[8]||p[9]){gun.quaternion.setFromAxisAngle(_X,p[6]).multiply(_qg.setFromAxisAngle(_ZX,p[10]));_c1.set(...tr);_c2.copy(_c1).applyQuaternion(gun.quaternion);gun.position.add(_c1).sub(_c2);gun.position.x+=p[7]-.022*p[11];gun.position.y+=p[8];gun.position.z+=p[9]}
+  if(p[6]||p[10]||p[11]||p[7]||p[8]||p[9]){const tr=p[25]>.001?_hk.set(...(GTR[g]||_Z0)).lerp(_c1.set(...(GHK[g]||_Z0)),p[25]).toArray():GTR[g]||_Z0;gun.quaternion.setFromAxisAngle(_X,p[6]).multiply(_qg.setFromAxisAngle(_ZX,p[10]));_c1.set(...tr);_c2.copy(_c1).applyQuaternion(gun.quaternion);gun.position.add(_c1).sub(_c2);gun.position.x+=p[7]-.022*p[11]*(1-p[25]);gun.position.y+=p[8];gun.position.z+=p[9]}
   const m=p[19],d=p[21],o=H.out;Lo[0]+=p[16]+(H.ML?(H.ML[0]-H.L[0])*m+d*o[0]:0);Lo[1]+=p[17]+(H.ML?(H.ML[1]-H.L[1])*m+d*o[1]:0);Lo[2]+=p[18]+(H.ML?(H.ML[2]-H.L[2])*m+d*o[2]:0);
   if(P.mag&&d){P.mag.position.x+=d*o[0];P.mag.position.y+=d*o[1];P.mag.position.z+=d*o[2]}
   if(P.slide){P.slide.position.z+=p[22];if(P.b2)P.b2.position.z+=p[22]}
@@ -117,8 +118,13 @@ const gunInspect={
    Ro[0]+=(K[0]*cs-dy*sn+B.g[0]-H.R[0])*p[24];Ro[1]+=(ax+K[0]*sn+dy*cs+B.g[1]-H.R[1])*p[24];Ro[2]+=(K[2]+p[22]+B.g[2]-H.R[2])*p[24];
    R24=p[24]}else R24=0},
  // last touch on both hands before the arms are solved: the free left hand, the hand over the slide, open fingers
- hands(V,p,R,L,G,w){if(!p)return[R,L];const BB=BOLT[V.name];if(BB&&R24>.01){R.gF.lerp(_c1.set(...BB.f).applyQuaternion(G.quaternion),R24).normalize();R.gA.lerp(_c1.set(...BB.a).applyQuaternion(G.quaternion),R24).normalize();R.fc=[lerp(.45,.95,R24),1,1,1,1]}const f=p[11],off=p[12],rk=p[20];if(f>.01)R.fc=[lerp(.45,.95,f),lerp(1,.24,f),lerp(1,.16,f),lerp(1,.2,f),lerp(1,.45,f)];
+ hands(V,p,R,L,G,w){if(!p)return[R,L];const BB=BOLT[V.name];if(BB&&R24>.01){R.gF.lerp(_c1.set(...BB.f).applyQuaternion(G.quaternion),R24).normalize();R.gA.lerp(_c1.set(...BB.a).applyQuaternion(G.quaternion),R24).normalize();R.fc=[lerp(.45,.95,R24),1,1,1,1]}const f=p[11],off=p[12],rk=p[20];if(f>.01)R.fc=[lerp(.45,.95,f),lerp(1,.24,f),lerp(1,.16,f),lerp(1,.2,f),lerp(1,.45,f)];const hk=p[25];R.hook=hk;
+  // the wrist goes where the middle of the trigger finger ends up inside the guard
+  if(hk>.001){const D=_c1.set(...HKF).applyQuaternion(G.quaternion).normalize(),A=_c2.set(...HKA).applyQuaternion(G.quaternion).normalize(),q=qF(D,A),at=G.userData.H.at,k=GHK[V.name]||_Z0,u=G.userData.gun.position;
+   _hk.set(at[0]+k[0]+p[7],at[1]+k[1]+p[8],at[2]+k[2]+p[9]).applyMatrix4(G.matrix).sub(_cg.set(...HKP).applyQuaternion(q)).addScaledVector(D,V.rig.LM.R.grip*.9);R.hand.lerp(_hk,hk);R.gF.lerp(D,hk).normalize();R.gA.lerp(A,hk).normalize();R.fc=[.45,1,1,1,1]}
   if(rk>.01){L.gF.lerp(_c1.set(.93,.25,-.2).applyQuaternion(G.quaternion),rk).normalize();L.gA.lerp(_c1.set(.15,-.1,-1).applyQuaternion(G.quaternion),rk).normalize();L.fc=[lerp(1,.8,rk),lerp(1,.8,rk),lerp(1,.82,rk),lerp(1,.85,rk),1]}
   if(off>.01){const e=off;L.hand.lerp(_c1.set(-.23+p[13]+w.sx*.6,-.33+p[14]+w.sy+w.br*.002-w.by*.006,-.33+p[15]),e);L.gF.lerp(_c1.set(.35,.25,-.9),e).normalize();L.gA.lerp(_c1.set(.25,-.95,-.15),e).normalize();const q=Math.sin(Math.PI*clamp(off,0,1))*.35;L.fc=[lerp(1,.82,e)-q,lerp(1,.92,e)-q,lerp(1,.98,e)-q,lerp(1,1,e)-q,lerp(1,.92,e)-q]}return[R,L]}
 };
-const _Z0=[0,0,0],_e1=new THREE.Euler(),_e2=new THREE.Euler(),_c1=new V3(),_c2=new V3(),_cg=new V3(),_qg=new Q4(),_ZX=new V3(0,0,1);
+const _Z0=[0,0,0],_e1=new THREE.Euler(),_e2=new THREE.Euler(),_c1=new V3(),_c2=new V3(),_cg=new V3(),_qg=new Q4(),_ZX=new V3(0,0,1),_hk=new V3();
+// the hook: middle of the guard per gun, finger direction and index-to-little direction in gun space, the point of the finger the gun hangs on (hand space)
+const GHK={deagle:[0,-.017,-.035],glock:[0,-.017,-.035]},HKF=[-1,.1,-.12],HKA=[.05,-1,.1],HKP=[0,-.036,.14];
