@@ -53,7 +53,7 @@ const Skin={n:{value:null},
     {vec4 B=texture2D(uN,vP.xy*.21+.31),C=texture2D(uN,vP.xy*.9+.17);diffuseColor.rgb*=mix(1.,.55+.75*(B.r*.5+C.a*.5),uW.x);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.52,.42),uW.x*smoothstep(.55,.8,B.a));}`,'','',uni)}
 };
 // what sunlight looks like after it has bounced off each kind of surface
-const ALB={floor:[.24,.2,.15],wall:[.5,.44,.34],plaster:[.5,.44,.34],crate:[.2,.13,.08],boxr:[.32,.05,.04],boxb:[.05,.16,.2],barrier:[.4,.37,.3],barrel:[.35,.05,.04],mcrate:[.12,.07,.04]};
+const ALB={floor:[.24,.2,.15],wall:[.5,.44,.34],plaster:[.5,.44,.34],crate:[.2,.13,.08],boxr:[.5,.45,.34],boxb:[.05,.16,.2],barrier:[.4,.37,.3],barrel:[.1,.18,.22],mcrate:[.12,.07,.04]};
 // houses, roofs, wires and wall fittings. T is the World being built
 const Town={
  r:Math.random,

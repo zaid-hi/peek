@@ -7,7 +7,7 @@ const MAPS=[
  {name:'Depot',sky:'sky1',sun:[-.62,.42,.5],sunC:'#ffd9a8',sunI:4,exp:1,W:15,L:34,floor:'asphalt_04',fs:.3,paint:{c1:'#bfb6a4',c2:'#a88e5e',band:1.15,wear:.7},spawn:[3.4,15.4],
   mid:[],
   half:[[2.3,3.6,2.44,6.06,2.6,'boxr'],[-5.9,5.2,2.44,6.06,2.6,'boxb'],[-.1,9.4,1.55,.45,1.1,'barrier'],[6.6,8.4,1.3,1.3,1.3,'crate'],[-2.6,7.4,1.24,.52,.46,'mcrate'],[-2.6,7.4,1.24,.52,.46,'mcrate',.46],[5.2,2.3,.56,.56,.88,'barrel'],[2.6,11.6,1.2,1.2,1.2,'crate'],[-6.6,12.6,1.55,.45,1.1,'barrier']]},
- {name:'Passage',sky:'sky0',sun:[.5,.86,-.28],sunC:'#fff0d8',sunI:3.5,exp:.92,W:10.4,L:30,floor:'rock_tile_floor',fs:.36,paint:{c1:'#b98468',c2:'#c9bda4',band:1.15,wear:.5},spawn:[-3.2,13.4],
+ {name:'Passage',sky:'sky0',sun:[.5,.86,-.28],sunC:'#fff0d8',sunI:3.5,exp:.92,W:10.4,L:30,floor:'rock_tile_floor',fs:.36,paint:{c1:'#aeb8b1',c2:'#cdbf9f',band:1.15,wear:.5},spawn:[-3.2,13.4],
   mid:[[0,0,1.3,1.3,1.3,'crate']],
   half:[[-4.55,4.6,1.3,.5,3.2,'plaster'],[-3.1,4.6,1.6,.5,1.05,'plaster'],[-3.1,4.6,1.6,.5,1.25,'plaster',1.95],[-.65,4.6,3.3,.5,3.2,'plaster'],[1.8,4.6,1.6,.5,.95,'plaster',2.25],[3.9,4.6,2.6,.5,3.2,'plaster'],[-4.1,1.3,1.2,1.2,1.2,'crate'],[2.7,9.4,1.55,.45,1.1,'barrier'],[-1.6,8.6,1.3,1.3,1.3,'crate'],[4.6,7.6,.56,.56,.88,'barrel']]}
 ];
@@ -29,7 +29,7 @@ class World{
         if(!this.keep){this.keep=new THREE.WebGLRenderTarget(sh.map.width,sh.map.height);R.initRenderTarget(this.keep)}const t=R.getRenderTarget();R.setRenderTarget(sh.map);copy(sh.map,this.keep);R.setRenderTarget(t);this.kept=this.M}
       const clear=R.clear;this.g.visible=false;R.clear=()=>copy(this.keep,sh.map);try{draw(L,sc,cam)}finally{R.clear=clear;this.g.visible=true}}}
   async load(){const P=await Promise.all(['wooden_military_crate','Barrel_01','concrete_road_barrier_02'].map(n=>glb(n+'.glb')));Skin.n.value=noiseTex();
-    const ms=await Promise.all([pbr('mcrate'),pbr('barrel'),pbr('barrier')]);this.prop={};['mcrate','barrel','barrier'].forEach((k,i)=>{const s=P[i].scene;s.traverse(o=>{if(o.isMesh){o.material=ms[i];o.castShadow=o.receiveShadow=true}});this.prop[k]=s});
+    const ms=await Promise.all([pbr('mcrate'),pbr('barrel'),pbr('barrier')]);this.prop={};ms[1].map=await this.grey('barrel_d',.95,false);ms[1].color.set('#5f8794');['mcrate','barrel','barrier'].forEach((k,i)=>{const s=P[i].scene;s.traverse(o=>{if(o.isMesh){o.material=ms[i];o.castShadow=o.receiveShadow=true}});this.prop[k]=s});
     const T={};await Promise.all(['plastered_wall','damaged_plaster','concrete_pavers_02','asphalt_04','rock_tile_floor','concrete_wall_008','box_profile_metal_sheet','painted_metal_shutter','weathered_brown_planks','clay_roof_tiles_02'].map(async n=>{T[n]=await pbr(n,true)}));
     const P0=T.plastered_wall,D0=T.damaged_plaster,m=this.mt={},v=(t,c,o={},dirt=.35)=>{const q=Skin.plain(T[t].clone(),dirt);if(Array.isArray(c))q.color.setRGB(...c);else q.color.set(c);Object.assign(q,o);return q},pl=(c,o,dirt)=>{const q=Skin.plain(new THREE.MeshStandardMaterial({color:c,...o}),dirt);return q};
     MAPS.forEach((M,i)=>{m['w'+i]=Skin.wall(P0,D0,M.paint)});
@@ -37,7 +37,7 @@ class World{
     m.concrete_pavers_02=Skin.floor(T.concrete_pavers_02,{lum:.124,dust:'#a98f6c',amt:.55,tint:new THREE.Color(1.5,1.62,1.75)});
     m.asphalt_04=Skin.floor(T.asphalt_04,{lum:.226,dust:'#9a8462',amt:.5,stain:.4,tint:new THREE.Color(1.02,.94,.8)});
     m.rock_tile_floor=Skin.floor(T.rock_tile_floor,{lum:.278,dust:'#ab916c',amt:.6,stain:.3,tint:new THREE.Color(.92,.86,.78)});
-    m.trim=v('concrete_wall_008',[1.9,1.85,2.05]);m.cap=v('concrete_wall_008',[1.35,1.3,1.4],{},.5);m.boxr=v('box_profile_metal_sheet',[2.3,.62,.42],{},.5);m.boxb=v('box_profile_metal_sheet',[.45,1.02,1.2],{},.5);m.boxr.map=m.boxb.map=await this.grey('box_profile_metal_sheet_d');
+    m.trim=v('concrete_wall_008',[1.9,1.85,2.05]);m.cap=v('concrete_wall_008',[1.35,1.3,1.4],{},.5);m.boxr=pl('#c9c0a8',{roughness:.62,metalness:.15},.4);m.boxrd=pl('#8d8570',{roughness:.7,metalness:.1},.45);m.boxbd=pl('#294a4f',{roughness:.7,metalness:.1},.45);m.boxb=pl('#3f6a70',{roughness:.6,metalness:.15},.4);
     m.wood=v('weathered_brown_planks',[3.1,3.5,3.9]);m.woodd=v('weathered_brown_planks',[2.1,2.35,2.6]);m.tile=v('clay_roof_tiles_02',[1.25,2.1,3.4],{},.6);m.painted_metal_shutter=v('painted_metal_shutter',[1.5,1.42,1.3],{},.5);
     ['#4f6d58','#5b7d8c','#7a5236'].forEach((c,i)=>{const q=v('painted_metal_shutter','#fff');q.color.set(c).multiplyScalar(2.6);m['shut'+i]=q});
     m.frame=pl('#d8d0be',{roughness:.7});m.framew=pl('#6b4a33',{roughness:.8});m.iron=pl('#2b2a29',{roughness:.6,metalness:.6});m.zinc=pl('#8d8f8d',{roughness:.5,metalness:.55},.6);m.glass=pl('#12181b',{roughness:.12,metalness:.1},.1);m.glassl=pl('#5d5a50',{roughness:.25},.5);
@@ -46,7 +46,7 @@ class World{
     this.pm=new THREE.PMREMGenerator(this.R);this.sky={};for(const k of['sky0','sky1'])this.sky[k]=await this.mkSky(k)}
   async fit(){const a=atob(KITZ),z=new Uint8Array(a.length);for(let i=0;i<a.length;i++)z[i]=a.charCodeAt(i);const b=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();let o=0;this.kit={};
     for(const k in KITM){const[n,m]=KITM[k],v=new Int16Array(b,o,n*8),i=new Uint16Array(b,o+n*16,m),p=[],q=[],u=[];o+=n*16+m*2;let z0=9,z1=-9;for(let j=0;j<n;j++){for(let c=0;c<3;c++){p.push(v[c*n+j]/8000);q.push(v[(c+3)*n+j]/30000)}u.push(v[6*n+j]/32767,1-v[7*n+j]/32767);z0=Math.min(z0,p[j*3+2]);z1=Math.max(z1,p[j*3+2])}this.kit[k]={p,n:q,u,i:[...i],z0,z1}}}
-  async grey(n){const t=await tex(n,true,true),c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');x.filter='grayscale(1) brightness(2.1)';x.drawImage(t.image,0,0);const r=t.clone();r.image=c;r.needsUpdate=true;return r}
+  async grey(n,b=2.1,rep=true){const t=await tex(n,true,rep),c=document.createElement('canvas');c.width=t.image.width;c.height=t.image.height;const x=c.getContext('2d');x.filter='grayscale(1) brightness('+b+')';x.drawImage(t.image,0,0);const r=t.clone();r.image=c;r.needsUpdate=true;return r}
   // the sky photo, a little paler, with haze near the horizon
   async mkSky(k){const t=await tex(k,true),c=document.createElement('canvas');c.width=4096;c.height=2048;const x=c.getContext('2d');x.filter=k==='sky0'?'saturate(.62) brightness(1.12)':'saturate(.8) brightness(1.05)';x.drawImage(t.image,0,0,4096,1100);x.filter='none';
     let g=x.createLinearGradient(0,520,0,1040);g.addColorStop(0,'rgba(226,226,218,0)');g.addColorStop(1,'rgba(228,222,208,.8)');x.fillStyle=g;x.fillRect(0,520,4096,560);
@@ -56,7 +56,7 @@ class World{
     const sk=this.sky[M.sky];this.scene.background=sk.bg;this.scene.environment=sk.env;this.scene.environmentIntensity=1.5;this.scene.backgroundIntensity=1.28;this.scene.fog=new THREE.Fog(M.fog||'#d6d2c6',26,170);
     this.sd.set(...M.sun).normalize();this.sun.color.set(M.sunC);this.sun.intensity=M.sunI;this.sun.position.copy(this.sd).multiplyScalar(40);const s=Math.hypot(M.W,M.L)/2+2,c=this.sun.shadow.camera;c.left=c.bottom=-s;c.right=c.top=s;c.near=5;c.far=80;c.updateProjectionMatrix();
     this.bat={};this.rays=[];for(let k=0;k<32;k++){const y=1-(k+.5)/32,r=Math.sqrt(1-y*y),a=k*2.39996;this.rays.push([Math.cos(a)*r,y,Math.sin(a)*r])}const sc=this.sun.color;this.lit=[sc.r*M.sunI/Math.PI,sc.g*M.sunI/Math.PI,sc.b*M.sunI/Math.PI];
-    for(const b of BOX)this.solid(b,M);this.dress(M);
+    for(const b of BOX)this.solid(b,M);this.dress(M);this.contact(M);
     for(const k in this.bat){const q=this.bat[k],h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));h.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));h.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));h.setAttribute('shade',new THREE.Float32BufferAttribute(q.s,4));h.setIndex(q.i);
       const m=new THREE.Mesh(h,this.mt[k]);if(!this.mt[k])console.error('no surface',k);m.castShadow=k!==M.floor;m.receiveShadow=true;m.userData.own=1;m.matrixAutoUpdate=false;this.g.add(m)}
     this.bat=null}
@@ -94,16 +94,32 @@ class World{
     skip.includes('t')||this.face(mat,[x,Y,Z],[w,0,0],[0,0,-d],[0,1,0],sc,flat);if(y>.01&&!skip.includes('u'))this.face(mat,[x,y,z],[w,0,0],[0,0,d],[0,-1,0],sc,flat)}
   solid(b,M){const{a,b:e,k}=b,w=e[0]-a[0],h=e[1]-a[1],d=e[2]-a[2],cx=(a[0]+e[0])/2,cz=(a[2]+e[2])/2;
     if(k==='floor'){this.face(M.floor,[-M.W/2,0,M.L/2],[M.W,0,0],[0,0,-M.L],[0,1,0],{s:M.fs});this.face(M.floor,[-60,-.03,60],[120,0,0],[0,0,-120],[0,1,0],{s:M.fs},2);return}
-    if(k==='wall'){this.block(M.wall,a,e,{s:.4},0,'tu');const o=.06;this.block('cap',[a[0]-o,e[1],a[2]-o],[e[0]+o,e[1]+.12,e[2]+o],{s:.5},2);return}
-    if(k==='plaster'){this.block(M.wall,a,e,{s:.4},0,'');return}
+    if(k==='wall'){this.block(M.wall,a,e,{s:.4},0,'tu');const o=.06;this.block('cap',[a[0]-o,e[1],a[2]-o],[e[0]+o,e[1]+.12,e[2]+o],{s:.5},2);this.block('cap',[a[0]-.025,0,a[2]-.025],[e[0]+.025,.13,e[2]+.025],{s:.5},0);return}
+    if(k==='plaster'){this.block(M.wall,a,e,{s:.4},0,'');const o=.035,slab=(m,y,z,p=o)=>this.block(m,[a[0]-p,y,a[2]-p],[e[0]+p,z,e[2]+p],{s:.5},0);
+      if(a[1]<.01)slab('cap',0,.13,.02);else{const lw=w>d;this.block('woodd',[a[0]-(lw?.0:o),a[1]-.004,a[2]-(lw?o:0)],[e[0]+(lw?0:o),a[1]+.15,e[2]+(lw?o:0)],{s:.55,r:!lw},0)}
+      if(a[1]<.01&&h<1.6)slab('trim',e[1]-.07,e[1]+.004,.05);else if(e[1]>2.9)slab('cap',e[1],e[1]+.09,.045);return}
     if(k==='crate'){const f=.1,i=.03,s=.55,R=(cx*7.3+cz*3.1)%1;this.block('wood',[a[0]+i,a[1]+i,a[2]+i],[e[0]-i,e[1]-i,e[2]-i],{s,x:cx*.37+R,y:cz*.21},0);
       const B=(p,q,r)=>this.block('woodd',p,q,{s,r,x:p[0]*.3+R,y:p[2]*.7},0);
       for(const x of[a[0],e[0]-f])for(const z of[a[2],e[2]-f])B([x,a[1],z],[x+f,e[1],z+f],1);
       for(const y of[a[1]+.001,e[1]-f-.001]){for(const z of[a[2]+.002,e[2]-f-.002])B([a[0]+f,y,z],[e[0]-f,y+f,z+f]);for(const x of[a[0]+.002,e[0]-f-.002])B([x,y,a[2]+f],[x+f,y+f,e[2]-f])}
       return}
-    if(k==='boxr'||k==='boxb'){const f=.12,i=.04;this.block(k,[a[0]+i,a[1]+.05,a[2]+i],[e[0]-i,e[1]-.03,e[2]-i],{s:.62},0);for(const x of[a[0],e[0]-f])for(const z of[a[2],e[2]-f])this.block(k,[x,a[1],z],[x+f,e[1],z+f],{s:.05,x:.31},0);
-      for(const y of[a[1],e[1]-f]){for(const z of[a[2]+.004,e[2]-f-.004])this.block(k,[a[0]+f,y+.002,z],[e[0]-f,y+f-.002,z+f],{s:.05,x:.31},0);for(const x of[a[0]+.004,e[0]-f-.004])this.block(k,[x,y+.002,a[2]+f],[x+f,y+f-.002,e[2]-f],{s:.05,x:.31},0)}return}
+    if(k==='boxr'||k==='boxb'){const i=.05,p=.09,B=(x,y,z,X,Y,Z,m=k,f=0)=>this.block(m,[x,y,z],[X,Y,Z],{s:.5},f);B(a[0]+i,a[1]+.06,a[2]+i,e[0]-i,e[1]-.03,e[2]-i,k+'d');
+      // frame: four posts, rails top and bottom, a cast block on each corner
+      for(const x of[a[0],e[0]-p])for(const z of[a[2],e[2]-p]){B(x,a[1],z,x+p,e[1],z+p);for(const y of[a[1],e[1]-.11])B(x-.008,y,z-.008,x+p+.008,y+.115,z+p+.008,'iron')}
+      for(const y of[a[1]+.03,e[1]-.1]){for(const x of[a[0]+.006,e[0]-p-.006+.02])B(x,y,a[2]+p,x+p-.02,y+.085,e[2]-p);for(const z of[a[2]+.006,e[2]-p+.014])B(a[0]+p,y,z,e[0]-p,y+.085,z+p-.02)}
+      // pressed ribs down both long sides
+      const n=Math.round((d-.3)/.27),st=(d-.3)/n;for(let q=0;q<n;q++){const z=a[2]+.15+st*(q+.5);for(const[x,X]of[[a[0]+.016,a[0]+i],[e[0]-i,e[0]-.016]])B(x,a[1]+.115,z-.066,X,e[1]-.1,z+.066)}
+      // doors at one end, plain ribs at the other
+      const s1=b.f?1:-1,zd=s1>0?e[2]:a[2],zp=s1>0?a[2]:e[2],zz=(z,u,v)=>s1>0?[z-v,z-u]:[z+u,z+v];{const[z0,z1]=zz(zd,.022,.05);for(const q of[-1,1]){const x0=q<0?a[0]+.11:cx+.008,x1=q<0?cx-.008:e[0]-.11;B(x0,a[1]+.12,z0,x1,e[1]-.11,z1);for(let y=a[1]+.42;y<e[1]-.4;y+=.42){const[u,v]=zz(zd,.006,.03);B(x0+.05,y,u,x1-.05,y+.2,v)}}
+        const zb=zd-s1*-.004;for(const x of[a[0]+.32,cx-.2,cx+.2,e[0]-.32]){this.pipe([[x,a[1]+.05,zb],[x,e[1]-.04,zb]],.016,'zinc',this.shade(x,1.2,zb+s1*.05,[0,0,s1]),8);B(x-.035,a[1]+1.02,Math.min(zb,zb+s1*.03),x+.16,a[1]+1.055,Math.max(zb,zb+s1*.03),'zinc')}}
+      {const[u,v]=s1>0?[zp+.018,zp+.05]:[zp-.05,zp-.018];for(let x=a[0]+.24;x<e[0]-.2;x+=.27)B(x-.066,a[1]+.115,u,x+.066,e[1]-.1,v)}return}
     const o=this.prop[k].clone();o.position.set(cx,a[1]+.005,cz);o.rotation.y=(k==='barrel'?cx*3:0)+(b.f?Math.PI:0);if(k==='barrier'){o.position.y=0}this.g.add(o)}
+  // soft dark ring where things stand on the ground, too fine for the corner shading to catch
+  contact(M){const p=[],c=[],ix=[],R=[[-.05,.62],[.0,.6],[.05,.34],[.13,.14],[.27,0]];for(const b of BOX){if(b.k==='floor'||b.a[1]>.02)continue;const w=b.k==='wall',m=w||b.k==='plaster'?.75:1,g=b.k==='barrel'?.02:b.k==='barrier'?.07:0;
+      const N=R.length,S=20,B=p.length/3,hx=(b.b[0]-b.a[0])/2-g,hz=(b.b[2]-b.a[2])/2-g,cx=(b.a[0]+b.b[0])/2,cz=(b.a[2]+b.b[2])/2,rd=b.k==='barrel';
+      for(const[o,a]of R)for(let i=0;i<S;i++){const q=Math.floor(i/5),t=(q+(i%5)/4)*PI/2,sx=q===0||q===3?1:-1,sz=q<2?1:-1;p.push(...(rd?[cx+Math.cos(i/S*TAU)*(hx+o),.007,cz+Math.sin(i/S*TAU)*(hx+o)]:[cx+sx*hx+Math.cos(t)*o,.007,cz+sz*hz+Math.sin(t)*o]));c.push(0,0,0,a*m)}
+      for(let r=0;r<N-1;r++)for(let i=0;i<S;i++){const u=B+r*S+i,v=B+r*S+(i+1)%S;ix.push(u,v,u+S,v,v+S,u+S)}if(!w)for(let i=1;i<S-1;i++)ix.push(B,B+i+1,B+i)}
+    const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(p,3));h.setAttribute('color',new THREE.Float32BufferAttribute(c,4));h.setIndex(ix);const m=new THREE.Mesh(h,this.cm||(this.cm=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})));m.userData.own=1;m.renderOrder=1;this.g.add(m)}
   // the street around the arena: looks only, nothing here can be touched
   dress(M){const{W,L}=M;Town.seed(77+W*10|0);const r=Town.r;let n=W|0;
     for(const s of[1,-1])for(let z=-L/2-1;z<L/2+2;){const d=5.5+r()*3.5,h=[7.6,10.6,8.2,10.9][n%4]+r()*.6;this.hi=n%6;Town.house(this,s*(W/2+.5+3.1+r()*.3),z+d/2,6,d-.25,h,n++,[[-s,0],[0,1],[0,-1]]);z+=d}
