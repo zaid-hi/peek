@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const TEST=new URLSearchParams(location.search).get('t');
 // phones: on-screen controls and a much lighter picture. phone.html opens the game with ?touch=1
 const MOB=/[?&]touch=1/.test(location.search);
-const DEF={sens:1.2,zoom:1,fov:90,vol:60,q:1,enemy:'#ff5a1f',raw:1,vm:1,knife:'fly',cm:1,fps:0,name:'',level:1,mode:'own',prim:'ak',sec:'usp',kfin:1,gfin:0,cr:0,cx:1,map:0,to:7,hs:0,
+const DEF={sens:1.2,zoom:1,fov:90,vol:60,q:1,enemy:'#ff5a1f',raw:1,vm:1,knife:'fly',cm:1,fps:0,name:'',level:1,mode:'own',prim:'ak',sec:'usp',kfin:1,kglow:0,gfin:0,cr:0,cx:1,map:0,to:7,hs:0,
   xs:0,cs:3,cg:0,ct:2,cd:0,cds:3,ca:100,co:1,cot:1,cc:'#3dff7a',
   bh:1,ch:0,wj:0,sp:1,dn:1,kc:1,xv:1};
 const S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem('peek')||'{}'))}catch(e){}

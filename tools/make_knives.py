@@ -45,7 +45,7 @@ def oval(cx,cy,rx,ry,n=20,rot=0):
     r=[];
     for i in range(n):a=2*PI*i/n;x,y=rx*math.cos(a),ry*math.sin(a);r.append((cx+x*math.cos(rot)-y*math.sin(rot),cy+x*math.sin(rot)+y*math.cos(rot)))
     return r
-def drop(cx,cy,w,l,rot=0,n=22):
+def drop(cx,cy,w,l,rot=0,n=16):
     """teardrop, pointed end up"""
     r=[]
     for i in range(n):a=2*PI*i/n;x=w*math.sin(a)*(math.sin(a/2)**1.3);y=l*math.cos(a);r.append((cx+x*math.cos(rot)-y*math.sin(rot),cy+x*math.sin(rot)+y*math.cos(rot)))
@@ -98,13 +98,13 @@ def monarch():
     for g,p,s in(('A',PV,-1),('B',PB,1)):
         def q(L):return[(p[0]+s*a,p[1]+b,*r) for a,b,*r in L]
         # s*a: away from the other handle. The inner side stays straight so the two close flat
-        o=smooth(q([(-5.6,4,1),(-2,7.5),(3.5,6.5),(6.8,1),(6.2,-14),(7.9,-32),(6.4,-52),(8.2,-74),(6.2,-93),(8.6,-107),(13,-121,1),(5.8,-117.5),(1.5,-126,1),(-3,-117),(-5.6,-108,1)]),7)
+        o=smooth(q([(-5.6,4,1),(-2,7.5),(3.5,6.5),(6.8,1),(6.2,-14),(7.9,-32),(6.4,-52),(8.2,-74),(6.2,-93),(8.6,-107),(13,-121,1),(5.8,-117.5),(1.5,-126,1),(-3,-117),(-5.6,-108,1)]),4)
         if s<0:o=o[::-1]
         H=[];cells=[(-16,3.0,8.2,.05),(-35.5,3.7,8.6,-.05),(-55,3.0,8.4,.05),(-75.5,3.8,9.2,-.04),(-96,3.0,8.4,.06)]
         for u,w,l,r in cells:H.append(drop(p[0]+s*.6,p[1]+u,w,l,-s*r))
-        both(g+'_pearl',o,2.5,5.5,.75,H,3)
+        both(g+'_pearl',o,2.5,5.5,.75,H,2)
         # rose gold liner that shows as a rim round every cell and along the outside
-        lin=smooth(q([(-5.2,3),(3.4,5.4),(7.6,0),(7.1,-14),(8.8,-32),(7.3,-52),(9.1,-74),(7.1,-93),(9.4,-106),(13.6,-121.6,1),(5.8,-118.6),(1.5,-126.8,1),(-3.6,-117.5),(-5.2,-108)]),6);
+        lin=smooth(q([(-5.2,3),(3.4,5.4),(7.6,0),(7.1,-14),(8.8,-32),(7.3,-52),(9.1,-74),(7.1,-93),(9.4,-106),(13.6,-121.6,1),(5.8,-118.6),(1.5,-126.8,1),(-3.6,-117.5),(-5.2,-108)]),4);
         if s<0:lin=lin[::-1]
         both(g+'_gold',lin,1.75,2.75,.25,[drop(p[0]+s*.6,p[1]+u,w-.65,l-1.1,-s*r) for u,w,l,r in cells],1)
         # stained glass deep in the cells, split by thin veins
@@ -112,8 +112,8 @@ def monarch():
             both(g+'_glass',drop(p[0]+s*.6,p[1]+u,w-.5,l-.9,-s*r),1.9,2.3,.05,(),1)
             for k in(1,-1):
                 c=(p[0]+s*.6,p[1]+u)
-                tube(g+'_gold',[(k*2.6,c[0],c[1]-l*.86),(k*2.75,c[0]+.15*s,c[1]-l*.1),(k*2.6,c[0],c[1]+l*.72)],[.42,.36,.2],6);
-                for d in(1,-1):tube(g+'_gold',[(k*2.65,c[0],c[1]-l*.45),(k*2.7,c[0]+d*w*.34,c[1]-l*.12),(k*2.6,c[0]+d*w*.66,c[1]+l*.02)],[.32,.28,.18],6)
+                tube(g+'_gold',[(k*2.6,c[0],c[1]-l*.86),(k*2.75,c[0]+.15*s,c[1]-l*.1),(k*2.6,c[0],c[1]+l*.72)],[.42,.36,.2],4);
+                for d in(1,-1):tube(g+'_gold',[(k*2.65,c[0],c[1]-l*.45),(k*2.7,c[0]+d*w*.34,c[1]-l*.12),(k*2.6,c[0]+d*w*.66,c[1]+l*.02)],[.32,.28,.18],4)
         # spacer at the bottom of each handle and the pins
         sp=q([(-4.6,-103,1),(2.4,-103,1),(2.4,-114.5,1),(-3,-114.5,1)]);plate(g+'_gold',sp if s>0 else sp[::-1],-2.4,2.4,.3)
         pin(g+'_gold',p[0]+s*.2,p[1],4.2,12.4,28,.7);pin(g+'_glass',p[0]+s*.2,p[1],2.5,13,22,.8);pin(g+'_gold',p[0]-s*.9,p[1]-109,1.9,12.0,18,.4)

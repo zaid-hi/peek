@@ -18,7 +18,7 @@ class View{
       // faint copies drawn a few thousandths of a second behind: motion blur for fast spins
       this.gh[k]=[];for(let i=0;i<GHOSTS;i++){const g=Knife.make(k,'me',i+1);g.visible=false;this.root.add(g);this.gh[k].push(g)}}
     // the streak a blade leaves
-    const N=this.tn=20,g=new THREE.BufferGeometry(),al=new Float32Array(N*2*4),id=[];for(let i=0;i<N;i++)for(let j=0;j<2;j++)al.set([1.5,1.44,1.32,j?(1-i/(N-1))**1.6*.4:0],(i*2+j)*4);for(let i=0;i<N-1;i++)id.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);
+    const N=this.tn=30,g=new THREE.BufferGeometry(),al=new Float32Array(N*2*4),id=[];for(let i=0;i<N;i++)for(let j=0;j<2;j++)al.set([1.5,1.44,1.32,j?(1-i/(N-1))**1.6*.4:0],(i*2+j)*4);for(let i=0;i<N-1;i++)id.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);
     g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*6),3));g.setAttribute('color',new THREE.BufferAttribute(al,4));g.setIndex(id);this.tr=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:2,blending:THREE.AdditiveBlending}));this.tr.frustumCulled=false;this.tr.visible=false;this.root.add(this.tr)}
   // torso once per weapon, arms every frame
   stance(){const long=this.cur&&!this.kn&&GUNS[this.name].c!=='pistol',f=eul(0,PI,0),o={L:{},R:{}};this.root.quaternion.identity();this.root.updateMatrixWorld(true);o.pel=new V3(0,-.72,.1);o.qp=f.clone();o.qc=this.qc=f.clone().multiply(eul(.1,long?-.6:this.kn?.1:0,0));o.qh=f.clone();o.eye=new V3(0,.01,-.09);
@@ -98,7 +98,7 @@ class View{
     // the carried motion fades while a swing is in charge
     const act=c&&c.cut?clamp(1-Math.abs(this.ct-.12)/.3,0,1):0,m=1-act*.75;_o.set(w.sx*1.15+(w.bx*.02-w.ln*.014)*m,w.sy-w.by*.0085*m+w.br*.0016+w.jy*1.3-w.cr*.01,(w.fb*.02+Math.cos(this.t*1.1)*.001)*m-w.bx*.012*m);
     const qa=eul(w.jy*2.2-w.sy*1.4-w.by*.018*m,w.sx*2+w.bx*.05*m,w.sx*2.2-w.ln*.13*m+w.br*.008),off=_o;
-    const put=(p,P,Q)=>{Q.set(p[3],p[4],p[5],p[6]).normalize().premultiply(qa);P.set(p[0],p[1],p[2]).add(off)},P=_p,Q=_h;put(p,P,Q);this.place(G,p,P,Q);
+    this.lrate=rate;this.lqa=(this.lqa||new Q4()).copy(qa);this.loff=(this.loff||new V3()).copy(off);const put=(p,P,Q)=>{Q.set(p[3],p[4],p[5],p[6]).normalize().premultiply(qa);P.set(p[0],p[1],p[2]).add(off)},P=_p,Q=_h;put(p,P,Q);this.place(G,p,P,Q);(this.lh||(this.lh=new Q4())).copy(Q);
     const x=(X,Y,Z)=>new V3(X,Y,Z).applyQuaternion(Q),fc=[p[9]+Math.sin(ph)*rl*loose,p[10]+Math.sin(ph-.7)*rl*loose,p[11]+Math.sin(ph-1.4)*rl*loose,p[12]+Math.sin(ph-2.1)*rl*loose,p[13]+Math.cos(ph)*rl*.6*loose];
     // the free hand drifts after the other one, balances the swing and pumps while running
     const hx=this.hx.to(p[19]-(p[0]-.13)*.12,dt),hy=this.hy.to(p[20]+(p[1]+.12)*.16,dt),hz=this.hz.to(p[21],dt),lf=clamp(Math.hypot(this.hx.v,this.hy.v,this.hz.v)*.5,0,.25);
@@ -106,7 +106,7 @@ class View{
     // blur
     const gh=this.gh[this.name],fast=c&&dt>0?clamp((rate-9)/12,0,1):0;for(let i=0;i<GHOSTS;i++){const g=gh[i];g.visible=fast>.02&&+S.q>0;if(!g.visible){if(g.parent)this.root.remove(g);continue}if(!g.parent)this.root.add(g);const q=this.gq||(this.gq=new Float32Array(PN));sample(c,Math.max(0,this.ct-(i+1)*.0024),q);if(bl){for(let j=0;j<PN;j++)q[j]+=p[j]-n[j]}put(q,_p2,_q2);this.place(g,q,_p2,_q2);const mm=Knife.mc['me'+(i+1)],op=fast*.3*(1-i/(GHOSTS+.5));for(const k in mm)mm[k].opacity=op}
     // streak: the same swing, sampled a few moments back
-    const T=this.tr,cu=c&&c.cut;T.visible=!!cu&&this.ct>cu[0]&&this.ct<cu[1]+.07;if(T.visible){const A=T.geometry.attributes.position,q=this.gq||(this.gq=new Float32Array(PN)),U=G.userData,K=KAT[this.name],pv=U.at.position,lead=Math.min(this.ct,cu[1]);for(let i=0;i<this.tn;i++){const t=Math.max(cu[0],lead-i*.0042*(1-clamp((this.ct-cu[1])/.07,0,1)));sample(c,t,q);put(q,_p2,_q2);for(let j=0;j<2;j++){const e=j?U.tip:U.base;_a.set(0,e[1],-e[0]).applyAxisAngle(_X,q[7]).add(pv);_a.x+=K[0];_a.y+=K[1];_a.z+=K[2];_a.applyQuaternion(_q2).add(_p2);A.setXYZ(i*2+j,_a.x,_a.y,_a.z)}}A.needsUpdate=true}}
+    const T=this.tr,cu=c&&c.cut;T.visible=!!cu&&this.ct>cu[0]&&this.ct<cu[1]+.07;if(T.visible){const A=T.geometry.attributes.position,q=this.gq||(this.gq=new Float32Array(PN)),U=G.userData,K=KAT[this.name],pv=U.at.position,lead=Math.min(this.ct,cu[1]);for(let i=0;i<this.tn;i++){const t=Math.max(cu[0],lead-i*.0028*(1-clamp((this.ct-cu[1])/.07,0,1)));sample(c,t,q);put(q,_p2,_q2);for(let j=0;j<2;j++){const e=j?U.tip:U.base;_a.set(0,e[1],-e[0]).applyAxisAngle(_X,q[7]).add(pv);_a.x+=K[0];_a.y+=K[1];_a.z+=K[2];_a.applyQuaternion(_q2).add(_p2);A.setXYZ(i*2+j,_a.x,_a.y,_a.z)}}A.needsUpdate=true}}
   muzzle(o=new V3()){const G=this.cur;G.updateWorldMatrix(true,true);return G.userData.gun?G.userData.gun.localToWorld(o.set(...G.userData.H.muzzle)):o.set(0,0,0)}
   port(){const G=this.cur;G.updateWorldMatrix(true,true);return G.userData.gun.localToWorld(new V3(...G.userData.H.port))}
 }

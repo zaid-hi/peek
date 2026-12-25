@@ -28,7 +28,8 @@ def squeeze(g):
         else:
             y=np.frombuffer(B,np.uint8,a['count']*c*t.itemsize,o).reshape(-1,c*t.itemsize);Z.append(['r',o,a['count'],c*t.itemsize]);out.append(y.T.tobytes())
     j['z']=Z;s=json.dumps(j,separators=(',',':')).encode();s+=b' '*(-len(s)%4);e=zlib.compressobj(9,zlib.DEFLATED,-15);return e.compress(struct.pack('<I',len(s))+s+b''.join(out))+e.flush()
-for f in('models','guns'):
+for f in('models','guns','knives'):
+    if not __import__('os').path.exists(f'{sys.argv[1]}/{f}.js'):continue
     p=f'{sys.argv[1]}/{f}.js';s=open(p,encoding='utf8').read()
     def go(m):
         g=base64.b64decode(m[2])

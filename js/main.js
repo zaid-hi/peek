@@ -169,7 +169,7 @@ const net=new Net({ready(){sayLo();lobby()},state(d){if(remote.push(d))foe.hpSee
 // the word to start took half a ping to get here, so count from when it was said: both can shoot at the same moment
 function early(){G.t-=Math.min(.3,(net.ping||0)/2000)}
 const sayLo=()=>{if(net.live)net.tx({k:'lo',l:[S.prim,S.sec]})};
-function sendState(){net.state([Math.round(now()*10)/10,me.p.x,me.p.y-me.up,me.p.z,me.yaw,me.pitch,me.cr,me.v.x,me.v.z,(me.ground?1:0)|(me.kn===1?2:0)|(me.kn===2?4:0)|(Math.max(0,KID.indexOf(S.knife))<<3),me.hp,Math.max(0,GID.indexOf(me.g)),(+S.kfin)|(+S.gfin<<3)].map(v=>+v.toFixed(4)))}
+function sendState(){net.state([Math.round(now()*10)/10,me.p.x,me.p.y-me.up,me.p.z,me.yaw,me.pitch,me.cr,me.v.x,me.v.z,(me.ground?1:0)|(me.kn===1?2:0)|(me.kn===2?4:0)|(Math.max(0,KID.indexOf(S.knife))<<3),me.hp,Math.max(0,GID.indexOf(me.g)),(LUX[S.knife]?+S.kglow:+S.kfin)|(+S.gfin<<3)].map(v=>+v.toFixed(4)))}
 
 /* ---------- loop ---------- */
 let last=0,acc=0,fpsN=0,fpsT=0,stepF=0,stepM=0,seenGap=1,netT=0,ping=0,frame=0;const vA=new V3(),vB=new V3();
@@ -192,7 +192,7 @@ function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
   const k=acc/TICK;
   if(!G.on){if(showing)showcase(dt);else if(foeS){foeS.walk(foe,dt);const M=MAPS[G.mapI],a=2.5+Math.sin(now()*.00016)*.35-.55,f=foe.p,rx=innerWidth>900?-.72:0;vA.set(f.x-Math.sin(a)*2.9,1.15,f.z-Math.cos(a)*2.9);cam.position.copy(vA);vB.set(f.x,1.42,f.z);const r=new V3(Math.cos(a),0,-Math.sin(a)).multiplyScalar(-rx);cam.fov=46;cam.lookAt(vB.add(r));cam.updateProjectionMatrix()}}
   else if(!idle){
-    if(net.live&&!foe.dead)remote.apply(foe);
+    if(net.live&&!foe.dead)remote.apply(foe);if(LUX[foe.kk])luxPaint('foe',foe.kk,net.live?FINU.kfoe.value:0);
     if(foe.dead){slowT-=dt;foeS.drop(slowT>0?dt*.1:dt)}else{const q=foe.p.clone();if(bot)foe.p.lerpVectors(foe.pp,q,k);foeS.walk(foe,dt);foe.p.copy(q)}
     me.eye(view,k);let yaw=me.yaw-lerp(me.pkx,me.kx,k)*D2R,pitch=me.pitch+lerp(me.pky,me.ky,k)*D2R,roll=0;
     if(+S.cm&&!me.dead){const lat=me.v.x*Math.cos(me.yaw)-me.v.z*Math.sin(me.yaw);view.y+=camD.to(0,dt);roll=camR.to(me.zoom?0:-lat*.0018,dt);const u=V.punch;if(u&&!me.zoom){pitch+=(u.p||0)*D2R;yaw+=(u.y||0)*D2R;roll+=(u.r||0)*D2R}}
@@ -245,7 +245,7 @@ let tab='bot';
 $('[data-key=knife]').replaceChildren(...Object.keys(KNAME).map(k=>{const b=document.createElement('button');b.dataset.v=k;b.textContent=KNAME[k];return b}));if(!KNAME[S.knife])S.knife='fly';
 function segs(){kname();document.querySelectorAll('.seg').forEach(g=>{const k=g.dataset.key;g.querySelectorAll('button').forEach(b=>{const on=String(S[k])===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})})}
 document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.key,v=b.dataset.v;S[k]=typeof DEF[k]==='number'?+v:v;save();segs();
-  if(k==='map'&&!G.on){loadMap(+v);stage()}if(['prim','sec','knife','kfin','gfin'].includes(k)){startShow(k==='kfin'?'knife':k==='gfin'?(showing==='sec'?'sec':'prim'):k);stats();if(k==='prim'||k==='sec')sayLo()}if(k==='enemy'){foeS.col.value.set(v);document.documentElement.style.setProperty('--foe',v)}if(k==='q')size();if(XK.includes(k))prev()}));
+  if(k==='map'&&!G.on){loadMap(+v);stage()}if(['prim','sec','knife','kfin','kglow','gfin'].includes(k)){startShow(k==='kfin'||k==='kglow'?'knife':k==='gfin'?(showing==='sec'?'sec':'prim'):k);stats();if(k==='prim'||k==='sec')sayLo()}if(k==='enemy'){foeS.col.value.set(v);document.documentElement.style.setProperty('--foe',v)}if(k==='q')size();if(XK.includes(k))prev()}));
 document.querySelectorAll('.sw button').forEach(b=>b.style.setProperty('--c',b.dataset.v));
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;lobby()});
 function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)});$('#bot').hidden=tab!=='bot';$('#friend').hidden=tab!=='friend';$('#lvrow').hidden=tab!=='bot';const on=!!net.code;$('#enter').hidden=on;$('#lobby').hidden=!on;$('#setup').hidden=tab==='friend'&&on&&!net.isHost;
