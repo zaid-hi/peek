@@ -9,6 +9,8 @@ const S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem('peek')||'{
 const save=()=>{try{localStorage.setItem('peek',JSON.stringify(S))}catch(e){}};
 const bytes=n=>{const s=atob(ASSETS[n]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b};
 const mime=n=>'image/webp';
+// A busy computer can fail to decode a picture once. Try again before giving up (three.js uses this too).
+const _cib=window.createImageBitmap.bind(window);window.createImageBitmap=async(...a)=>{for(let i=0;;i++)try{return await _cib(...a)}catch(e){if(i>4)throw e;await new Promise(r=>setTimeout(r,150<<i))}};
 const texC={};
 const tex=(n,srgb,rep)=>texC[n]||(texC[n]=(async()=>{const im=await createImageBitmap(new Blob([bytes(n)],{type:mime(n)}));const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);
   const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.flipY=!!rep;t.anisotropy=8;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})());
