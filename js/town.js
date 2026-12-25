@@ -1,0 +1,113 @@
+// How the arenas look: painted plaster with chips, streaks and dirt, paving with dust in the corners, and the houses around them.
+// One small picture of soft noise, used for every kind of wear. r and g: large blotches, b: fine grain, a: rough patches.
+function noiseTex(){const N=256,d=new Uint8Array(N*N*4);let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const oct=f=>{const g=new Float32Array(f*f).map(rnd),o=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x/N*f,v=y/N*f,i=u|0,j=v|0,a=u-i,b=v-j,p=a*a*(3-2*a),q=b*b*(3-2*b),i1=(i+1)%f,j1=(j+1)%f;o[y*N+x]=(g[j*f+i]*(1-p)+g[j*f+i1]*p)*(1-q)+(g[j1*f+i]*(1-p)+g[j1*f+i1]*p)*q}return o};
+  const fbm=L=>{const o=new Float32Array(N*N);let w=1;for(const f of L){const q=oct(f);for(let i=0;i<o.length;i++)o[i]+=q[i]*w;w*=.55}let a=1e9,b=-1e9;for(const v of o){a=Math.min(a,v);b=Math.max(b,v)}return o.map(v=>(v-a)/(b-a))};
+  [[4,8,16,32,64],[5,10,20,40,80],[32,64,128,256],[8,16,32,64,128,256]].forEach((L,c)=>{const o=fbm(L);for(let i=0;i<o.length;i++)d[i*4+c]=o[i]*255});
+  const t=new THREE.DataTexture(d,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
+const Skin={n:{value:null},
+ // light worked out per corner: a = how much sky it sees, rgb = sunlight bounced off what is around it
+ base(m,key,frag='',normal='',rough='',uni={}){m.vertexColors=false;m.onBeforeCompile=s=>{Object.assign(s.uniforms,uni,{uN:Skin.n});
+   s.vertexShader='attribute vec4 shade;varying vec4 vSh;varying vec3 vP;varying vec3 vNw;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSh=shade;vNw=abs(normal);vP=vec3(vNw.y>.5?position.xz:vec2(vNw.x>.5?position.z:position.x,position.y),position.y);');
+   s.fragmentShader='varying vec4 vSh;varying vec3 vP;varying vec3 vNw;uniform sampler2D uN;float gChip=0.;\n'+(uni.decl||'')+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+frag).replace('#include <normal_fragment_maps>',(normal||'#include <normal_fragment_maps>')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+rough)
+    .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*vSh.a+diffuseColor.rgb*vSh.rgb;reflectedLight.indirectSpecular*=vSh.a*vSh.a;')};m.customProgramCacheKey=()=>key;return m},
+ // paint over plaster. c1 above, c2 below the band height, wear 0 to 1, top: height of the ledge that drips
+ wall(P,D,{c1,c2,band=-1,wear=.4,top=4.6}){const m=P.clone();m.color.set('#fff');
+   const uni={uA:{value:new THREE.Color(c1)},uB:{value:new THREE.Color(c2||c1)},uW:{value:new THREE.Vector3(band,wear,top)},uD:{value:D.map},uE:{value:D.normalMap},decl:'uniform vec3 uA,uB,uW;uniform sampler2D uD,uE;vec2 gUv2;\n'};
+   return this.base(m,'wall',`
+    {vec4 A=texture2D(uN,vP.xy*.045),B=texture2D(uN,vP.xy*.19+.31),C=texture2D(uN,vP.xy*.83+.17);gUv2=vP.xy*.36;
+     float line=uW.x-vP.y+(B.r-.5)*.07+(C.a-.5)*.05,low=uW.x<0.?0.:smoothstep(-.006,.006,line);
+     vec3 paint=mix(uA,uB,low);vec3 pl=diffuseColor.rgb/vec3(.436,.392,.335);
+     float sun=A.g*.65+B.g*.35;paint*=mix(vec3(.80,.78,.77),vec3(1.12,1.12,1.10),smoothstep(.25,.75,sun));
+     paint=mix(paint,vec3(dot(paint,vec3(.33)))*vec3(1.12,1.04,.92),.22*smoothstep(.45,.8,A.r));
+     // older coat showing through in thin scuffs
+     float scuff=smoothstep(.60,.70,C.a*.62+C.b*.2+B.r*.22+(1.-abs(line)*7.)*.05*step(0.,uW.x));paint=mix(paint,vec3(.56,.50,.41)*(.75+.4*B.g),scuff*.55);
+     vec4 dm=texture2D(uD,gUv2);
+     // whole patches of plaster gone, mostly near the ground
+     float h=B.a*.52+A.r*.30+C.a*.18+.13*exp(-max(vP.y,0.)*1.5)*step(-.5,uW.x+9.),t=1.02-uW.y*.42,e=smoothstep(t,t+.012,h);gChip=e*(1.-vNw.y);
+     float rim=smoothstep(t-.05,t,h)*(1.-e);
+     vec3 col=paint*mix(vec3(1.),pl,.9)*(1.-.18*rim);
+     col=mix(col,dm.rgb*1.35,gChip);
+     // rain streaks under ledges, splashed dirt by the ground
+     float dr=texture2D(uN,vec2(vP.x*.61,vP.y*.022)).b*.55+texture2D(uN,vec2(vP.x*.17,vP.y*.012+.4)).r*.6;
+     float ledge=smoothstep(uW.z-2.6*(.35+A.g),uW.z,vP.y)*step(vP.y,uW.z+.01);
+     col*=1.-.5*smoothstep(.52,.86,dr)*ledge;
+     float mud=exp(-max(vP.y,0.)*(3.2+3.*B.r))*(.45+.75*C.a);col=mix(col,col*vec3(.52,.46,.38)+vec3(.015,.012,.008),clamp(mud,0.,.85)*(1.-vNw.y));
+     col*=.90+.2*C.b;diffuseColor.rgb=col;}`,
+    `{vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.;vec3 mD=texture2D(uE,gUv2).xyz*2.-1.;mapN=mix(mapN*vec3(1.15,1.15,1.),mD*vec3(1.3,1.3,1.),gChip);
+      vec2 q=vP.xy;float w=length(fwidth(q));vec3 st=vec3(0.);if(w<.03){float o=.012;vec4 z=vec4(texture2D(uN,(q+vec2(o,0.))*.19+.31).a,texture2D(uN,(q-vec2(o,0.))*.19+.31).a,texture2D(uN,(q+vec2(0.,o))*.19+.31).a,texture2D(uN,(q-vec2(0.,o))*.19+.31).a);st.xy=vec2(z.x-z.y,z.z-z.w)*5.;mapN.xy+=st.xy*(.25+gChip*.6);}
+      mapN.xy*=normalScale;normal=normalize(tbn*mapN);}`,'roughnessFactor=mix(.86,.97,gChip);',uni)},
+ // paving: dust gathers in the joints, along walls and in the odd low spot. lum: average brightness of the picture
+ floor(m,{dust='#b59a72',lum=.12,amt=.5,stain=.4,tint='#fff'}){const uni={uA:{value:new THREE.Color(dust)},uB:{value:new THREE.Color(tint)},uW:{value:new THREE.Vector3(lum,amt,stain)},decl:'uniform vec3 uA,uB,uW;\n'};m.color.set('#fff');
+   return this.base(m,'floor',`
+    {vec4 A=texture2D(uN,vP.xy*.037),B=texture2D(uN,vP.xy*.16+.31),C=texture2D(uN,vP.xy*.77+.17);float l=dot(diffuseColor.rgb,vec3(.33))/uW.x;
+     vec3 col=diffuseColor.rgb*uB*mix(.72,1.2,smoothstep(.2,.8,A.g*.6+B.r*.4));
+     col=mix(col,col*vec3(1.1,1.,.86),B.g);
+     float near=clamp((1.-vSh.a)*1.5-.28,0.,1.),d=A.r*.42+B.a*.34+C.a*.24+near*.42-(l-1.)*.42,k=smoothstep(.86-uW.y*.5,1.06-uW.y*.42,d);
+     col=mix(col,uA*(.72+.5*C.b)*(.85+.3*B.g),k*.88);
+     float s=smoothstep(.66,.8,B.a*.55+A.g*.45);col*=1.-uW.z*s*(1.-k);
+     diffuseColor.rgb=col;gChip=k;}`,
+    `{vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.;mapN.xy*=normalScale*(1.-.8*gChip);normal=normalize(tbn*mapN);}`,'roughnessFactor=mix(roughnessFactor,.98,gChip);',uni)},
+ // plain things: a little dirt and unevenness so nothing is one flat colour
+ plain(m,dirt=.35){const uni={uW:{value:new THREE.Vector3(dirt,0,0)},decl:'uniform vec3 uW;\n'};return this.base(m,'plain',`
+    {vec4 B=texture2D(uN,vP.xy*.21+.31),C=texture2D(uN,vP.xy*.9+.17);diffuseColor.rgb*=mix(1.,.55+.75*(B.r*.5+C.a*.5),uW.x);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.52,.42),uW.x*smoothstep(.55,.8,B.a));}`,'','',uni)}
+};
+// what sunlight looks like after it has bounced off each kind of surface
+const ALB={floor:[.24,.2,.15],wall:[.5,.44,.34],plaster:[.5,.44,.34],crate:[.2,.13,.08],boxr:[.32,.05,.04],boxb:[.05,.16,.2],barrier:[.4,.37,.3],barrel:[.35,.05,.04],mcrate:[.12,.07,.04]};
+// houses, roofs, wires and wall fittings. T is the World being built
+const Town={
+ r:Math.random,
+ seed(i){this.r=()=>{i=(i*16807)%2147483647;return i/2147483647}},
+ // one quad: corner, two edges, outward direction, metres per texture repeat
+ q(T,m,o,U,V,n,s=.4,sh,r){T.face(m,o,U,V,n,{s,r},sh||2)},
+ box(T,m,a,b,s=.5,sh,skip=''){T.block(m,a,b,{s},sh||2,skip)},
+ // a box given along a wall: u along it, y up, d outwards
+ slab(T,F,m,u0,u1,y0,y1,d0,d1,s=.5,sh){const p=(u,y,d)=>[F.o[0]+F.u[0]*u+F.n[0]*d,y,F.o[1]+F.u[1]*u+F.n[1]*d],A=p(u0,y0,d0),B=p(u1,y1,d1);this.box(T,m,[0,1,2].map(i=>Math.min(A[i],B[i])),[0,1,2].map(i=>Math.max(A[i],B[i])),s,sh)},
+ pane(T,F,m,u0,u1,y0,y1,d,s=.4,sh){this.q(T,m,[F.o[0]+F.u[0]*u0+F.n[0]*d,y0,F.o[1]+F.u[1]*u0+F.n[1]*d],[F.u[0]*(u1-u0),0,F.u[1]*(u1-u0)],[0,y1-y0,0],[F.n[0],0,F.n[1]],s,sh)},
+ // a window or balcony door set back into the wall
+ hole(T,F,u0,u1,y0,y1,wall,st){const D=.2,g=(a,b,c,d)=>this.slab(T,F,'trim',a,b,c,d,-.02,.07,.5),r=this.r;
+  // sides of the opening, in shade
+  const P=(u,y,d)=>[F.o[0]+F.u[0]*u+F.n[0]*d,y,F.o[1]+F.u[1]*u+F.n[1]*d],nn=[F.n[0],0,F.n[1]],h=y1-y0,uu=[F.u[0],0,F.u[1]];
+  this.q(T,wall,P(u0,y0,0),nn.map(v=>-v*D),[0,h,0],uu,.4,3);this.q(T,wall,P(u1,y0,-D),nn.map(v=>v*D),[0,h,0],uu.map(v=>-v),.4,3);
+  this.q(T,'trim',P(u0,y0,0),uu.map(v=>v*(u1-u0)),nn.map(v=>-v*D),[0,1,0],.4,3);this.q(T,wall,P(u0,y1,-D),uu.map(v=>v*(u1-u0)),nn.map(v=>v*D),[0,-1,0],.4,3);
+  const w=.13;g(u0-w,u0,y0,y1);g(u1,u1+w,y0,y1);g(u0-w,u1+w,y1,y1+w*1.15);this.slab(T,F,'trim',u0-w-.06,u1+w+.06,y0-.11,y0,-.02,.15,.5);
+  if(st.closed){this.pane(T,F,st.sh,u0,u1,y0,y1,-.09,.9);const m=(u0+u1)/2;this.slab(T,F,st.fr,m-.03,m+.03,y0,y1,-.09,-.06);return}
+  this.pane(T,F,r()<.5?'glass':'glassl',u0,u1,y0,y1,-D+.02,.4,3);
+  const b=.055,f=(a,c,d,e)=>this.slab(T,F,st.fr,a,c,d,e,-D+.02,-D+.07,.5,3),m=(u0+u1)/2;f(u0,u0+b,y0,y1);f(u1-b,u1,y0,y1);f(m-b*.6,m+b*.6,y0,y1);f(u0,u1,y0,y0+b);f(u0,u1,y1-b,y1);f(u0,u1,y0+h*.66,y0+h*.66+b*.7);
+  if(st.bars)for(let u=u0+.12;u<u1-.05;u+=.145)this.slab(T,F,'iron',u,u+.018,y0,y1,.01,.028);
+  if(st.bars)for(const y of[y0+.12,y1-.14])this.slab(T,F,'iron',u0,u1,y,y+.03,.006,.022);
+  if(st.open){const W=(u1-u0)/2;for(const s of[0,1]){const a=s?u1+.04:u0-W-.04;this.slab(T,F,st.sh,a,a+W,y0,y1,.075,.11,.9);for(const[c,d,e,k]of[[a,a+.05,y0,y1],[a+W-.05,a+W,y0,y1],[a,a+W,y0,y0+.06],[a,a+W,y1-.06,y1]])this.slab(T,F,st.fr,c,d,e,k,.07,.125)}}},
+ rail(T,F,u0,u1,y,d){const bar=(a,b,c,e,f,g)=>this.slab(T,F,'iron',a,b,c,e,f,g);bar(u0,u1,y+.92,y+.96,d-.04,d);bar(u0,u1,y+.08,y+.105,d-.03,d-.01);for(const u of[u0,u1-.03])bar(u,u+.03,y+.92,y+.96,0,d);for(let u=u0+.02;u<u1;u+=.13)bar(u,u+.016,y+.1,y+.93,d-.028,d-.012);for(const u of[u0+.005,u1-.021])for(let e=.13;e<d-.05;e+=.13)bar(u,u+.016,y+.1,y+.93,e,e+.016)},
+ // one side of a house. y0: hidden below this
+ front(T,x0,z0,x1,z1,n,h,wall,y0,st){const len=Math.hypot(x1-x0,z1-z0),F={o:[x0,z0],u:[(x1-x0)/len,(z1-z0)/len],n},r=this.r,sp=2.5+r()*.7,k=Math.max(1,Math.floor((len-1)/sp)),off=(len-k*sp)/2,fl=3,cut=[];
+  for(let y=4.75;y+1.9<h;y+=fl)for(let i=0;i<k;i++){if(r()<.1)continue;const c=off+(i+.5)*sp,w=.46+r()*.08,door=st.bal&&i===(k>>1)&&y<h-2;cut.push({u0:c-w,u1:c+w,y0:door?y-.55:y+.05,y1:y+1.45,row:y,door})}
+  // wall pieces around the openings
+  const rows=[...new Set(cut.map(c=>c.row))];let yb=0;for(const y of rows){const R=cut.filter(c=>c.row===y),a=Math.min(...R.map(c=>c.y0)),b=R[0].y1;this.pane(T,F,wall,0,len,yb,a,0);let u=0;for(const c of R){this.pane(T,F,wall,u,c.u0,a,b,0);if(c.y0>a)this.pane(T,F,wall,c.u0,c.u1,a,c.y0,0);u=c.u1}this.pane(T,F,wall,u,len,a,b,0);yb=b}
+  this.pane(T,F,wall,0,len,yb,h,0);
+  for(const c of cut){const q=r(),s={...st,closed:!c.door&&q<.28,open:q>=.28&&q<.8&&!c.door,bars:!c.door&&q>=.8};this.hole(T,F,c.u0,c.u1,c.y0,c.y1,wall,s);
+   if(c.door){const a=c.u0-.55,b=c.u1+.55;this.slab(T,F,'trim',a,b,c.y0-.2,c.y0-.04,0,.95,.5);for(const u of[a+.15,b-.27])this.slab(T,F,'trim',u,u+.12,c.y0-.42,c.y0-.2,0,.6,.5);this.rail(T,F,a+.02,b-.02,c.y0-.04,.93);if(r()<.7)T.put('pot',F,a+.3,c.y0-.04,.6,0,1)}
+   else if(r()<.24)T.put('ac',F,(c.u0+c.u1)/2+(r()-.5)*.2,c.y0-.98,0,0,1)}
+  // a string course and a drainpipe
+  this.slab(T,F,'trim',0,len,4.28,4.42,-.02,.06,.5);if(len>4&&r()<.75){const u=r()<.5?.22:len-.22;T.pipe([[F.o[0]+F.u[0]*u+n[0]*.1,.2,F.o[1]+F.u[1]*u+n[1]*.1],[F.o[0]+F.u[0]*u+n[0]*.1,h-.1,F.o[1]+F.u[1]*u+n[1]*.1]],.05,'zinc');for(let y=4.6;y<h;y+=1.9)this.slab(T,F,'iron',u-.075,u+.075,y,y+.035,0,.16)}},
+ // sides: which faces can be seen, as [nx,nz]
+ house(T,x,z,w,d,h,i,sides){const wall='h'+(i%6),r=this.r,X=w/2,Z=d/2,st={sh:'shut'+(i%3),fr:i%3===1?'framew':'frame',bal:r()<.5};
+  for(const[nx,nz]of[[1,0],[-1,0],[0,1],[0,-1]]){const see=sides.some(s=>s[0]===nx&&s[1]===nz),A=nx===1?[x+X,z+Z,x+X,z-Z]:nx===-1?[x-X,z-Z,x-X,z+Z]:nz===1?[x-X,z+Z,x+X,z+Z]:[x+X,z-Z,x-X,z-Z];
+   if(see)this.front(T,...A,[nx,nz],h,wall,0,st);else this.pane(T,{o:[A[0],A[1]],u:[Math.sign(A[2]-A[0]),Math.sign(A[3]-A[1])],n:[nx,nz]},wall,0,nx?d:w,0,h,0)}
+  if(i%5===1||i%5===3)this.tiles(T,x,z,w,d,h,i%2?0:1);else this.flat(T,x,z,w,d,h)},
+ flat(T,x,z,w,d,h){const r=this.r,X=w/2,Z=d/2,B=(a,b,m='trim',s=.5)=>this.box(T,m,a,b,s);
+  B([x-X-.07,h,z-Z-.07],[x+X+.07,h+.12,z+Z+.07]);const wl=T.last;for(const[a,b]of[[[x-X,h+.1,z-Z],[x+X,h+.62,z-Z+.2]],[[x-X,h+.1,z+Z-.2],[x+X,h+.62,z+Z]],[[x-X,h+.1,z-Z],[x-X+.2,h+.62,z+Z]],[[x+X-.2,h+.1,z-Z],[x+X,h+.62,z+Z]]]){B(a,b,'cap');B([a[0]-.04,h+.62,a[2]-.04],[b[0]+.04,h+.69,b[2]+.04])}
+  // stair hut, tank, aerial, vents
+  if(w>4.5&&r()<.6){const s=r()<.5?1:-1,hx=x+s*w*.2;B([hx-1,h,z-1.1],[hx+1,h+2.1,z+1.1],'cap',.4);B([hx-1.12,h+2.1,z-1.22],[hx+1.12,h+2.22,z+1.22])}
+  if(r()<.55)T.tank(x+(r()-.5)*w*.5,h,z+(r()-.5)*d*.5,.55+r()*.15,1.15+r()*.3,r()<.5?'tankb':'tankw');
+  for(let i=0;i<1+r()*2;i++)T.aerial(x+(r()-.5)*w*.7,h+.1,z+(r()-.5)*d*.7,1.8+r()*1.5,r()*3)},
+ // a shallow tiled roof with wide eaves
+ tiles(T,x,z,w,d,h,ax){const e=.42,H=(ax?w:d)*.16+.25,X=w/2+e,Z=d/2+e,k=.5;this.box(T,'trim',[x-w/2-.05,h-.14,z-d/2-.05],[x+w/2+.05,h,z+d/2+.05]);
+  const rise=ax?[X,H,0]:[0,H,Z],sl=Math.hypot(ax?X:Z,H);
+  for(const s of[1,-1]){const o=ax?[x+s*X,h-.02,z+s*Z]:[x-s*X,h-.02,z+s*Z],U=ax?[0,0,-s*2*Z]:[s*2*X,0,0],V=ax?[-s*X,H,0]:[0,H,-s*Z],n=ax?[s*H/sl,X/sl,0]:[0,Z/sl,s*H/sl];this.q(T,'tile',o,U,V,n,k,2,ax);
+   // under the eaves, with rafter ends
+   const lo=ax?[[x+s*w/2,h-.03],[x+s*X,h-.03]]:0;if(ax){this.box(T,'wood',[Math.min(lo[0][0],lo[1][0]),h-.07,z-Z],[Math.max(lo[0][0],lo[1][0]),h-.03,z+Z]);for(let q=z-Z+.2;q<z+Z;q+=.55)this.box(T,'wood',[Math.min(x+s*w/2,x+s*(X-.06)),h-.16,q],[Math.max(x+s*w/2,x+s*(X-.06)),h-.07,q+.09])}
+   else{const a=z+s*d/2,b=z+s*Z;this.box(T,'wood',[x-X,h-.07,Math.min(a,b)],[x+X,h-.03,Math.max(a,b)]);for(let q=x-X+.2;q<x+X;q+=.55)this.box(T,'wood',[q,h-.16,Math.min(a,z+s*(Z-.06))],[q+.09,h-.07,Math.max(a,z+s*(Z-.06))])}
+   // gable end
+   T.tri('h'+T.hi,ax?[[x-X+e,h,z+s*d/2],[x+X-e,h,z+s*d/2],[x,h+H*.93,z+s*d/2]]:[[x+s*w/2,h,z-Z+e],[x+s*w/2,h,z+Z-e],[x+s*w/2,h+H*.93,z]],ax?[0,0,s]:[s,0,0])}
+  const r=this.r;if(r()<.8){const cx=x+(r()-.5)*w*.4,cz=z+(r()-.5)*d*.4;this.box(T,'cap',[cx-.28,h,cz-.28],[cx+.28,h+H+.75,cz+.28],.4);this.box(T,'trim',[cx-.36,h+H+.75,cz-.36],[cx+.36,h+H+.84,cz+.36]);T.aerial(cx+.1,h+H+.8,cz,1.5+r(),r()*3)}}
+};
