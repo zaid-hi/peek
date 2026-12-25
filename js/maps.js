@@ -19,7 +19,14 @@ function solids(M){const o=[],add=(x,z,w,d,h,k,y=0,f)=>o.push({a:[x-w/2,y,z-d/2]
 class World{
   constructor(R){this.R=R;this.scene=new THREE.Scene();this.g=new THREE.Group();this.scene.add(this.g);
     this.sun=new THREE.DirectionalLight('#fff',3);this.sun.castShadow=true;this.scene.add(this.sun,this.sun.target);const c=this.sun.shadow;c.mapSize.set(2048,2048);c.bias=-.0004;c.normalBias=.025;
-    this.sd=new V3()}
+    this.sd=new V3();this.still()}
+  // The arena never moves, so its shadow is drawn once per map and kept. Each frame starts from that copy and adds only what moves.
+  still(){const R=this.R,sm=R.shadowMap,draw=sm.render,sh=this.sun.shadow,gl=R.getContext(),fb=t=>R.properties.get(t).__webglFramebuffer;
+    const copy=(from,to)=>{const w=to.width,h=to.height;gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(from));gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb(to));gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(sh.map));gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb(sh.map))};
+    sm.render=(L,sc,cam)=>{if(sc!==this.scene||!L.includes(this.sun))return draw(L,sc,cam);
+      if(this.kept!==this.M){const v=sc.children.filter(o=>o!==this.g&&o.visible);for(const o of v)o.visible=false;draw(L,sc,cam);for(const o of v)o.visible=true;
+        if(!this.keep){this.keep=new THREE.WebGLRenderTarget(sh.map.width,sh.map.height);R.initRenderTarget(this.keep)}const t=R.getRenderTarget();R.setRenderTarget(sh.map);copy(sh.map,this.keep);R.setRenderTarget(t);this.kept=this.M}
+      const clear=R.clear;this.g.visible=false;R.clear=()=>copy(this.keep,sh.map);try{draw(L,sc,cam)}finally{R.clear=clear;this.g.visible=true}}}
   async load(){const P=await Promise.all(['wooden_military_crate','Barrel_01','concrete_road_barrier_02'].map(n=>glb(n+'.glb')));
     const ms=await Promise.all([pbr('mcrate'),pbr('barrel'),pbr('barrier')]);this.prop={};['mcrate','barrel','barrier'].forEach((k,i)=>{const s=P[i].scene;s.traverse(o=>{if(o.isMesh){o.material=ms[i];o.castShadow=o.receiveShadow=true}});this.prop[k]=s});
     const T=['concrete_pavers_02','hangar_concrete_floor','concrete_wall_008','worn_plaster_wall','yellow_plaster','blue_plaster_weathered','red_plaster_weathered','box_profile_metal_sheet','painted_metal_shutter','wood_plank_wall'];
