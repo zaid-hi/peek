@@ -19,7 +19,7 @@ function solids(M){const o=[],add=(x,z,w,d,h,k,y=0,f)=>o.push({a:[x-w/2,y,z-d/2]
 const SURF={sun:.32};
 class World{
   constructor(R){this.R=R;this.scene=new THREE.Scene();this.g=new THREE.Group();this.scene.add(this.g);
-    this.sun=new THREE.DirectionalLight('#fff',3);this.sun.castShadow=true;this.scene.add(this.sun,this.sun.target);const c=this.sun.shadow;c.mapSize.set(2048,2048);c.bias=-.0004;c.normalBias=.025;
+    this.sun=new THREE.DirectionalLight('#fff',3);this.sun.castShadow=true;this.scene.add(this.sun,this.sun.target);const c=this.sun.shadow;c.mapSize.set(MOB?1024:2048,MOB?1024:2048);c.bias=-.0004;c.normalBias=.025;
     this.sd=new V3();this.still()}
   // The arena never moves, so its shadow is drawn once per map and kept. Each frame starts from that copy and adds only what moves.
   still(){const R=this.R,sm=R.shadowMap,draw=sm.render,sh=this.sun.shadow,gl=R.getContext(),fb=t=>R.properties.get(t).__webglFramebuffer;
@@ -43,15 +43,17 @@ class World{
     m.frame=pl('#d8d0be',{roughness:.7});m.framew=pl('#6b4a33',{roughness:.8});m.iron=pl('#2b2a29',{roughness:.6,metalness:.6});m.zinc=pl('#8d8f8d',{roughness:.5,metalness:.55},.6);m.glass=pl('#12181b',{roughness:.12,metalness:.1},.1);m.glassl=pl('#5d5a50',{roughness:.25},.5);
     m.tankb=pl('#2d3236',{roughness:.6},.5);m.tankw=pl('#c9c6bb',{roughness:.65},.6);m.wire=pl('#1b1a19',{roughness:.9},0);
     ['#d9d5cb','#6f8494','#a35646','#c7b48a'].forEach((c,i)=>{m['cloth'+i]=pl(c,{roughness:.95,side:2},.3)});m.kit=Skin.plain(await pbr('kit',false,{roughness:.75,metalness:0}),.3);await this.fit();
-    this.pm=new THREE.PMREMGenerator(this.R);this.sky={};for(const k of['sky0','sky1'])this.sky[k]=await this.mkSky(k)}
+    this.pm=new THREE.PMREMGenerator(this.R);this.sky={};for(const k of['sky0','sky1'])this.sky[k]=await this.mkSky(k);this.pm.dispose()}
   async fit(){const a=atob(KITZ),z=new Uint8Array(a.length);for(let i=0;i<a.length;i++)z[i]=a.charCodeAt(i);const b=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();let o=0;this.kit={};
     for(const k in KITM){const[n,m]=KITM[k],v=new Int16Array(b,o,n*8),i=new Uint16Array(b,o+n*16,m),p=[],q=[],u=[];o+=n*16+m*2;let z0=9,z1=-9;for(let j=0;j<n;j++){for(let c=0;c<3;c++){p.push(v[c*n+j]/8000);q.push(v[(c+3)*n+j]/30000)}u.push(v[6*n+j]/32767,1-v[7*n+j]/32767);z0=Math.min(z0,p[j*3+2]);z1=Math.max(z1,p[j*3+2])}this.kit[k]={p,n:q,u,i:[...i],z0,z1}}}
-  async grey(n,b=2.1,rep=true){const t=await tex(n,true,rep),c=document.createElement('canvas');c.width=t.image.width;c.height=t.image.height;const x=c.getContext('2d');x.filter='grayscale(1) brightness('+b+')';x.drawImage(t.image,0,0);const r=t.clone();r.image=c;r.needsUpdate=true;return r}
+  async grey(n,b=2.1,rep=true){const t=await tex(n,true,rep),c=document.createElement('canvas');c.width=t.image.width;c.height=t.image.height;const x=c.getContext('2d');tone(x,0,b,()=>x.drawImage(t.image,0,0));const r=t.clone();r.image=c;r.needsUpdate=true;return r}
   // the sky photo, a little paler, with haze near the horizon
-  async mkSky(k){const t=await tex(k,true),c=document.createElement('canvas');c.width=4096;c.height=2048;const x=c.getContext('2d');x.filter=k==='sky0'?'saturate(.62) brightness(1.12)':'saturate(.8) brightness(1.05)';x.drawImage(t.image,0,0,4096,1100);x.filter='none';
+  async mkSky(k){const t=await tex(k,true),c=document.createElement('canvas'),z=MOB?.5:1;c.width=4096*z;c.height=2048*z;const x=c.getContext('2d');tone(x,k==='sky0'?.62:.8,k==='sky0'?1.12:1.05,()=>x.drawImage(t.image,0,0,4096*z,1100*z));t.image.width=t.image.height=1;delete texC[k];x.scale(z,z);
     let g=x.createLinearGradient(0,520,0,1040);g.addColorStop(0,'rgba(226,226,218,0)');g.addColorStop(1,'rgba(228,222,208,.8)');x.fillStyle=g;x.fillRect(0,520,4096,560);
     g=x.createLinearGradient(0,1010,0,1100);g.addColorStop(0,'rgba(168,146,116,0)');g.addColorStop(1,'rgb(168,146,116)');x.fillStyle=g;x.fillRect(0,1010,4096,90);x.fillStyle='rgb(168,146,116)';x.fillRect(0,1099,4096,949);
-    const r=new THREE.CanvasTexture(c);r.mapping=THREE.EquirectangularReflectionMapping;r.colorSpace=THREE.SRGBColorSpace;return{bg:r,env:this.pm.fromEquirectangular(r).texture}}
+    const of=c=>{const r=new THREE.CanvasTexture(c);r.mapping=THREE.EquirectangularReflectionMapping;r.colorSpace=THREE.SRGBColorSpace;return r};
+    // reflections come from a smaller copy: at full size each sky needed 100 MB of graphics memory, and nobody could see the difference
+    const e=document.createElement('canvas');e.width=MOB?1024:2048;e.height=e.width/2;const y=e.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(c,0,0,e.width,e.height);const s=of(e),env=this.pm.fromEquirectangular(s).texture;s.dispose();return{bg:slim(of(c)),env}}
   build(i){const M=this.M=MAPS[i];M.wall='w'+i;this.g.traverse(o=>{if(o.isMesh&&o.userData.own)o.geometry.dispose()});this.g.clear();BOX=this.box=solids(M);
     const sk=this.sky[M.sky];this.scene.background=sk.bg;this.scene.environment=sk.env;this.scene.environmentIntensity=1.5;this.scene.backgroundIntensity=1.28;this.scene.fog=new THREE.Fog(M.fog||'#d6d2c6',26,170);
     this.sd.set(...M.sun).normalize();this.sun.color.set(M.sunC);this.sun.intensity=M.sunI;this.sun.position.copy(this.sd).multiplyScalar(40);const s=Math.hypot(M.W,M.L)/2+2,c=this.sun.shadow.camera;c.left=c.bottom=-s;c.right=c.top=s;c.near=5;c.far=80;c.updateProjectionMatrix();

@@ -11,15 +11,22 @@ const DEF={sens:1.2,zoom:1,fov:90,vol:60,q:1,enemy:'#ff5a1f',raw:1,vm:1,knife:'f
 const S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem('peek')||'{}'))}catch(e){}
 // the gap used to be counted differently
 try{const o=localStorage.getItem('peek');if(o&&!/"xv"/.test(o))S.cg=clamp(Math.round(((+S.cg+1)*1.2-4)*2)/2,-4,20)}catch(e){}
+if(MOB)S.q=0;
 if(!['own','pistol','snipe','mix'].includes(S.mode))S.mode='own';
 const save=()=>{try{localStorage.setItem('peek',JSON.stringify(S))}catch(e){}};
 const bytes=n=>{const s=atob(ASSETS[n]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b};
 const mime=n=>'image/webp';
 // A busy computer can fail to decode a picture once. Try again before giving up (three.js uses this too).
 const _cib=window.createImageBitmap.bind(window);window.createImageBitmap=async(...a)=>{for(let i=0;;i++)try{return await _cib(...a)}catch(e){if(i>4)throw e;await new Promise(r=>setTimeout(r,150<<i))}};
+// a phone opens three pictures at a time, keeps them small, and drops its own copy once the graphics chip has one
+let turns=MOB?3:99;const inLine=[],turnIn=()=>turns>0?(turns--,null):new Promise(r=>inLine.push(r)),turnOut=()=>{const r=inLine.shift();if(r)r();else turns++};
+const slim=t=>{if(MOB)t.onUpdate=()=>{const c=t.image;t.onUpdate=null;if(c&&c.getContext)setTimeout(()=>{c.width=c.height=1})};return t};
+// Safari has no canvas filters, so do the sum by hand there
+function tone(x,sat,br,draw){if('filter'in x){x.filter=`saturate(${sat}) brightness(${br})`;draw();x.filter='none';return}
+  draw();const{width:w,height:h}=x.canvas,d=x.getImageData(0,0,w,h),p=d.data;for(let i=0;i<p.length;i+=4){const l=(p[i]*.213+p[i+1]*.715+p[i+2]*.072)*(1-sat);p[i]=(p[i]*sat+l)*br;p[i+1]=(p[i+1]*sat+l)*br;p[i+2]=(p[i+2]*sat+l)*br}x.putImageData(d,0,0)}
 const texC={};
-const tex=(n,srgb,rep)=>texC[n]||(texC[n]=(async()=>{const im=await createImageBitmap(new Blob([bytes(n)],{type:mime(n)}));const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.flipY=!!rep;t.anisotropy=8;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})());
+const tex=(n,srgb,rep)=>texC[n]||(texC[n]=(async()=>{await turnIn();let im;try{im=await createImageBitmap(new Blob([bytes(n)],{type:mime(n)}))}finally{if(!im)turnOut()}const k=MOB?Math.min(1,(/^sky/.test(n)?2048:/_a$/.test(n)?256:512)/im.width):1,c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(MOB){im.close();delete ASSETS[n]}turnOut();
+  const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.flipY=!!rep;t.anisotropy=MOB?4:8;slim(t);if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})());
 // Models are stored packed (tools/squeeze.py says how). This turns one back into an ordinary GLB.
 async function unpack(b){const u=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()),n=new DataView(u.buffer).getUint32(0,true),j=JSON.parse(new TextDecoder().decode(u.subarray(4,4+n))),L=j.buffers[0].byteLength,g=new ArrayBuffer(28+n+L),d=new DataView(g),B=28+n;let p=4+n;
   [0x46546C67,2,28+n+L,n,0x4E4F534A].forEach((v,i)=>d.setUint32(i*4,v,true));new Uint8Array(g,20,n).set(u.subarray(4,4+n));d.setUint32(20+n,L,true);d.setUint32(24+n,0x4E4942,true);
