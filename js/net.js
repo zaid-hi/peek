@@ -1,5 +1,5 @@
 // Two browsers talk to each other directly. PeerJS's free public service only introduces them.
-const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ',PRE='peek-duel-1-';
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ',PRE='peek-duel-2-';
 const cleanName=(n,d)=>String(n||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,14)||d;
 class Net{
   constructor(on){this.on=on;this.reset()}
@@ -32,6 +32,6 @@ class Net{
 class Remote{
   constructor(){this.clear()}
   clear(){this.b=[];this.off=undefined;this.jit=20}
-  push(d){if(!Array.isArray(d)||d.length!==11||!d.every(Number.isFinite))return false;const n=performance.now()-d[0],B=this.b;if(this.off===undefined)this.off=n;const late=n-this.off;this.off=Math.min(n,this.off+.25);this.jit+=(Math.min(120,Math.max(0,late))*1.6-this.jit)*.05;if(B.length&&d[0]<=B[B.length-1][0])return false;B.push(d);if(B.length>60)B.shift();return true}
-  apply(a){const B=this.b;if(!B.length)return;const t=performance.now()-this.off-clamp(26+this.jit,34,140);while(B.length>2&&B[1][0]<=t)B.shift();const p=B[0],q=B[1]||p,far=Math.abs(p[1]-q[1])+Math.abs(p[3]-q[3])>4,k=p===q?0:far?1:clamp((t-p[0])/(q[0]-p[0]),0,1.0),l=i=>lerp(p[i],q[i],k);a.pp.copy(a.p);a.p.set(l(1),l(2),l(3));a.yaw=p[4]+wrap(q[4]-p[4])*k;a.pitch=l(5);a.cr=l(6);a.v.set(l(7),0,l(8));a.ground=!!(q[9]&1);a.kn=q[9]&2?1:0;a.kk=q[9]&4?'kar':'fly';a.hpSeen=q[10]}
+  push(d){if(!Array.isArray(d)||d.length!==13||!d.every(Number.isFinite))return false;const n=performance.now()-d[0],B=this.b;if(this.off===undefined)this.off=n;const late=n-this.off;this.off=Math.min(n,this.off+.25);this.jit+=(Math.min(120,Math.max(0,late))*1.6-this.jit)*.05;if(B.length&&d[0]<=B[B.length-1][0])return false;B.push(d);if(B.length>60)B.shift();return true}
+  apply(a){const B=this.b;if(!B.length)return;const t=performance.now()-this.off-clamp(26+this.jit,34,140);while(B.length>2&&B[1][0]<=t)B.shift();const p=B[0],q=B[1]||p,far=Math.abs(p[1]-q[1])+Math.abs(p[3]-q[3])>4,k=p===q?0:far?1:clamp((t-p[0])/(q[0]-p[0]),0,1.0),l=i=>lerp(p[i],q[i],k);a.pp.copy(a.p);a.p.set(l(1),l(2),l(3));a.yaw=p[4]+wrap(q[4]-p[4])*k;a.pitch=l(5);a.cr=l(6);a.v.set(l(7),0,l(8));a.ground=!!(q[9]&1);a.kn=q[9]&2?1:0;a.kk=['fly','kar','bay'][clamp(q[9]>>2,0,2)];a.hpSeen=q[10];const g=GID[clamp(q[11]|0,0,GID.length-1)];if(g!==a.g||a.kn!==a.kn0){a.g=g;a.G=GUNS[g];if(a.kn0!==undefined&&a.relT>0){a.relT=0;SFX.hush(1)}a.kn0=a.kn}FINU.kfoe.value=clamp(q[12]&7,0,6);FINU.gfoe.value=clamp(q[12]>>3,0,6)}
 }

@@ -41,15 +41,17 @@ class Bot{
         if(this.path.length){const p=this.path[0],dx=p[0]-a.p.x,dz=p[1]-a.p.z,d=Math.hypot(dx,dz);if(d<.35){this.path.shift();if(Math.random()<.035)this.hold=.4+Math.random()*1.1}
           const f=(-dx*Math.sin(a.yaw)-dz*Math.cos(a.yaw))/d,s=(dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw))/d;I.f=f;I.s=s;if(this.heard>0&&Math.random()<.9)I.walk=1;this.stuck=(this.stuck||0)+(a.speed<.4?dt:-dt);if(this.stuck>.7){this.path=[];this.stuck=0;this.think=0}else if(this.stuck<0)this.stuck=0}
         tgt=this.look()}}
+    // empty in the middle of a fight: pistol out. Back to the main gun once it is quiet
+    if(a.slot===0&&a.ammo===0&&this.see&&a.mags[1]>0&&a.relT<=0){a.swap(1)}else if(a.slot===1&&a.lo[0]&&!this.see&&this.lost>.9&&a.relT<=0){a.swap(0)}
     this.spin(dt,tgt);
     // pull the trigger only when the sights are close enough
-    if(tgt&&this.see&&this.seen>this.need&&vis&&a.canFire()){const d=to.length(),half=Math.atan2(this.aimHead&&h?.13:.24,d)/D2R,e=Math.hypot(this.ex,this.ey)/D2R;const still=a.speed<a.G.run*.36;if(e<half+L.tol*.55&&(still||d<3.5||L.strafe<.3)&&(!a.G.scope||a.zoom&&a.zoomT>.14||d<4)){if(a.G.auto){if(this.burst>0){I.fire=1;}else if(a.since>.28){this.burst=1+Math.floor(Math.random()*(d<9?9:4))}}else if(a.since>a.G.gap+(a.G.scope?0:.05+Math.random()*.1/L.strafe))I.fire=1}}
+    if(tgt&&this.see&&this.seen>this.need&&vis&&a.canFire()){const d=to.length(),half=Math.atan2(this.aimHead&&h?.13:.24,d)/D2R,e=Math.hypot(this.ex,this.ey)/D2R;const still=a.speed<a.G.run*.36;if(e<half+L.tol*.55&&(still||d<3.5||L.strafe<.3)&&(!a.G.scope||a.zoom&&a.zoomT>.14||d<4)){if(a.G.auto){if(this.burst>0){I.fire=1;}else if(a.since>.36){this.burst=1+Math.floor(Math.random()*(d<9?9:4))}}else if(a.since>a.G.gap+(a.G.scope?0:.05+Math.random()*.1/L.strafe))I.fire=1}}
     if(I.fire&&a.canFire())this.burst--;if(a.ammo===0&&a.relT<=0){a.reload()&&this.onReload&&this.onReload()}}
   // keep the crosshair at head height on the place the opponent would step out from
   look(){const a=this.a;if(this.last&&this.heard>-3&&Math.hypot(this.last.x-a.p.x,this.last.z-a.p.z)>1)return new V3(this.last.x,1.62,this.last.z);if(this.path&&this.path.length){const q=this.path[Math.min(6,this.path.length-1)];if(Math.hypot(q[0]-a.p.x,q[1]-a.p.z)>.6){const m=.45;return new V3(lerp(q[0],-a.p.x*.3,m),1.62,lerp(q[1],-this.side*this.M.L*.35,m))}}return new V3(0,1.62,-this.side*this.M.L*.3)}
   spin(dt,t){const a=this.a,L=this.L;if(!t){this.ex=this.ey=9;return}const e=a.eye(),dx=t.x-e.x,dy=t.y-e.y,dz=t.z-e.z;
     // slow drifting error, bigger just after a fast flick
     const k=Math.min(1,dt*3.5),sh=L.shake*D2R*(1+Math.min(1.6,Math.hypot(this.vx,this.vy)*.35))*(this.see?1:.6);this.nx+=((Math.random()-.5)*2*sh*4.2-this.nx)*k;this.ny+=((Math.random()-.5)*2*sh*2.8-this.ny)*k;
-    const r=a.recoil(),q=a.G.kick,ty=Math.atan2(-dx,-dz)+r[0]*D2R*L.ctl,tp=Math.atan2(dy,Math.hypot(dx,dz))-r[1]*D2R*L.ctl;this.ex=wrap(ty-a.yaw);this.ey=tp-a.pitch;
+    const r=a.recoil(),ty=Math.atan2(-dx,-dz)+r[0]*D2R*L.ctl,tp=Math.atan2(dy,Math.hypot(dx,dz))-r[1]*D2R*L.ctl;this.ex=wrap(ty-a.yaw);this.ey=tp-a.pitch;
     const w=(this.see?L.spd:Math.min(6,L.spd))*1.55,z=.78,ax=w*w*(this.ex+this.nx)-2*z*w*this.vx,ay=w*w*(this.ey+this.ny)-2*z*w*this.vy;this.vx=clamp(this.vx+ax*dt,-9,9);this.vy=clamp(this.vy+ay*dt,-6,6);a.yaw=wrap(a.yaw+this.vx*dt);a.pitch=clamp(a.pitch+this.vy*dt,-1.4,1.4)}
 }

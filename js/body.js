@@ -1,28 +1,45 @@
 // The soldier, the guns and the first-person hands. Joints are solved every frame so both hands stay on the gun and feet stay planted.
 const qF=(d,u)=>{const z=d.clone().normalize(),x=new V3().crossVectors(u,z).normalize(),y=new V3().crossVectors(z,x);return new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z))};
 const eul=(x,y,z,o='YXZ')=>new Q4().setFromEuler(new THREE.Euler(x,y,z,o));
-// grips in gun space: right, up, towards the shooter
+// grips in gun space: right, up, towards the shooter. ML: left hand on the magazine, out: which way it leaves, CH: what the left hand pulls to load,
+// B: bolt handle measured from the grip, at: where the gun sits on screen, fl: flash size
+const RF=[.05,.1,-1],RA=[0,-1,-.12],LF=[.72,.25,-.62],LA=[.66,.1,.75],PR={Rf:[.02,.02,-1],Ra:RA,Lf:[.5,.1,-.86],La:[-.05,-1,-.1],out:[-.02,-.3,.05],body:[0,-.075,-.44]},LG={Rf:RF,Ra:RA,Lf:LF,La:LA,out:[-.05,-.34,.06],body:[.06,-.115,-.27]};
 const HOLD={
- rifle:{R:[.012,-.046,.036],Rf:[.05,.1,-1],Ra:[0,-1,-.12],L:[.012,-.024,-.225],Lf:[.72,.25,-.62],La:[.66,.1,.75],muzzle:[0,.022,-.61],port:[.02,.045,-.07],at:[.082,-.128,-.27],body:[.06,-.115,-.27]},
- pistol:{R:[.012,-.012,.03],Rf:[.02,.02,-1],Ra:[0,-1,-.12],L:[-.024,-.03,.012],Lf:[.5,.1,-.86],La:[-.05,-1,-.1],muzzle:[0,.06,-.175],port:[.012,.075,-.04],at:[.07,-.12,-.37],body:[.0,-.075,-.44]},
- bolt:{R:[.012,-.012,.355],Rf:[.05,-.1,-1],Ra:[0,-1,-.4],L:[.012,-.032,.0],Lf:[.72,.25,-.62],La:[.66,.1,.75],muzzle:[0,.027,-.6],port:[.02,.05,.2],at:[.08,-.118,-.5],body:[.065,-.1,-.5]}};
+ ak:{...LG,R:[.012,-.046,.036],L:[.012,-.024,-.225],ML:[.012,-.099,-.085],muzzle:[0,.022,-.61],port:[.02,.045,-.07],at:[.082,-.128,-.27],fl:.17},
+ m4:{...LG,R:[.012,-.046,.04],L:[.012,-.003,-.225],ML:[.012,-.115,-.09],CH:[-.025,.03,-.02],muzzle:[0,.042,-.48],port:[.02,.045,-.05],at:[.082,-.138,-.28],r:[0,.02,-.05],fl:.16},
+ m4s:{...LG,R:[.012,-.046,.04],L:[.012,.0,-.225],ML:[.012,-.1,-.09],CH:[-.025,.03,-.02],muzzle:[0,.042,-.6],port:[.02,.045,-.05],at:[.082,-.138,-.28],r:[0,.02,-.05],fl:.05},
+ awp:{...LG,R:[.012,-.075,.075],Rf:[.05,-.02,-1],Ra:[0,-1,-.25],L:[.012,-.036,-.2],B:[.055,.09,-.03],muzzle:[0,.042,-.836],port:[.02,.05,-.05],at:[.098,-.168,-.41],r:[0,.045,-.13],body:[.065,-.12,-.3],fl:.34},
+ scout:{...LG,R:[.012,-.012,.355],Rf:[.05,-.1,-1],Ra:[0,-1,-.4],L:[.012,-.032,0],B:[.035,.075,-.12],muzzle:[0,.027,-.6],port:[.02,.05,.2],at:[.08,-.118,-.5],body:[.065,-.1,-.5],fl:.26},
+ mp9:{...LG,R:[.012,-.04,.04],L:[-.004,-.03,-.133],Lf:[.3,.1,-.95],La:[0,-1,-.1],ML:[-.01,-.17,.05],CH:[-.045,.02,-.05],muzzle:[0,.034,-.224],port:[.02,.04,-.08],at:[.085,-.135,-.35],r:[0,.03,-.06],fl:.13},
+ p90:{...LG,R:[.012,-.05,.02],L:[-.004,-.05,-.1],Lf:[.3,.1,-.95],La:[0,-1,-.1],ML:[-.035,.055,-.07],MLf:[.75,.35,-.55],MLa:[.3,-.75,-.6],out:[-.1,.08,.04],CH:[-.045,.005,-.05],muzzle:[0,.012,-.207],port:[.02,-.06,.1],at:[.092,-.125,-.36],r:[0,.04,-.08],body:[.06,-.115,-.32],fl:.13},
+ usp:{...PR,R:[.012,-.036,.036],L:[-.026,-.054,.018],ML:[0,-.13,.055],muzzle:[0,.033,-.32],port:[.012,.045,-.04],at:[.07,-.108,-.37],fl:.045},
+ glock:{...PR,R:[.012,-.036,.036],L:[-.026,-.054,.018],ML:[0,-.13,.055],muzzle:[0,.034,-.135],port:[.012,.045,-.04],at:[.07,-.108,-.37],fl:.13},
+ p250:{...PR,R:[.012,-.012,.03],L:[-.024,-.03,.012],ML:[0,-.09,.05],muzzle:[0,.06,-.175],port:[.012,.075,-.04],at:[.07,-.12,-.37],fl:.15},
+ deagle:{...PR,R:[.012,-.038,.038],L:[-.028,-.058,.02],ML:[0,-.14,.055],muzzle:[0,.04,-.17],port:[.012,.055,-.04],at:[.07,-.108,-.37],fl:.24}};
 const Kit={
  async load(){
-  const wood=await pbr('rosewood_veneer1',true,{color:new THREE.Color(1.05,1.12,.86)});const S=(c,m,r)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});const rn=(await tex('hangar_concrete_floor_a',false,true));
-  const mm={steel:S('#8b8f93',.85,.36),dark:S('#5a5d61',.75,.42),mag:S('#6c7075',.75,.38),sight:S('#0d0e0f',.4,.6),wood};mm.steel.roughnessMap=mm.dark.roughnessMap=mm.mag.roughnessMap=rn;for(const k of['steel','dark','mag'])mm[k].roughness*=1.5;
-  const flat=(g,f)=>{g.updateMatrixWorld(true);const o={};g.traverse(m=>{if(!m.isMesh)return;const h=m.geometry.clone().applyMatrix4(m.matrixWorld);h.rotateY(Math.PI/2);const nm=m.material.name,k=new THREE.Mesh(h,f(nm));k.castShadow=k.receiveShadow=true;let n=m.name,p=m.parent;if(p&&p!==g)n=p.name;(o[n]=o[n]||new THREE.Group()).add(k)});return o};
-  const R=flat((await glb('rifle.glb')).scene,n=>mm[n]||mm.steel),pm=await pbr('pistol'),P=flat((await glb('service_pistol.glb')).scene,()=>pm),bm=await pbr('bolt'),bx=await pbr('boltx'),gl=new THREE.MeshPhysicalMaterial({color:'#0a1418',metalness:.9,roughness:.08}),B=flat((await glb('bolt_action_rifle_7_62.glb')).scene,n=>n.includes('glass')?gl:n.includes('acces')?bx:bm);
-  this.src={R,P,B};
-  const mk=(l)=>{const g=new THREE.Group();for(const[n,o,p]of l){const q=new THREE.Group();q.name=n;if(p)q.position.set(...p);q.add(o);q.userData.home=q.position.clone();g.add(q)}return g};
-  const rb=[];for(const k in R)rb.push([k,R[k],k==='mag'?[0,.012,.002]:null]);
-  this.guns={rifle:mk(rb),
-   pistol:mk([['frame',P.service_pistol_pistol_a],['slide',P.service_pistol_slide_a],['ham',P.service_pistol_hammer_a],['trig',P.service_pistol_trigger_a],['mag',P.service_pistol_magazine_loaded,MAGP]]),
-   bolt:mk([['frame',B.bolt_action_rifle_7_62],['slide',B.bolt_action_rifle_7_62_bolt_a],['b2',B.bolt_action_rifle_7_62_bolt_b],['scope',B.bolt_action_rifle_7_62_scope],['trig',B.bolt_action_rifle_7_62_trigger],['wrap',B.bolt_action_rifle_7_62_wrap]])};
+  const S=(c,m,r)=>({c,m,r}),wood=await pbr('rosewood_veneer1',true,{color:new THREE.Color(1.05,1.12,.86)}),rn=await tex('hangar_concrete_floor_a',false,true),pm=await pbr('pistol'),bm=await pbr('bolt'),bx=await pbr('boltx');
+  // colour, metalness, roughness. Edges get a lighter, shinier version so they look worn
+  const T={steel:S('#a3a7ab',.85,.45),dark:S('#54565a',.74,.5),poly:S('#2e2f31',.05,.55),mag:S('#66686b',.72,.5),sight:S('#0d0e0f',.4,.6),rub:S('#17181a',0,.88),grn:S('#76844e',0,.5),amb:S('#6b5230',.05,.22),brass:S('#c9973a',.9,.3),chrome:S('#c2c7cc',1,.2)},PAINT={steel:.66,dark:.62,grn:.6,chrome:.8};
+  this.mc={};this.mat=(n,u)=>{if(/^(glass|dot|wood)_e$/.test(n))n=n.slice(0,-2);const id=n+u;if(this.mc[id])return this.mc[id];const F=FINU['g'+u],L=[0,-1.6,.2];let m;
+    if(n==='wood')m=wood.clone();else if(n==='glass')m=new THREE.MeshPhysicalMaterial({color:'#0a1418',metalness:.9,roughness:.08});else if(n==='dot')m=new THREE.MeshBasicMaterial({color:new THREE.Color('#7dff9a').multiplyScalar(1.4)});
+    else if(n==='pm'||n==='bm'||n==='bx')m=coat((n==='pm'?pm:n==='bm'?bm:bx).clone(),F,16,L,{met:.92,rg:.26,lum:.8});
+    else{const e=n.endsWith('_e'),b=n.replace(/_e$/,''),t=T[b]||T.steel,c=new THREE.Color(t.c);if(e)c.multiplyScalar(b==='sight'||b==='rub'?1.3:1.75);m=new THREE.MeshStandardMaterial({color:c,metalness:t.m,roughness:Math.min(1,t.r*(e?.7:1)*(b==='chrome'?1:1.35))});if(b!=='chrome'&&b!=='amb'&&b!=='brass')m.roughnessMap=rn;if(PAINT[b])coat(m,F,15,L,{met:.92,rg:.24,k:PAINT[b]*(e?1.15:1),mz:1})}
+    return this.mc[id]=m};
+  const flat=(g,f)=>{g.updateMatrixWorld(true);const o={};g.traverse(m=>{if(!m.isMesh)return;const h=m.geometry.clone().applyMatrix4(m.matrixWorld);h.rotateY(Math.PI/2);const k=new THREE.Mesh(h);k.userData.mt=f(m.material.name);k.castShadow=k.receiveShadow=true;let n=m.name,p=m.parent;if(p&&p!==g)n=p.name;(o[n]=o[n]||new THREE.Group()).add(k)});return o};
+  const mk=l=>{const g=new THREE.Group();for(const[n,o,p]of l){const q=new THREE.Group();q.name=n;if(p)q.position.set(...p);q.add(o);g.add(q)}return g};
+  const all=o=>mk(Object.keys(o).map(k=>[k,o[k]])),R=flat((await glb('rifle.glb')).scene,n=>n),P=flat((await glb('service_pistol.glb')).scene,()=>'pm'),B=flat((await glb('bolt_action_rifle_7_62.glb')).scene,n=>n.includes('glass')?'glass':n.includes('acces')?'bx':'bm');
+  this.guns={ak:mk(Object.keys(R).map(k=>[k,R[k],k==='mag'?[0,.012,.002]:null])),
+   p250:mk([['frame',P.service_pistol_pistol_a],['slide',P.service_pistol_slide_a],['ham',P.service_pistol_hammer_a],['trig',P.service_pistol_trigger_a],['mag',P.service_pistol_magazine_loaded,MAGP]]),
+   scout:mk([['frame',B.bolt_action_rifle_7_62],['slide',B.bolt_action_rifle_7_62_bolt_a],['b2',B.bolt_action_rifle_7_62_bolt_b],['scope',B.bolt_action_rifle_7_62_scope],['trig',B.bolt_action_rifle_7_62_trigger],['wrap',B.bolt_action_rifle_7_62_wrap]])};
+  await Promise.all(['m4','m4s','awp','mp9','p90','glock','usp','deagle'].map(async k=>{this.guns[k]=all(flat((await glb(k+'.glb')).scene,n=>n))}));
   this.sol=await glb('soldier.glb');
   const mt=async(n,o={})=>new THREE.MeshStandardMaterial({map:await tex('sol_'+n+'_d',true),normalMap:ASSETS['sol_'+n+'_n']?await tex('sol_'+n+'_n',false):null,roughness:.88,...o});
   this.sm={body:await mt('body'),head:await mt('head',{roughness:.62}),helmet:await mt('helmet'),equipment:await mt('equip')}},
- gun(k){return this.guns[k]?this.guns[k].clone():Knife.make(k)}};
+ // u: 'me' or 'foe', so each player keeps their own finish
+ gun(k,u='me'){if(!this.guns[k])return Knife.make(k,u);const g=this.guns[k].clone();g.traverse(o=>{if(o.isMesh)o.material=this.mat(o.userData.mt,u)});for(const c of g.children)c.userData.home=c.position.clone();return g}};
 const MAGP=[0,-.002,-.079];
+const _sq=new Q4();
 const LIMBS=['UpperArm','Forearm','Hand','Thigh','Calf','Foot'];
 class Soldier{
   // own: this one is only used to shape the first-person arms
@@ -38,7 +55,7 @@ class Soldier{
   paint(m,k){const T=k==='head'?0:k==='body'?.5:.8;m.onBeforeCompile=s=>{s.uniforms.eC=this.col;s.uniforms.eG=this.glow;s.fragmentShader='uniform vec3 eC;uniform float eG;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
      {float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb*.8,eC*(l*2.1+.02),${T.toFixed(2)});}`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
      {float f=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),2.6);totalEmissiveRadiance+=eC*(f*.5+eG);}`)};m.customProgramCacheKey=()=>'en'+k}
-  set(n,q){const b=this.B[n];if(!b)return;const t=b.parent.getWorldQuaternion(new Q4());b.quaternion.copy(t.invert()).multiply(q);b.updateMatrixWorld(true)}
+  set(n,q){const b=this.B[n];if(!b)return;const t=b.parent.getWorldQuaternion(_sq);b.quaternion.copy(t.invert()).multiply(q);b.updateMatrixWorld(true)}
   wp(n){return this.B[n].getWorldPosition(new V3())}
   limb(s,kind,T,pole){const l=this.LM[s][kind],n=kind==='arm'?['UpperArm','Forearm']:['Thigh','Calf'],A=this.wp(s+'_'+n[0]),d=T.clone().sub(A);let L=Math.min(d.length(),(l.l1+l.l2)*.997);d.normalize();const c=clamp((l.l1*l.l1+L*L-l.l2*l.l2)/(2*l.l1*L),-1,1),p=pole.clone().addScaledVector(d,-pole.dot(d)).normalize(),mid=A.clone().addScaledVector(d,l.l1*c).addScaledVector(p,l.l1*Math.sqrt(1-c*c)),end=A.clone().addScaledVector(d,L),a=mid.clone().sub(A).normalize(),b=end.sub(mid).normalize(),h=new V3().crossVectors(a,b).normalize();
     const q2=qF(b,h).multiply(l.q2);this.set(s+'_'+n[0],qF(a,h).multiply(l.q1).multiply(this.rq[s+'_'+n[0]]));this.set(s+'_'+n[1],q2.clone().multiply(this.rq[s+'_'+n[1]]));return q2}
@@ -50,7 +67,7 @@ class Soldier{
   arm(s,h,qc){const{B,rq,LM}=this;this.set(s+'_Clavicle',(h.cl||qc).clone().multiply(rq[s+'_Clavicle']));let w=h.hand.clone();if(h.gF)w.addScaledVector(h.gF,-LM[s].grip*.9);const fq=this.limb(s,'arm',w,h.elbow),hq=h.gF?qF(h.gF,h.gA).multiply(LM[s].hq):fq;this.set(s+'_Hand',hq.clone().multiply(rq[s+'_Hand']));
       const fc=h.fc,cu=h.gF?h.curl||1:.35,sg=s==='L'?1:-1;for(let f=1;f<5;f++)for(const[j,a]of[['',.62],['1',1.35],['2',1.9]]){const k=fc?fc[f-1]:f===1&&h.trig?.45:1,n=s+'_Finger'+f+j;if(B[n])this.set(n,hq.clone().multiply(new Q4().setFromAxisAngle(LM[s].ac,sg*a*cu*k)).multiply(rq[n]))}
       if(h.gF)for(const[j,a]of s==='R'?[['0',-.5],['01',-.1],['02',.15]]:[['0',.9],['01',.7],['02',.8]]){const n=s+'_Finger'+j;if(B[n])this.set(n,hq.clone().multiply(new Q4().setFromAxisAngle(LM[s].ac,sg*a*(fc?fc[4]:1))).multiply(rq[n]))}}
-  setGun(k){if(this.gk===k)return;this.gk=k;this.gun.clear();this.gm=Kit.gun(k);this.gun.add(this.gm);if(!HOLD[k])this.gm.scale.setScalar(1.2);this.gm.traverse(m=>{if(m.isMesh)m.castShadow=true});this.muz=new V3(...(HOLD[k]?HOLD[k].muzzle:[0,.1,0]));this.swT=.22}
+  setGun(k){if(this.gk===k)return;this.gk=k;const C=this.gc=this.gc||{};if(this.gm)this.gun.remove(this.gm);if(!C[k]){const g=C[k]=Kit.gun(k,'foe');if(!HOLD[k])g.scale.setScalar(1.2);g.traverse(m=>{if(m.isMesh)m.castShadow=true})}this.gm=C[k];this.gun.add(this.gm);this.muz=new V3(...(HOLD[k]?HOLD[k].muzzle:[0,.1,0]));this.swT=.22}
   hold(o,k,eye,q,dy=0){const H=HOLD[k],w=v=>new V3(...v).applyQuaternion(q),g=eye.clone().add(w([H.body[0],H.body[1],H.body[2]+dy]));this.gun.position.copy(this.root.worldToLocal(g.clone()));this.gun.quaternion.copy(q);
     o.R.hand=g.clone().add(w(H.R));o.R.gF=w(H.Rf).normalize();o.R.gA=w(H.Ra).normalize();o.R.trig=1;o.L.hand=g.clone().add(w(H.L));o.L.gF=w(H.Lf).normalize();o.L.gA=w(H.La).normalize()}
   // knife in the right hand, left arm free: arms pump with the legs, a swing takes over the right one
@@ -67,7 +84,7 @@ class Soldier{
     const m=this.mv,up=new V3(0,1,0),fw=new V3(-Math.sin(a.yaw),0,-Math.cos(a.yaw)),rt=new V3(Math.cos(a.yaw),0,-Math.sin(a.yaw)),dir=v>.05?new V3(sv.x/v,0,sv.z/v):fw;
     const bob=m*Math.cos(this.ph*TAU*2)*.022*(v/5),br=Math.sin(this.t*1.6)*.004,P=new V3(a.p.x,a.p.y-(a.up||0),a.p.z),hy=lerp(.9,.5,cr)+bob-m*.035;
     const pel=P.clone().addScaledVector(up,hy).addScaledVector(fw,-.05-.12*cr),tilt=new V3(this.lean.x,0,this.lean.z).multiplyScalar(.02);
-    const long=!a.kn&&a.g!=='pistol',bl=long?-.62:a.kn?.12:-.1,pt=a.pitch,twist=clamp(dir.dot(rt)*(dir.dot(fw)<-.1?-1:1),-1,1)*-.5*m;
+    const long=!a.kn&&a.G.c!=='pistol',bl=long?-.62:a.kn?.12:-.1,pt=a.pitch,twist=clamp(dir.dot(rt)*(dir.dot(fw)<-.1?-1:1),-1,1)*-.5*m;
     const qp=flip.clone().multiply(eul(.1+cr*.25,twist+bl*.45,0)),qc=flip.clone().multiply(eul(.2+cr*.12-pt*.55,bl,0)),qh=flip.clone().multiply(eul(-pt*.85+.04,0,long?-.1:0));
     const eye=P.clone().addScaledVector(up,lerp(1.6,1.16,cr)+bob*.6+br).addScaledVector(fw,.1).add(tilt),qa=eul(pt,a.yaw,0);
     const o={pel,qp,qc,qh,eye,L:{},R:{}};
@@ -98,65 +115,3 @@ class Soldier{
   revive(){this.fall=null;this.kick=0;this.ph=0}
 }
 function cloneSkin(src){const map=new Map(),c=src.clone(),w=(a,b)=>{map.set(a,b);a.children.forEach((k,i)=>w(k,b.children[i]))};w(src,c);src.traverse(o=>{if(!o.isSkinnedMesh)return;const n=map.get(o);n.skeleton=new THREE.Skeleton(o.skeleton.bones.map(b=>map.get(b)),o.skeleton.boneInverses);n.bindMatrix.copy(o.bindMatrix);n.bindMatrixInverse.copy(o.bindMatrixInverse)});return c}
-
-// First-person arms: the same soldier, live, with everything but the arms left out. Hands are solved onto the weapon every frame.
-const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
-class View{
-  constructor(){this.root=new THREE.Group();this.k={};this.t=0;this.p=new Float32Array(14);this.from=new Float32Array(14);this.q=new Float32Array(14);this.fade=1;this.ct=0;this.stop=0;this.lookT=9;this.shT=9;this.kr=0;this.kb=0;this.bw=0;
-    this.sx=new Spr(17,.62);this.sy=new Spr(17,.62);this.ln=new Spr(11,.6);this.fb=new Spr(11,.7);this.jy=new Spr(13,.55);this.kz=new Spr(34,.55)}
-  build(){const r=this.rig=new Soldier(true);r.gun.visible=false;r.root.position.y=-1.62;this.root.add(r.root);
-    for(const m of r.mesh){const g=m.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,n=g.attributes.position.count,ok=new Uint8Array(n),bn=m.skeleton.bones.map(b=>/Bip01_[LR]_(UpperArm|Forearm|Hand|Finger)/.test(b.name));
-      for(let i=0;i<n;i++){let w=0;for(let j=0;j<4;j++)if(bn[si.getComponent(i,j)])w+=sw.getComponent(i,j);ok[i]=w>.55?1:0}
-      const ix=g.index.array,out=[];for(let i=0;i<ix.length;i+=3)if(ok[ix[i]]&&ok[ix[i+1]]&&ok[ix[i+2]])out.push(ix[i],ix[i+1],ix[i+2]);m.visible=out.length>0;const h=new THREE.BufferGeometry();for(const a in g.attributes)h.setAttribute(a,g.attributes[a]);h.setIndex(out);m.geometry=h;m.castShadow=m.receiveShadow=false}
-    for(const k in HOLD){const H=HOLD[k],G=new THREE.Group(),gun=Kit.gun(k);gun.position.set(...H.at);G.add(gun);const P={};gun.children.forEach(c=>P[c.name]=c);G.userData={P,gun,H};G.visible=false;this.root.add(G);this.k[k]=G}
-    for(const k in CLIPS){const G=Knife.make(k);G.visible=false;this.root.add(G);this.k[k]=G}
-    // the streak a blade leaves
-    const N=this.tn=16,g=new THREE.BufferGeometry(),al=new Float32Array(N*2*4),id=[];for(let i=0;i<N;i++)for(let j=0;j<2;j++)al.set([1,.96,.88,j?(1-i/(N-1))**1.6*.5:0],(i*2+j)*4);for(let i=0;i<N-1;i++)id.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);
-    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*6),3));g.setAttribute('color',new THREE.BufferAttribute(al,4));g.setIndex(id);this.tr=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:2,blending:THREE.AdditiveBlending}));this.tr.frustumCulled=false;this.tr.visible=false;this.root.add(this.tr)}
-  // torso once per weapon, arms every frame
-  stance(){const long=this.cur&&this.name!=='pistol'&&!this.kn,f=eul(0,PI,0),o={L:{},R:{}};this.root.quaternion.identity();this.root.updateMatrixWorld(true);o.pel=new V3(0,-.72,.1);o.qp=f.clone();o.qc=this.qc=f.clone().multiply(eul(.1,long?-.6:this.kn?.1:0,0));o.qh=f.clone();o.eye=new V3(0,.01,-.09);
-    for(const s of'LR'){o[s].hand=new V3(s==='R'?.2:-.2,-.4,-.3);o[s].elbow=new V3(s==='R'?.8:-.55,-1,.2)}this.rig.pose(o)}
-  show(k){for(const n in this.k)this.k[n].visible=n===k;this.cur=this.k[k];this.name=k;this.kn=CLIPS[k]||null;this.stance();this.shT=0;this.lookT=9;this.tr.visible=false;this.kb=0;if(this.kn){this.clip=null;this.play(this.kn.draw,0)}}
-  play(c,f=.07){this.from.set(this.p);this.fade=f?0:1;this.fd=f||1;this.clip=c;this.ct=0;this.ei=0}
-  attack(k){if(this.kn)this.play(k>2?this.kn.stab:this.kn.cuts[k],.045)}
-  look(){if(this.kn){if(this.clip!==this.kn.look)this.play(this.kn.look,.1)}else if(this.lookT>2.6)this.lookT=0}
-  get busy(){return this.kn?this.clip&&this.clip!==this.kn.look:this.lookT<2.6}
-  landed(v){this.jy.v-=clamp(v*.09,0,.75)}
-  fire(){this.kb=1;this.kr=Math.random()-.5;this.lookT=9;this.kz.v+=this.name==='bolt'?1.5:this.name==='rifle'?.55:.9}
-  frame(G,h){return new V3(...h).applyMatrix4(G.matrix)}
-  update(a,dt,mx,my,k=1){const want=a.kn?a.kk:a.g;if(this.name!==want)this.show(want);const G=this.cur;this.t+=dt;this.shT+=dt;this.root.quaternion.identity();
-    // everything that makes the weapon feel carried: mouse drag, strafe lean, run bob, jump and landing
-    const sx=this.sx.to(clamp(-mx*.00024,-.034,.034),dt),sy=this.sy.to(clamp(my*.00024,-.03,.03),dt),c=Math.cos(a.yaw),s=Math.sin(a.yaw),lat=a.v.x*c-a.v.z*s,fwd=-a.v.x*s-a.v.z*c,ln=this.ln.to(clamp(lat/6,-1,1),dt),fb=this.fb.to(clamp(fwd/6,-1,1),dt),jy=this.jy.to(a.ground?0:clamp(-a.v.y*.0045,-.03,.035),dt);
-    this.bw+=((a.ground?clamp(a.speed/5.5,0,1):0)-this.bw)*(1-Math.exp(-dt*9));const ph=lerp(a.pstep,a.step,k)*PI/1.85,b=this.bw,cr=ease(a.cr),bx=Math.sin(ph)*b,by=Math.cos(ph*2)*b,br=Math.sin(this.t*1.5);
-    if(this.kn)this.knife(a,dt,G,{sx,sy,ln,fb,jy,bx,by,br,cr});else this.gun(a,dt,G,{sx,sy,ln,fb,jy,bx,by,br,cr})}
-  gun(a,dt,G,w){const{P,gun,H}=G.userData,T=this.tr;T.visible=false;this.lookT+=dt;this.kb*=Math.exp(-dt*(a.G.scope?5:15));const kz=this.kz.to(0,dt),k=this.kb;
-    let x=w.sx+w.bx*.0065-w.ln*.007,y=w.sy-w.by*.0042+w.br*.0012+w.jy-w.cr*.006,z=k*(a.g==='rifle'?.018:.03)+kz*.6+w.fb*.012,rx=k*(a.g==='rifle'?.012:.09)-w.sy*.9+w.jy*1.4,ry=w.sx*1.3+w.bx*.006,rz=w.sx*1.5+this.kr*k*.02-w.ln*.055+w.bx*.012;
-    // bring the weapon up with a little overshoot
-    const du=clamp(this.shT/.46,0,1);if(du<1){const q=1-du,o=q*q*q*(1-du*2.2);y-=o*.24;rx-=o*.8;rz+=o*.35;x+=o*.03}
-    let Lo=[0,0,0],Ro=[0,0,0];for(const n in P){P[n].position.copy(P[n].userData.home);P[n].visible=true}
-    if(this.lookT<2.6&&a.relT<=0){const t=this.lookT,i=ease(t/.4)*(1-ease((t-2.15)/.45)),j=ease((t-1.1)/.45)*(1-ease((t-2.1)/.4));ry+=i*.62-j*.95;rz+=i*.42-j*1.05;rx+=i*.16-j*.05;x-=i*.07;y+=i*.02;z-=i*.0}
-    if(a.relT>0){const u=1-a.relT/a.G.rel,E=(p,q)=>ease((u-p)/(q-p)),tl=E(0,.16)*(1-E(.8,1));rx+=tl*.22;rz+=tl*.42;y-=tl*.02;x-=tl*.03;
-      if(P.mag){const out=E(.14,.34),back=E(.42,.64),d=out-back;P.mag.position.x-=d*.05;P.mag.position.y-=d*.34;P.mag.position.z+=d*.06;P.mag.visible=!(u>.35&&u<.41);const m=a.g==='rifle'?E(0,.13)*(1-E(.68,.8)):tl;Lo=[-d*.05,-d*.34-m*(a.g==='rifle'?.075:.03),d*.06+m*(a.g==='rifle'?.14:.02)];
-        const tap=Math.sin(clamp((u-.6)/.1,0,1)*PI);y+=tap*.008;rx+=tap*.03;if(u>.7){const c=Math.sin(clamp((u-.72)/.13,0,1)*PI);if(P.slide)P.slide.position.z+=c*.03;z+=c*.012;rx-=c*.03;if(a.g==='rifle')Ro=[c*.03,c*.05,-c*.09+c*c*.03]}}
-      else{const c=clamp((u-.14)/.7,0,.999)*5%1,o=tl;P.slide.position.z+=o*.085;P.b2.position.z+=o*.085;const on=E(.08,.16)*(1-E(.82,.9)),pu=Math.sin(c*PI);Ro=[0,on*(.075-pu*.05),-.13*on];rx-=on*pu*.02}}
-    else if(a.g==='bolt'&&a.gapT>0&&a.since>.22){const u=clamp((a.since-.22)/(a.G.gap-.32),0,1),lift=ease(Math.min(u,1-u)*5),pull=ease((u-.18)/.24)*(1-ease((u-.52)/.24));P.slide.position.z+=pull*.09;P.b2.position.z+=pull*.09;Ro=[.035*lift,.075*lift,-.12*lift+pull*.09];rz+=lift*.12;rx+=lift*.05+pull*.02;y-=lift*.012;z+=pull*.012}
-    else if(P.slide&&a.g==='pistol'){P.slide.position.z+=(a.since<.06?1-a.since/.06:0)*.032;if(a.ammo===0)P.slide.position.z=P.slide.userData.home.z+.03}
-    const pv=new V3(...H.at),ps=a.g==='pistol';G.rotation.set(rx,ry,rz,'YXZ');pv.sub(pv.clone().applyEuler(G.rotation));G.position.set(pv.x+x+(ps?.02:.032),pv.y+y-(ps?.02:.034),pv.z+z);G.updateMatrix();
-    const at=new V3(...H.at),d=v=>new V3(...v).applyQuaternion(G.quaternion).normalize(),pt=(v,o)=>new V3(v[0]+o[0],v[1]+o[1],v[2]+o[2]).add(at).applyMatrix4(G.matrix);
-    this.arms({hand:pt(H.R,Ro),gF:d(H.Rf),gA:d(H.Ra),trig:1,elbow:new V3(.8,-1,.2)},{hand:pt(H.L,Lo),gF:d(H.Lf),gA:d(H.La),elbow:new V3(-.55,-1,.1)})}
-  arms(R,L){this.root.updateMatrixWorld(true);this.rig.arm('R',R,this.qc);this.rig.arm('L',L,this.qc)}
-  knife(a,dt,G,w){const C=this.kn,p=this.p,n=this.q;let c=this.clip;
-    if(this.stop>0){this.stop-=dt;dt*=.06}
-    if(c){this.ct+=dt;while(c.ev&&this.ei<c.ev.length&&this.ct>=c.ev[this.ei][0])SFX.knife(c.ev[this.ei++][1]);sample(c,this.ct,n);if(this.ct>=c.d){this.clip=c=null;n.set(C.idle)}}else n.set(C.idle);
-    if(this.fade<1){this.fade=Math.min(1,this.fade+dt/this.fd);const f=ease(this.fade),F=this.from;let s=0;for(let j=3;j<7;j++)s+=F[j]*n[j];s=s<0?-1:1;for(let j=0;j<14;j++){let q=F[j]*(j>2&&j<7?s:1);if(j===7||j===8)q=n[j]+wrap(q-n[j]);p[j]=lerp(q,n[j],f)}}else p.set(n);
-    // the carried motion fades while a swing is in charge
-    const act=c&&c.cut?clamp(1-Math.abs(this.ct-.12)/.3,0,1):0,m=1-act*.75,off=new V3(w.sx*1.15+(w.bx*.02-w.ln*.014)*m,w.sy-w.by*.0085*m+w.br*.0016+w.jy*1.3-w.cr*.01,(w.fb*.02+Math.cos(this.t*1.1)*.001)*m-w.bx*.012*m),qa=eul((w.jy*2.2-w.sy*1.4-w.by*.018*m),w.sx*2+w.bx*.05*m,w.sx*2.2-w.ln*.13*m+w.br*.008);
-    const put=(p,P,Q)=>{Q.set(p[3],p[4],p[5],p[6]).normalize().premultiply(qa);P.set(p[0],p[1],p[2]).add(off)},P=new V3(),Q=new Q4(),K=new V3(...KAT[this.name]);put(p,P,Q);Knife.set(G,p);G.position.copy(K).applyQuaternion(Q).add(P);G.quaternion.copy(Q);
-    const x=(X,Y,Z)=>new V3(X,Y,Z).applyQuaternion(Q),fc=[p[9],p[10],p[11],p[12],p[13]];
-    // the free hand balances the swing and pumps while running
-    const lx=act*.05+Math.max(0,-w.ln)*.01;this.arms({hand:P,gF:x(0,0,-1),gA:x(0,-1,0),fc,elbow:new V3(.9,-1,.35)},{hand:new V3(-.23-lx-w.bx*.014,-.245-act*.05+w.jy*1.6-Math.abs(w.bx)*.0+w.by*.007+w.sy,-.34+act*.08+w.bx*.05),gF:new V3(.35,.25,-.9).normalize(),gA:new V3(.25,-.95,-.15).normalize(),fc:[.9,.95,1,1,1],elbow:new V3(-.7,-1,.2)});
-    // streak: the same swing, sampled a few moments back
-    const T=this.tr,cu=c&&c.cut;T.visible=!!cu&&this.ct>cu[0]&&this.ct<cu[1]+.07;if(T.visible){const A=T.geometry.attributes.position,q=this.tq||(this.tq=new Float32Array(14)),U=G.userData,v=new V3(),pp=new V3(),qq=new Q4(),pv=new V3().copy(U.at.position),lead=Math.min(this.ct,cu[1]);for(let i=0;i<this.tn;i++){const t=Math.max(cu[0],lead-i*.0052*(1-clamp((this.ct-cu[1])/.07,0,1)));sample(c,t,q);put(q,pp,qq);for(let j=0;j<2;j++){const e=j?U.tip:U.base;v.set(0,e[1],-e[0]).applyAxisAngle(new V3(1,0,0),q[7]).add(pv).add(K).applyQuaternion(qq).add(pp);A.setXYZ(i*2+j,v.x,v.y,v.z)}}A.needsUpdate=true}}
-  muzzle(){const G=this.cur;G.updateWorldMatrix(true,true);return G.userData.gun.localToWorld(new V3(...G.userData.H.muzzle))}
-  port(){const G=this.cur;G.updateWorldMatrix(true,true);return G.userData.gun.localToWorld(new V3(...G.userData.H.port))}
-}

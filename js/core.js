@@ -3,9 +3,10 @@ const V3=THREE.Vector3,Q4=THREE.Quaternion,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,
 const wrap=a=>{a=(a+Math.PI)%TAU;return(a<0?a+TAU:a)-Math.PI};
 const $=s=>document.querySelector(s);
 const TEST=new URLSearchParams(location.search).get('t');
-const DEF={sens:1.2,zoom:1,fov:90,vol:60,q:1,enemy:'#ff5a1f',raw:1,vm:1,knife:'fly',cm:1,fps:0,name:'',level:1,mode:'rifle',map:0,to:7,hs:0,
+const DEF={sens:1.2,zoom:1,fov:90,vol:60,q:1,enemy:'#ff5a1f',raw:1,vm:1,knife:'fly',cm:1,fps:0,name:'',level:1,mode:'own',prim:'ak',sec:'usp',kfin:1,gfin:0,cr:0,cx:1,map:0,to:7,hs:0,
   cs:3,cg:2,ct:2,cd:0,co:1,cc:'#3dff7a'};
 const S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem('peek')||'{}'))}catch(e){}
+if(!['own','pistol','snipe','mix'].includes(S.mode))S.mode='own';
 const save=()=>{try{localStorage.setItem('peek',JSON.stringify(S))}catch(e){}};
 const bytes=n=>{const s=atob(ASSETS[n]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b};
 const mime=n=>'image/webp';
