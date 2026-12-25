@@ -66,7 +66,7 @@ const roundGun=r=>G.cfg.mode==='mix'?['rifle','pistol','bolt'][Math.floor(r/2)%3
 function startMatch(cfg){G.cfg={...cfg};G.on=true;G.sc=[0,0];G.r=0;ST=stat0();document.body.classList.add('play');for(const p of['#end','#pause','#set'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:LEVELS[cfg.level].n+' computer';loadMap(+cfg.map);
   bot=net.live?null:new Bot(foe,+cfg.level,MAPS[+cfg.map]);if(bot)bot.onReload=()=>SFX.reload(foe.g,foe.p);round(0)}
 function loadMap(i){if(G.mapI!==i){W.build(i);G.mapI=i}R.toneMappingExposure=MAPS[i].exp*1.12;vs.environment=W.scene.environment;vs.environmentIntensity=1.3;vsun.color.copy(W.sun.color);vsun.position.copy(W.sd);R.shadowMap.needsUpdate=true}
-function round(r){G.r=r;G.st='count';G.t=r?2.2:3.2;G.last=9;G.deaths=[0,0];const M=MAPS[G.mapI],g=roundGun(r),s=(r%2?-1:1)*(net.live&&!net.isHost?-1:1);G.side=s;const[x,z]=M.spawn;me.spawn(g,x*s,z*s,s>0?0:Math.PI);foe.spawn(g,-x*s,-z*s,s>0?Math.PI:0);me.in.jump=0;remote.clear();
+function round(r){G.r=r;G.st='count';G.t=r?2.2:net.live?7:3.2;G.last=9;G.deaths=[0,0];const M=MAPS[G.mapI],g=roundGun(r),s=(r%2?-1:1)*(net.live&&!net.isHost?-1:1);G.side=s;const[x,z]=M.spawn;me.spawn(g,x*s,z*s,s>0?0:Math.PI);foe.spawn(g,-x*s,-z*s,s>0?Math.PI:0);me.in.jump=0;remote.clear();
   foeS.revive();foeS.col.value.set(S.enemy);foeS.walk(foe,.016);V.show(g);fx.wipe();kHit=null;combo=0;stepM=0;if(bot)bot.reset(-s);RD={shots:0,hits:0};hurtA=dirA=0;hint(r);hud();banner(r===0?'First to '+G.cfg.to:me.G.n===RD.g?'':'Round '+(r+1),g!==roundGun(r-1)||!r?me.G.n+(+G.cfg.hs?', headshots only':''):'')}
 function hint(r){$('#tip').textContent=r===1?'Press 3 for your knife. You run faster with it. F shows it off.':!r?({rifle:'Stop before you shoot. Tap for long range, hold for close.',pistol:'One bullet at a time. Let the sights settle between shots.',bolt:'Right click to scope. Stand still before you fire.'})[me.g]:''}
 function judge(i){if(!net.isHost||G.st!=='live')return;G.deaths[i===1?0:1]=1;if(!G.jt)G.jt=setTimeout(()=>{G.jt=0;if(G.st!=='live')return;const[a,b]=G.deaths;finish(a&&b?2:a?1:0)},170)}
@@ -150,7 +150,7 @@ function banner(a,b=''){const e=$('#ban');e.classList.toggle('on',!!(a||b));if(a
 
 /* ---------- menus ---------- */
 const show=s=>$(s).hidden=false;function hide(s){$(s).hidden=true}
-function openPause(){if(!G.on||G.st==='end'||!$('#set').hidden)return;G.pause=true;$('#ph').textContent=net.live?'Duel in progress':'Paused';$('#pp').textContent=net.live?'The duel keeps running while this is open.':'';show('#pause');$('#resume').focus()}
+function openPause(){if(!G.on||G.st==='end'||!$('#set').hidden)return;G.pause=true;const first=net.live&&G.r===0&&G.st==='count';$('#ph').textContent=first?'Duel starting':net.live?'Duel in progress':'Paused';$('#pp').textContent=first?'Press Play so the game can use your mouse.':net.live?'The duel keeps running while this is open.':'';$('#resume').textContent=first?'Play':'Resume';show('#pause');$('#resume').focus()}
 let tab='bot';
 function segs(){document.querySelectorAll('.seg').forEach(g=>{const k=g.dataset.key;g.querySelectorAll('button').forEach(b=>{const on=String(S[k])===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})})}
 document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.key,v=b.dataset.v;S[k]=typeof DEF[k]==='number'?+v:v;save();segs();
@@ -158,17 +158,17 @@ document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{cons
 document.querySelectorAll('.sw button').forEach(b=>b.style.setProperty('--c',b.dataset.v));
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;lobby()});
 function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)});$('#bot').hidden=tab!=='bot';$('#friend').hidden=tab!=='friend';$('#lvrow').hidden=tab!=='bot';const on=!!net.code;$('#enter').hidden=on;$('#lobby').hidden=!on;$('#setup').hidden=tab==='friend'&&on&&!net.isHost;
-  if(on){$('#lt').textContent=net.live?(net.isHost?net.foe+' is here. Pick the rules and start.':'Connected to '+net.foe+'. They start the duel.'):'Send this code to your friend. Waiting for them to join.';$('#code').textContent=net.code;$('#code').hidden=net.live;$('#copy').hidden=net.live;$('#begin').hidden=!(net.live&&net.isHost)}}
+  if(on){$('#lt').textContent=net.live?(net.isHost?net.foe+' is here. Pick the rules and start.':'Connected to '+net.foe+'. They start the duel, then you press Play.'):'Send this code to your friend. Waiting for them to join.';$('#code').textContent=net.code;$('#code').hidden=net.live;$('#copy').hidden=net.live;$('#begin').hidden=!(net.live&&net.isHost)}}
 async function full(){if(TEST)return;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(navigator.keyboard&&navigator.keyboard.lock)await navigator.keyboard.lock(['ControlLeft','KeyW','KeyS','KeyD','KeyA','KeyR'])}catch(e){}}
 const cfg=()=>({mode:S.mode,map:+S.map,to:+S.to,hs:+S.hs,level:+S.level});
 async function enter(f){SFX.init();f();const l=lock();full();await l;need()}
 // if the browser refuses to hand over the mouse, stop and say so instead of leaving the player stuck
-function need(){setTimeout(()=>{if(G.on&&!locked&&G.st!=='end'&&$('#pause').hidden){openPause();$('#ph').textContent='Mouse not captured';$('#pp').textContent='Press Resume so the game can use your mouse.'}},500)}
+function need(){setTimeout(()=>{if(G.on&&!locked&&G.st!=='end'&&$('#pause').hidden){openPause();if($('#resume').textContent==='Play')return;$('#ph').textContent='Mouse not captured';$('#pp').textContent='Press Resume so the game can use your mouse.'}},500)}
 $('#play').onclick=()=>{net.leave();enter(()=>startMatch(cfg()))};
 $('#begin').onclick=()=>{if(net.live)enter(()=>{net.tx({k:'go',c:cfg()});startMatch(cfg())})};
 $('#again').onclick=()=>enter(()=>{if(net.live){net.tx({k:'go',c:G.cfg});startMatch(G.cfg)}else startMatch(G.cfg)});
 $('#home').onclick=()=>{net.leave();toMenu()};$('#quit').onclick=()=>{net.leave();toMenu()};
-$('#resume').onclick=async()=>{SFX.init();await lock();if(!TEST)setTimeout(()=>{if(G.on&&!locked)$('#pp').textContent='Your browser needs a second before it gives the mouse back. Press Resume again.'},300);if(TEST){hide('#pause');G.pause=false}};
+$('#resume').onclick=async()=>{SFX.init();await lock();if(!TEST)setTimeout(()=>{if(G.on&&!locked)$('#pp').textContent='Your browser needs a second before it gives the mouse back. Press '+$('#resume').textContent+' again.'},300);if(TEST){hide('#pause');G.pause=false}};
 const nm=()=>{S.name=cleanName($('#nm').value,'');save();return S.name||'Player'};
 const busy=async(b,t,f)=>{const o=b.textContent;$('#err').textContent='';b.disabled=true;b.textContent=t;try{await f()}catch(e){$('#err').textContent=e.message||'Something went wrong. Try again.'}b.disabled=false;b.textContent=o;lobby()};
 $('#host').onclick=()=>busy($('#host'),'Creating',()=>net.host(nm()));
