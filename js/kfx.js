@@ -1,8 +1,8 @@
 // What the world does when a premium knife kills, and those knives' own sounds.
 // Every mesh, texture and shader is made once at the start and reused: a kill creates nothing. Nothing is drawn or worked out while no effect plays.
 // main, highlight. play() can be given other colours
-const KFX_COL={mon:['#ff3fa4','#cfa6ff'],sha:['#4fc3ff','#eafcff'],wyr:['#ff2410','#ffb54a'],ovr:['#ff7a14','#ffe2a8'],red:['#ff1020','#ffd2cc'],fau:['#ff6410','#ffe28c'],hel:['#28ff78','#dcffe8']},
-  KFX_LEN={mon:1.75,sha:1.65,wyr:1.7,ovr:1.5,red:1.3,fau:1.75,hel:1.45},
+const KFX_COL={mon:['#ff3fa4','#cfa6ff'],sha:['#4fc3ff','#eafcff'],wyr:['#ff2410','#ffb54a'],ovr:['#ff7a14','#ffe2a8'],red:['#ff1020','#ffd2cc'],fau:['#ff6410','#ffe28c'],hel:['#28ff78','#dcffe8'],ecl:['#ffb020','#b070ff'],neb:['#3a6cff','#ff6ad8'],vol:['#ffe428','#5aeaff'],koi:['#ff4a1c','#ffd070']},
+  KFX_LEN={mon:1.75,sha:1.65,wyr:1.7,ovr:1.5,red:1.3,fau:1.75,hel:1.45,ecl:1.45,neb:1.5,vol:1.2,koi:1.75},
   // the fire serpent's path round the body. The shader and the head use the same numbers
   KFX_W={turn:2.3,r0:.6,r1:.3,y0:.08,h:2.02,wob:.03,len:.78,w:.085},KFX_H={turn:2.5,r0:.55,y0:.05,h:2.0,len:.55,w:.065};
 // the picture is exposed about twice over, so colours go in at under half strength to stay coloured, and only the hot cores reach white
@@ -153,9 +153,9 @@ class KFX{
     this.bg.instanceCount=n;if(n||this.ln){const a=this.bg.attributes;a.ic.needsUpdate=a.ia.needsUpdate=a.ib.needsUpdate=a.icol.needsUpdate=a.it.needsUpdate=true}this.ln=n;return live}
   /* ---- the four calls main.js makes ---- */
   // k: knife id. pos: where the blade landed, on the chest. dir: the way the blow went. col: [main, highlight] THREE.Color, or nothing for the knife's own
-  play(k,pos,dir,col){if(!KFX_LEN[k]||!pos)return false;this.wipe();const D=KFX_COL[k];this.cA.set(D[0]);this.cB.set(D[1]);if(col){if(col[0])this.cA.copy(col[0]);if(col[1])this.cB.copy(col[1])}this.cA.multiplyScalar(KFX_G);this.cB.multiplyScalar(KFX_G);
+  play(k,pos,dir,col){if(!KFX_LEN[k]||!Object.hasOwn(KFX_COL,k)||typeof this[k]!=='function'||!pos)return false;this.wipe();const D=KFX_COL[k];this.cA.set(D[0]);this.cB.set(D[1]);if(col){if(col[0])this.cA.copy(col[0]);if(col[1])this.cB.copy(col[1])}this.cA.multiplyScalar(KFX_G);this.cB.multiplyScalar(KFX_G);
     this.P.copy(pos);this.F.set(dir?dir.x:0,0,dir?dir.z:-1);if(this.F.lengthSq()<1e-4)this.F.set(0,0,-1);this.F.normalize();this.Rt.set(-this.F.z,0,this.F.x);
-    let gy=pos.y-1.25;if(typeof cast==='function'){const d=cast(pos,_kxD,3);if(d<3)gy=pos.y-d}this.gy=gy;this.k=k;this.t=0;this.ev=0;this.acc=0;this.T=KFX_LEN[k];this.bm.visible=true;this[k+'0']();this.tick(0);return true}
+    let gy=pos.y-1.25;if(typeof cast==='function'){const d=cast(pos,_kxD,3);if(d<3)gy=pos.y-d}this.gy=gy;this.k=k;this.t=0;this.ev=0;this.acc=0;this.T=KFX_LEN[k];this.bm.visible=true;if(this[k+'0'])this[k+'0']();this.tick(0);return true}
   tick(dt){if(!this.k)return;const t=this.t+=dt;this.uT.value+=dt;this[this.k](t,dt);const n=this.parts(dt);if(t>this.T&&!n)this.wipe()}
   wipe(){for(const m of this.all)m.visible=false;for(const q of this.q)q.on=0;this.bg.instanceCount=0;this.ln=0;if(this.L)this.L.intensity=0;this.k=null}
   // shows one of everything so main.js can build the shaders before the first round. Call wipe() after the frame
@@ -214,13 +214,50 @@ class KFX{
     if(t>.08&&t<1.1){this.acc+=dt*(MOB?12:30);while(this.acc>1){this.acc--;const a=kxR(0,TAU),r=Math.random()*R*1.6,q=this.sp(0,0,kxR(.4,.62),kxR(.012,.028));q.p.set(P.x+Math.cos(a)*r,gy+.03,P.z+Math.sin(a)*r);q.v.set(kxR(-.2,.2),kxR(.4,1.6),kxR(-.2,.2));q.m=Math.random();q.e=2.4}}
     if(t>this.T-.02){m.visible=this.dec.visible=false}this.lit(P.x,gy+.35,P.z,(5+2*Math.sin(t*23))*K*R*(1-kx01((t-1.35)/.3))+8*kxP(t,0,.12))}
   /* ---- Helix: two ribbons of light wind up the body and snap shut above the head ---- */
-  hel0(){this.ph=kxR(0,TAU);for(let i=0;i<2;i++){const u=this.hx[i].material.uniforms;u.uC.value.set(this.P.x,this.gy,this.P.z);u.uPh.value=this.ph+i*Math.PI;u.uHead.value=0;this.hx[i].visible=true}}
+  hxSet(o){for(const m of this.hx)for(const k in o)m.material.uniforms[k].value=o[k]}
+  hel0(){const H=KFX_H;this.hxSet({uTurn:H.turn,uY0:H.y0,uH:H.h,uR0:H.r0,uR1:0,uRp:4,uTa:.5});this.ph=kxR(0,TAU);for(let i=0;i<2;i++){const u=this.hx[i].material.uniforms;u.uC.value.set(this.P.x,this.gy,this.P.z);u.uPh.value=this.ph+i*Math.PI;u.uHead.value=0;this.hx[i].visible=true}}
   hel(t,dt){const H=KFX_H,P=this.P,hs=kx01(t/.8)**1.5,sn=kx01((t-.8)/.1),ty=this.gy+H.y0+H.h;for(let i=0;i<2;i++){const u=this.hx[i].material.uniforms;u.uHead.value=hs;u.uLen.value=H.len*(1-sn);u.uW.value=H.w*(1+sn*1.5);u.uO.value=1.2+sn*2;if(sn>=1)this.hx[i].visible=false}
     if(t<.8){this.acc+=dt*(MOB?18:40);while(this.acc>1){this.acc--;const a=this.ph+(Math.random()<.5?Math.PI:0)+H.turn*TAU*hs,r=H.r0*(1-hs**4),q=this.sp(0,6,kxR(.25,.4),kxR(.015,.03));q.p.set(P.x+Math.cos(a)*r,this.gy+H.y0+H.h*hs,P.z+Math.sin(a)*r);q.v.set(kxR(-.2,.2),kxR(-.3,.1),kxR(-.2,.2));q.g=.6;q.m=1;q.e=2;q.fk=24}}
     if(this.at(0,.88)){let q=this.sp(0,7,.32,.08);q.p.set(P.x,ty,P.z);q.gs=9;q.e=3;q=this.sp(0,0,.2,.1);q.p.set(P.x,ty,P.z);q.gs=2.2;q.e=3;q.m=1;
       for(let i=0;i<(MOB?14:28);i++){q=this.sp(1,5,kxR(.25,.5),kxR(.012,.024));q.p.set(P.x,ty,P.z);q.v.copy(this.ball(_kxB,2,6));q.dr=4;q.g=3;q.len=kxR(.08,.22);q.e=2.6;q.m=Math.random()}
       for(let i=0;i<(MOB?6:12);i++){q=this.sp(0,6,kxR(.35,.55),kxR(.02,.04));q.p.set(P.x,ty,P.z);q.v.copy(this.ball(_kxB,.3,1.3));q.g=1.5;q.fk=25;q.m=1;q.e=2}}
     this.lit(P.x,this.gy+H.y0+H.h*hs,P.z,5*(1-sn)+16*kxP(t,.88,.1),sn>0)}
+  /* ---- the four newer knives are put together from the pieces above ---- */
+  spin(q){q.ax.set(kxR(-1,1),kxR(-1,1),kxR(-1,1)).normalize();q.e1.crossVectors(q.ax,_kxU);if(q.e1.lengthSq()<.01)q.e1.set(1,0,0);q.e1.normalize();q.vr=kxR(4,12)*(Math.random()<.5?1:-1);q.asp=kxR(.55,.85)}
+  /* ---- Eclipse: a ring of light closes on the chest while rays stream off it; at totality it goes out in one flash ---- */
+  ecl0(){const C=this.C.copy(this.P).addScaledVector(this.F,-.12);let q=this.sp(0,7,.78,.62);q.p.copy(C);q.gs=.1;q.e=2.6;q.fo=6;q.fi=.06;q=this.sp(0,7,.78,.7);q.p.copy(C);q.gs=.1;q.e=1.2;q.m=1;q.fo=6;q.fi=.1;q=this.sp(0,0,.78,.5);q.p.copy(C);q.gs=.25;q.o=.35;q.m=1;q.fo=3}
+  ecl(t,dt){const C=this.C,k=kx01(t/.78),r=.44*(1-.9*k);
+    if(t<.74){this.acc+=dt*(MOB?40:95);while(this.acc>1){this.acc--;const a=kxR(0,TAU),q=this.sp(1,5,kxR(.18,.34),kxR(.008,.016));_kxA.copy(this.Rt).multiplyScalar(Math.cos(a)).addScaledVector(_kxU,Math.sin(a));q.p.copy(C).addScaledVector(_kxA,r);q.v.copy(_kxA).multiplyScalar(kxR(.6,2.4));q.dr=2.5;q.len=kxR(.06,.2);q.m=Math.random()<.3?1:0;q.e=2.4}}
+    if(this.at(0,.8)){let q=this.sp(0,6,.3,.7);q.p.copy(C);q.e=3;q.gs=1.6;q.fo=1.5;q=this.sp(0,0,.22,.45);q.p.copy(C);q.e=3;q.m=.3;q=this.sp(4,7,.5,.25);q.p.set(this.P.x,this.gy+.03,this.P.z);q.gs=8;q.e=2.4;q.fo=1.5;
+      for(let i=0;i<(MOB?18:40);i++){const st=i%2,q=this.sp(st?1:0,st?5:6,kxR(.3,.6),st?kxR(.01,.02):kxR(.02,.05));q.p.copy(C);q.v.copy(this.ball(_kxB,st?2.5:.6,st?7:2.2));q.dr=st?4:2;q.g=st?0:1.2;q.len=kxR(.1,.3);q.m=Math.random();q.e=2.6;q.fk=st?0:22}}
+    this.lit(C.x,C.y,C.z,(t<.78?3*(1-k):0)+18*kxP(t,.8,.12),t>.8)}
+  /* ---- Nebula: stars and gas turn round the body like a small galaxy, fall inwards, and go out in a ring ---- */
+  neb0(){const P=this.P,sg=Math.random()<.5?1:-1,n=MOB?20:44,C=this.C.set(P.x,this.gy+1.05,P.z);
+    for(let i=0;i<n;i++){const gas=i%4===0,r=kxR(.45,1.15),l=kxR(.85,1.02),q=this.sp(3,gas||i%3===0?0:6,l,gas?kxR(.1,.2):kxR(.02,.05));q.c.copy(P);q.p.set(P.x,this.gy+kxR(.25,1.8),P.z);q.a=kxR(0,TAU);q.rad=r;q.dr=-r/l*.92;q.wv=sg*kxR(3.2,6);q.vy=(C.y-q.p.y)/l*.9;q.ph=kxR(0,6);q.fl=gas?0:kxR(2,6);q.m=Math.random();q.e=gas?.9:2.4;q.o=gas?.3:1;q.fi=.15;q.fo=4;q.fk=gas?0:kxR(14,26);q.t=-kxR(0,.25)}}
+  neb(t){const C=this.C,k=kx01(t/1.02);
+    if(this.at(0,1.02)){let q=this.sp(0,6,.3,.55);q.p.copy(C);q.e=3;q.m=1;q.fo=1.5;q=this.sp(0,7,.5,.12);q.p.copy(C);q.gs=9;q.e=2.6;q.fo=1.6;q=this.sp(4,7,.55,.2);q.p.set(this.P.x,this.gy+.03,this.P.z);q.gs=9;q.e=1.8;q.m=1;q.fo=1.5;
+      for(let i=0;i<(MOB?16:36);i++){const q=this.sp(0,i%2?6:0,kxR(.4,.75),kxR(.015,.04));q.p.copy(C);q.v.copy(this.ball(_kxB,.5,3));q.dr=2.5;q.m=Math.random();q.e=2.4;q.fk=kxR(14,30)}}
+    this.lit(C.x,C.y,C.z,(t<1.02?2+5*k*k:0)+16*kxP(t,1.02,.14),t>1.02)}
+  /* ---- Volt: three bolts come down on the spot, hoops of current run down the body, sparks skip over the floor ---- */
+  // one bolt: a broken line of streaks from above the head to the feet, d seconds from now
+  bolt(d){const P=this.P,top=this.gy+4.2,n=9;let ax=P.x+kxR(-.6,.6),ay=top,az=P.z+kxR(-.6,.6);
+    for(let i=1;i<=n;i++){const k=i/n,j=(1-k)*.3,bx=lerp(ax,P.x,.3)+kxR(-j,j),by=lerp(top,this.gy+.03,k),bz=lerp(az,P.z,.3)+kxR(-j,j),q=this.sp(1,5,kxR(.11,.17),.06);
+      q.p.set((ax+bx)/2,(ay+by)/2,(az+bz)/2);q.v.set(bx-ax,by-ay,bz-az);q.len=q.v.length()*.58;q.v.setLength(.02);q.e=3.2;q.m=i%3?0:1;q.fk=80;q.t=-d;ax=bx;ay=by;az=bz}}
+  vol0(){const P=this.P,d=this.dec,u=this.du;for(const m of this.rg)m.material.uniforms.uC.value.set(P.x,this.gy,P.z);d.position.set(P.x,this.gy+.02,P.z);d.scale.setScalar(2.7);d.rotation.z=kxR(0,6);u.uM.value=this.crack;u.uMode.value=1;u.uK.value=1;u.uR.value=0;d.visible=true;this.bolt(0);this.bolt(.13);this.bolt(.33)}
+  vol(t){const P=this.P,gy=this.gy,u=this.du;u.uR.value=kxE(kx01(t/.16));u.uK.value=1-kx01((t-.5)/.5)*.8;u.uO.value=(1+2*kxP(t,.33,.08))*(1-kx01((t-.75)/.4));if(t>1.15)this.dec.visible=false;
+    for(let i=0;i<2;i++){const w=this.rg[i].material.uniforms,k=kx01((t-.05-i*.15)/.42);w.uY0.value=1.95-1.9*kxS(k);w.uR0.value=w.uR1.value=.42+.05*Math.sin(t*40+i*2);w.uO.value=Math.min(1,k*8,(1-k)*8)*1.8;this.rg[i].visible=k>0&&k<1}
+    for(let i=0;i<3;i++)if(this.at(i,[0,.13,.33][i])){for(let j=0;j<(MOB?6:13);j++){const q=this.sp(1,5,kxR(.25,.5),kxR(.008,.016));q.p.set(P.x,gy+.05,P.z);q.v.set(kxR(-1,1),0,kxR(-1,1)).setLength(kxR(1.5,5));q.v.y=kxR(.5,3);q.g=10;q.b=.45;q.dr=1;q.len=kxR(.05,.14);q.m=Math.random()<.4?1:0;q.e=2.8}
+      const q=this.sp(0,0,.16,.5);q.p.set(P.x,gy+.9,P.z);q.e=1.6;q.o=.5;q.m=i&1}
+    this.lit(P.x,gy+1,P.z,14*kxP(t,0,.07)+12*kxP(t,.13,.07)+16*kxP(t,.33,.09),t>.33)}
+  /* ---- Koi: two fish of light chase each other up round the body over spreading ripples, meet, and burst into falling scales ---- */
+  koi0(){const P=this.P;this.ph=kxR(0,TAU);this.hxSet({uTurn:1.9,uY0:.45,uH:.85,uR0:.62,uR1:.08,uRp:3,uTa:.75,uLen:.34,uW:.085,uO:1.3});for(let i=0;i<2;i++){const u=this.hx[i].material.uniforms;u.uC.value.set(P.x,this.gy,P.z);u.uPh.value=this.ph+i*Math.PI;u.uHead.value=0;this.hx[i].visible=true}}
+  koi(t,dt){const P=this.P,gy=this.gy,hs=kxS(kx01(t/1.0)),dv=kx01((t-1.0)/.14),ty=gy+1.3;
+    for(let i=0;i<2;i++){const u=this.hx[i].material.uniforms;u.uHead.value=hs;u.uLen.value=.34*(1-dv);u.uO.value=1.3+dv*1.5;if(dv>=1)this.hx[i].visible=false}
+    for(let i=0;i<3;i++)if(this.at(i,i*.3)){const q=this.sp(4,7,.8,.16);q.p.set(P.x,gy+.03,P.z);q.gs=9;q.e=1.5;q.m=i&1;q.fo=1.5}
+    if(t<1){this.acc+=dt*(MOB?10:24);while(this.acc>1){this.acc--;const a=this.ph+(Math.random()<.5?Math.PI:0)+1.9*TAU*hs-kxR(.2,1.2),r=lerp(.62,.08,hs**3),q=this.sp(2,2,kxR(.5,.8),kxR(.02,.04));q.p.set(P.x+Math.cos(a)*r,gy+.45+.85*hs,P.z+Math.sin(a)*r);q.v.set(kxR(-.2,.2),kxR(0,.4),kxR(-.2,.2));this.spin(q);q.g=1.2;q.dr=1.5;q.m=Math.random()<.6?0:1;q.e=2;q.fo=3}}
+    if(this.at(3,1.1)){let q=this.sp(0,6,.3,.5);q.p.set(P.x,ty,P.z);q.e=3;q.m=1;q.fo=1.5;q=this.sp(4,7,.6,.2);q.p.set(P.x,gy+.03,P.z);q.gs=10;q.e=2.2;q.fo=1.5;
+      for(let i=0;i<(MOB?18:38);i++){const sc=i%3>0,q=this.sp(sc?2:0,sc?2:0,kxR(.45,.8),sc?kxR(.03,.06):kxR(.015,.035));q.p.set(P.x,ty,P.z);q.v.copy(this.ball(_kxB,.6,2.6));q.v.y=Math.abs(q.v.y)+.6;q.g=sc?5:8;q.b=.35;q.dr=sc?1.2:.5;if(sc)this.spin(q);q.m=Math.random()<.55?0:1;q.e=2.4;q.fo=3}}
+    this.lit(P.x,gy+.5+.85*hs,P.z,4*(1-dv)+15*kxP(t,1.1,.12),dv>0)}
 }
 /* ---------- the premium knives' own sounds ---------- */
 // SFX.lux(knife, what, at): what is 'draw' (pulled out), 'slash' (a swing), 'open' (the flourish when you look at it) or 'kill' (timed to the effect above, call both together).
@@ -240,8 +277,10 @@ class KFX{
     rock=(d,t,v=1)=>{const j=jit(3);A.noise(d,t,.03,'lowpass',2600,500,.9,.5*v);A.noise(d,t+.01,.09,'bandpass',750*j,300,1.6,.4*v);for(let i=0;i<3;i++)A.noise(d,t+R()*.07,.012,'bandpass',1800+R()*1500,1200,3,.22*v)},
     rumble=(d,t,len,v=1)=>{A.noise(d,t,len,'lowpass',170,60,.9,.6*v);tn(d,t,len,'sine',54,38,.32*v,.05)},
     whirl=(d,t,len,f0,f1,v=1)=>{tn(d,t,len,'sine',f0,f1,.1*v,len*.6);tn(d,t,len,'sine',f0*1.5,f1*1.5,.06*v,len*.7);tn(d,t,len,'triangle',f0*2.02,f1*2.02,.02*v,len*.8);A.air(d,t,len,500,1800,4200,.12*v,2.2)},
-    snap=(d,t,v=1)=>{A.noise(d,t,.015,'highpass',4000,2500,.7,.3*v);tn(d,t,.4,'sine',2637,2630,.1*v,.002);tn(d,t,.25,'sine',3951,3940,.05*v,.002)};
-  const LV={mon:1,sha:.9,wyr:.9,ovr:1.1,red:1.6,fau:1,hel:1.3},MON=[1318.5,1568,1760,1975.5,2349.3,2637],SHA=[2093,2349.3,2793.8,3136],OVR=[1760,2093,2637,3136,3520],RED=[2217.5,2489,2793.8,3322.4];
+    snap=(d,t,v=1)=>{A.noise(d,t,.015,'highpass',4000,2500,.7,.3*v);tn(d,t,.4,'sine',2637,2630,.1*v,.002);tn(d,t,.25,'sine',3951,3940,.05*v,.002)},
+    zap=(d,t,v=1)=>{const j=jit(3);A.noise(d,t,.02,'highpass',5000,3000,.7,.55*v);A.noise(d,t+.012,.11,'bandpass',2400*j,5200,3,.3*v);tn(d,t,.09,'sawtooth',1900*j,140,.05*v,.002)},
+    drop=(d,t,f,v=1)=>{tn(d,t,.13,'sine',f*.7,f*1.5,.14*v,.004);tn(d,t+.02,.3,'sine',f*1.5,f*1.48,.05*v,.01)};
+  const LV={mon:1,sha:.9,wyr:.9,ovr:1.1,red:1.6,fau:1,hel:1.3,ecl:1.2,neb:1,vol:1,koi:1.1},MON=[1318.5,1568,1760,1975.5,2349.3,2637],SHA=[2093,2349.3,2793.8,3136],OVR=[1760,2093,2637,3136,3520],RED=[2217.5,2489,2793.8,3322.4];
   const L={
     // Monarch: airy glass chimes and a soft flutter of wings
     mon:{draw(d,t){flut(d,t,3);chime(d,t+.03,MON[1],.8,.5);chime(d,t+.11,MON[4],.8,.6)},slash(d,t){chime(d,t+.02,MON[pk('mon',6)]*jit(.3),.8,.45);A.air(d,t,.16,3000,7000*jit(2),4000,.12,2)},
@@ -265,5 +304,17 @@ class KFX{
       kill(d,t){rock(d,t,1.2);[.1,.2,.31].forEach(w=>rock(d,t+w,.5));rumble(d,t,1.15,1.1);tn(d,t+1.16,.24,'sine',72,34,.5,.005);A.noise(d,t+1.16,.16,'lowpass',900,120,.8,.6);rock(d,t+1.18,.5)}},
     // Helix: a whirl that climbs and clicks shut
     hel:{draw(d,t){whirl(d,t,.22,400,1000,.9);snap(d,t+.22,.5)},slash(d,t){const j=jit(2);whirl(d,t,.17,500*j,1300*j)},open(d,t){whirl(d,t,.5,330,1320);snap(d,t+.5,.8)},
-      kill(d,t){whirl(d,t,.84,262,1568,1.2);whirl(d,t+.3,.54,523,2093,.5);snap(d,t+.86,1.2);for(let i=0;i<5;i++)ping(d,t+.95+i*.07,2637*jit(1)*(1+i*.12),.25,.25)}}};
-  SFX.lux=function(k,what,at){if(!A.c||!L[k]||!L[k][what])return;try{const d=A.dst(at,.16,2.5);d.gain.value=(at?1.1:.7)*LV[k];L[k][what](d,A.t)}catch(e){}}})();
+      kill(d,t){whirl(d,t,.84,262,1568,1.2);whirl(d,t+.3,.54,523,2093,.5);snap(d,t+.86,1.2);for(let i=0;i<5;i++)ping(d,t+.95+i*.07,2637*jit(1)*(1+i*.12),.25,.25)}},
+    // Eclipse: a low hum that falls, then one dark bell
+    ecl:{draw(d,t){rumble(d,t,.3,.5);sing(d,t+.04,RED[0]/4,1,.6)},slash(d,t){shing(d,t,.7);sing(d,t+.02,RED[pk('ecl',4)]/4*jit(.25),.9,.35)},open(d,t){rumble(d,t,.5,.6);sing(d,t+.05,RED[0]/4,1,.9);sing(d,t+.2,RED[2]/4,.8,.9)},
+      kill(d,t){whirl(d,t,.8,440,110,.9);rumble(d,t,.8,.9);thump(d,t+.8,1.1,.3);sing(d,t+.8,RED[0]/2,1,.8);shing(d,t+.8,1)}},
+    // Nebula: slow glass tones that drift apart
+    neb:{draw(d,t){chime(d,t,MON[0]/2,.8,.7);chime(d,t+.09,MON[3]/2,.7,.8)},slash(d,t){chime(d,t+.01,MON[pk('neb',6)]/2*jit(.3),.8,.5);A.air(d,t,.2,900,2600*jit(2),1800,.12,1.5)},open(d,t){[0,2,4,5].forEach((n,i)=>chime(d,t+i*.11,MON[n]/2,.7,.9))},
+      kill(d,t){whirl(d,t,1.02,196,784,1);[[0,0],[2,.25],[4,.5],[5,.75]].forEach(([n,w])=>chime(d,t+w,MON[n]/2,.6,.8));snap(d,t+1.02,.9);for(let i=0;i<6;i++)ping(d,t+1.06+R()*.3,2000+R()*3000,.25,.3)}},
+    // Volt: a crack and a fizz
+    vol:{draw(d,t){zap(d,t,.8);blip(d,t+.05,OVR[3],.8)},slash(d,t){zap(d,t,.9)},open(d,t){zap(d,t,.7);zap(d,t+.12,.5);blip(d,t+.05,OVR[4])},
+      kill(d,t){[0,.13,.33].forEach((w,i)=>{zap(d,t+w,1.2+i*.2);thump(d,t+w,.6+i*.25,.18)});A.noise(d,t+.36,.5,'highpass',4200,2400,.7,.3)}},
+    // Koi: drops into still water
+    koi:{draw(d,t){drop(d,t,880);drop(d,t+.09,1320,.8)},slash(d,t){drop(d,t,[880,988,1175,1320][pk('koi',4)]*jit(.3));A.air(d,t,.16,1500,4200*jit(2),2500,.1,2)},open(d,t){[880,1175,1320,1760].forEach((f,i)=>drop(d,t+i*.09,f,.8))},
+      kill(d,t){[0,.3,.6].forEach((w,i)=>drop(d,t+w,[660,880,1100][i],1));whirl(d,t+.2,.85,330,880,.6);A.noise(d,t+1.1,.3,'bandpass',2600,900,.9,.5);thump(d,t+1.1,.7,.2);for(let i=0;i<6;i++)drop(d,t+1.12+R()*.3,1500+R()*1800,.4)}}};
+  SFX.lux=function(k,what,at){if(!A.c||!L[k]||!L[k][what])return;try{const d=A.dst(at,.16,2.5);d.gain.value=(at?1.1:.7)*(LV[k]||1);L[k][what](d,A.t)}catch(e){}}})();

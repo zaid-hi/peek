@@ -1,6 +1,6 @@
-"""Models the three light-effect knives. blender -b -P make_knives.py -- OUT_DIR [names] [--shot]
+"""Models the light-effect knives. blender -b -P make_knives.py -- OUT_DIR [names] [--shot] [--back]
 Every point is (forward, up) in millimetres with a sideways thickness, the same frame js/knife.js uses. Mesh names are group_material:
-A = the part that stays in the hand, bl = blade group of the butterfly, B = its loose handle, S = floating pieces."""
+A = the part that stays in the hand, bl = blade group of the butterfly, B = its loose handle, F = a folding blade, S = floating pieces."""
 import bpy,bmesh,sys,math,os,random
 from mathutils import Vector as V
 AR=sys.argv[sys.argv.index('--')+1:];O=AR[0]+'/';SHOT='--shot'in AR;os.makedirs(O,exist_ok=True)
@@ -265,13 +265,14 @@ def shot(name,objs):
     for m in bpy.data.materials:
         L=LOOK[m.name];m.use_nodes=True;b=m.node_tree.nodes['Principled BSDF'];b.inputs['Base Color'].default_value=(*L[0],1);b.inputs['Metallic'].default_value=L[1];b.inputs['Roughness'].default_value=L[2]
         if len(L)>3:b.inputs['Emission Color'].default_value=(*L[0],1);b.inputs['Emission Strength'].default_value=L[3]
+        if len(L)>4:b.inputs['Alpha'].default_value=L[4]
     sc.world.use_nodes=True;sc.world.node_tree.nodes['Background'].inputs[0].default_value=(.05,.055,.07,1)
     for loc,e,sz,c in(((.35,.1,.3),5,.25,(1,.95,.9)),((.25,-.35,-.05),3,.12,(.6,.75,1)),((-.2,.3,.25),4,.2,(1,.7,.8)),((.3,0,-.4),2,.3,(1,1,1))):
         l=bpy.data.lights.new('l','AREA');l.energy=e;l.size=sz;l.color=c;o=bpy.data.objects.new('l',l);o.location=loc;o.rotation_euler=(V((0,0,.03))-V(loc)).to_track_quat('-Z','Y').to_euler();bpy.context.collection.objects.link(o)
     c=bpy.data.objects.new('c',bpy.data.cameras.new('c'));bpy.context.collection.objects.link(c);sc.camera=c;c.data.type='ORTHO'
     for o in objs:o.hide_render=o.name[0]=='S'
     zs=[(o.matrix_world@v.co).z for o in objs if o.name[0]!='S' for v in o.data.vertices];z=(max(zs)+min(zs))/2;c.data.ortho_scale=(max(zs)-min(zs))*1.06;sc.render.resolution_x=520;sc.render.resolution_y=1000
-    for i,d in enumerate(((1,0,0),(.75,-.55,.25))):
+    for i,d in enumerate(((1,0,0),(.75,-.55,.25))+(((-1,0,0),(-.75,.55,.25)) if '--back' in AR else ())):
         d=V(d).normalized();c.location=V((0,0,z))+d*.6;c.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler();sc.render.filepath=O+f'{name}_{i}.png';bpy.ops.render.render(write_still=True)
     for o in objs:o.hide_render=False
 def sup(u,f0,f1,w,p=.6,n=24):return[(w*math.copysign(abs(math.sin(t))**p,math.sin(t)),(f0+f1)/2+(f1-f0)/2*math.copysign(abs(math.cos(t))**p,math.cos(t)),u) for t in[2*PI*k/n for k in range(n)]]
@@ -386,6 +387,139 @@ def helix():
     for y,r in((26,9.8),(-57,9.2)):loft('A_silver',[sup(y+3*z,-r*k,r*k,r*k*.82,1,28) for z,k in((-1,.86),(-.6,1),(.6,1),(1,.86))],40)
     gem('A_jade',(0,0,-66),6.6,11,7,6,3,flat=.9)
     for k in range(4):a=PI/4+k*PI/2;tube('A_silver',[(7*math.sin(a),7.6*math.cos(a),-58),(7.4*math.sin(a),8*math.cos(a),-66),(3*math.sin(a),3.4*math.cos(a),-75)],[1.7,1.3,.2],8)
-LOOK.update({'plate':((.28,.30,.34),.8,.38),'dark':((.03,.034,.04),.6,.4),'steel':((.5,.53,.57),1,.26),'hot':((1,.32,.02),0,.4,9),'screen':((.02,.01,0),0,.1,1),'rubber':((.015,.015,.017),0,.7),'ceramic':((.86,.87,.9),.1,.2),'redge':((1,.03,.08),0,.3,8),'black':((.02,.02,.024),.4,.3),'accent':((.8,.02,.06),.6,.25),'obsidian':((.012,.012,.016),.2,.06),'magma':((1,.28,.02),0,.4,9),'cord':((.10,.045,.03),0,.75),'stone':((.12,.11,.11),0,.8),'jade':((.02,.55,.32),.5,.16),'silver':((.75,.78,.8),1,.2),'fila':((.2,1,.6),0,.4,10)})
-D={'mon':monarch,'sha':shard,'wyr':wyrm,'ovr':overclock,'red':redline,'fau':faultline,'hel':helix}
+# ------------------------------------------------------------------ Eclipse: black kukri, a corona along the edge and an eclipsed sun set in the blade
+def eclipse():
+    pts=lambda L:smooth(L,8,False)
+    S=pts([(-13,52),(-14,74),(-13.4,96),(-7,119),(3.6,142),(14,164),(22.4,187),(27,207)]);E=pts([(12,52),(9.6,70),(13.6,90),(27,112),(40.5,136),(46.5,160),(42,185),(28,208)]);ST=[];n=len(S)-1;T=5.6;hh=lambda u:1.02-.6*u**2.6
+    for i in range(n+1):u=i/n;ST.append((S[i],E[i],hh(u),ease((u-.12)/.04)*ease((.99-u)/.03)))
+    o=blade('A_umbra',ST,[(0,.5,0),(.035,.95,0),(.07,1,0),(.095,.7,0),(.17,.7,0),(.195,1,0),(.66,1,0),(.69,.93,0),(.91,.24,0),(.95,.15,0),(1,.02,0)],T,('A_corona',8),18)
+    # a second thin line of light down the fuller
+    for k in(1,-1):P=[(k*(T/2*hh(i/n)*.7+.08),lerp(S[i][0],E[i][0],.1325),lerp(S[i][1],E[i][1],.1325)) for i in range(9,47,2)];tube('A_corona',P,[.1]+[.4]*(len(P)-2)+[.1],4)
+    # the notch by the guard, grip cuts on the back, and the hole the sun sits in
+    cut(o,oval(11.4,64.5,3.0,3.0,14))
+    for j in range(4):u0=59+j*4.4;cut(o,[(-18,u0),(-12.7,u0),(-12.1,u0+1.1),(-12.7,u0+2.2),(-18,u0+2.2)])
+    i=35;cf=lerp(S[i][0],E[i][0],.43);cu=lerp(S[i][1],E[i][1],.43);hb=T/2*hh(i/n);cut(o,oval(cf,cu,8.2,8.2,28))
+    plate('A_sun',oval(cf,cu,8.6,8.6,24),-1.3,1.3,.2,(),1);plate('A_umbra',oval(cf+1,cu+.8,6.7,6.7,24),-hb-.2,hb+.2,.8,(),2);both('A_aurum',oval(cf,cu,10,10,24),hb-.25,hb+.6,.3,[oval(cf,cu,8.1,8.1,24)],1)
+    # guard with the finger ring: a crescent, thick on the outside
+    G=smooth([(-20,44),(-10,42.4),(4,43.4),(16,43),(24,47),(27.5,53.5),(20,55.4),(8,54.4),(-6,56),(-18,55.6),(-22,51)],5);plate('A_umbra',G,-7.8,7.8,2.2,(),2)
+    both('A_aurum',smooth([(-16,49.6),(-4,48.5),(8,49.4),(22,49.8),(8,51),(-4,50.3)],5),7.4,8.1,.2,(),1)
+    plate('A_umbra',oval(-29.4,49.5,11.6,11.3,28),-4.2,4.2,1.5,[oval(-28,49.5,6.5,6.5,22)],2);both('A_aurum',oval(-28,49.5,8.4,8.4,22),3.9,4.5,.15,[oval(-28,49.5,7.4,7.4,22)],1)
+    # grip
+    H=[(46,-10,10.4,7.2),(36,-10.6,11,7.9),(18,-11,12.4,8.4),(0,-11.4,10.4,8.2),(-18,-11.4,12.2,8.4),(-36,-12,10.6,8.0),(-50,-12.6,13.4,8.0),(-58,-12.6,17,7.2),(-63,-9.5,19,5.2)]
+    A=[smooth([(h[0],h[k]) for h in H],4,False) for k in(1,2,3)];m=len(A[0]);loft('A_black',[sup(A[0][i][0],A[0][i][1],A[1][i][1],A[2][i][1],.66,28) for i in range(m)],50)
+    def hs(u):
+        for i in range(m-1):
+            a,b=A[0][i][0],A[0][i+1][0]
+            if a>=u>=b:k=(a-u)/((a-b) or 1);return[lerp(A[j][i][1],A[j][i+1][1],k) for j in range(3)]
+        return[A[j][-1][1] for j in range(3)]
+    def band(key,u,h,k):
+        R=[]
+        for dz,e in((-h,-.2),(-h*.7,k),(h*.7,k),(h,-.2)):a,b,w=hs(u+dz);R.append(sup(u+dz,a-e,b+e,w+e,.66,28))
+        loft(key,R,40)
+    band('A_aurum',41.4,2.2,.7);band('A_corona',37.5,.7,.42);band('A_aurum',-45,1.8,.7);band('A_corona',-41.9,.6,.42)
+    # gold wire wound both ways down the grip, crossing in diamonds
+    for d in(1,-1):
+        P=[]
+        for i in range(77):
+            u=34-i/76*72;t=d*i/76*2*PI*3;a,b,w=hs(u);w+=.12;P.append((w*math.copysign(abs(math.sin(t))**.66,math.sin(t)),(a+b)/2+((b-a)/2+.12)*math.copysign(abs(math.cos(t))**.66,math.cos(t)),u))
+        tube('A_aurum',P,[.45]*77,3)
+    plate('A_aurum',smooth([(-11,-60),(4,-58.5),(19,-59.5),(23,-66),(15,-73),(0,-74.5),(-10,-69)],3),-5.6,5.6,1.6,(),1);pin('A_sun',6,-66.5,2.7,11.6,20,.2);pin('A_umbra',6.5,-66.2,2.1,12.2,18,.4)
+# ------------------------------------------------------------------ Nebula: a hooked claw of dark glass held in a silver spine, stars inside
+def nebula():
+    N=54;T=3.8;ST=[];RL=[];hh=lambda u:1-.55*u**2.4
+    def at(u,k):an=u*1.2;c,s=math.cos(an),math.sin(an);return(92-c*106+c*k,-57-s*106+s*k)
+    wd=lambda u:(24.5+4.5*math.sin(min(1,u*2.3)*PI))*(1-u**2.5)+.25
+    for i in range(N+1):
+        u=i/N;w=wd(u);ST.append((at(u,min(2.4,w*.3)),at(u,w),hh(u),ease((u-.05)/.04)*ease((.975-u)/.04)));RL.append((at(u,-1.1*(1-u**4)),at(u,4.4*(1-u**3)+.35),1-.62*u**2,0))
+    o=blade('A_nebula',ST,[(0,.92,0),(.5,1,0),(.62,.97,0),(.925,.2,0),(.965,.13,0),(1,.02,0)],T,('A_starline',3),20)
+    blade('A_silver',RL,[(0,.25,0),(.16,.82,0),(.42,1,0),(.8,1,0),(1,.8,0)],5.6,None,24)
+    for u0,l in((.2,7),(.36,6),(.52,5)):plate('A_silver',[at(u0-.04,.4),at(u0+.03,.4),at(u0+.095,-l)],-1.5,1.5,.5,(),1)
+    # three holes along the back, smaller each time, with a ringed planet in the first
+    for j,(u0,r) in enumerate(((.17,4.3),(.3,3.2),(.41,2.3))):
+        c=at(u0,wd(u0)*.47);hb=T/2*hh(u0);cut(o,oval(c[0],c[1],r,r,18));both('A_silver',oval(c[0],c[1],r+1.15,r+1.15,18),hb-.2,hb+.5,.25,[oval(c[0],c[1],r-.05,r-.05,18)],1)
+        if j<2:
+            me=bpy.data.meshes.new('e');bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=10,v_segments=6,radius=2.3 if j==0 else 1.25);bm.to_mesh(me);bm.free()
+            for v in me.vertices:v.co=(v.co.x*.75,v.co.y+c[0],v.co.z+c[1])
+            add(me,'A_star',80)
+        if j==0:plate('A_starline',oval(c[0],c[1],3.9,1.25,20,.6),-.22,.22,.08,[oval(c[0],c[1],3.1,.75,18,.6)],1)
+    # finger ring: six flat faces, a dark band down the ridge, three star points
+    m=6;n=40;R=[]
+    for i in range(n):a=2*PI*i/n;R.append([(3.1*math.sin(2*PI*k/m+PI/6),(14.7+3.1*math.cos(2*PI*k/m+PI/6))*math.cos(a),47+(14.7+3.1*math.cos(2*PI*k/m+PI/6))*math.sin(a)) for k in range(m)])
+    v=[p for r in R for p in r];add(mesh(v,[(i*m+j,i*m+(j+1)%m,((i+1)%n)*m+(j+1)%m,((i+1)%n)*m+j) for i in range(n) for j in range(m)]),'A_silver',40)
+    both('A_night',oval(0,47,15.9,15.9,40),2.3,3.35,.3,[oval(0,47,13.5,13.5,40)],1)
+    def kite(a,r0,r1,w):c,s=math.cos(a),math.sin(a);plate('A_silver',[(c*(r0+2.6)-s*w,47+s*(r0+2.6)+c*w),(c*r0,47+s*r0),(c*(r0+2.6)+s*w,47+s*(r0+2.6)-c*w),(c*r1,47+s*r1)],-1.7,1.7,.8,(),1)
+    kite(PI/2,15.4,31.5,3.3);kite(PI/4,15.4,25,2.5);kite(PI*3/4,15.4,25,2.5);pin('A_star',0,65.6,1.5,4.6,12,.3)
+    # handle: silver core, dark scales with a constellation let into them
+    H=[(-8,33,1),(-10.5,16),(-7.5,-6),(-9,-28),(-15,-48),(-14,-62,1),(2,-60),(14,-58,1),(13,-46),(10,-34),(11.5,-20),(8.5,-6),(11,10),(8.5,24),(8,33,1)]
+    plate('A_silver',smooth(H,4),-2.4,2.4,.5,(),1);both('A_night',smooth([(a*.84,b*.84-2,*r) for a,b,*r in H],4),2.3,7.2,1.9,(),2)
+    both('A_silver',[(-13.5,-50),(-2,-47),(12.5,-49),(13.5,-61),(-13,-62)],2.3,5.7,.8,(),1);both('A_night',[(-9.5,-53.4),(-2,-51.4),(9,-52.6),(9.4,-57.6),(-9.4,-58.6)],5.4,6.0,.25,(),1)
+    C=[(-3.2,20),(2.6,9),(-1.6,-5),(3,-17),(-4.6,-29),(-1,-41),(5.2,-37)]
+    for(f,u),r in zip(C,(1.15,.8,1.35,.8,1.05,.75,.9)):pin('A_star',f,u,r,14.9,10,.2)
+    for z in(1,-1):tube('A_starline',[(z*7.22,f,u) for f,u in C],[.2]*len(C),4)
+# ------------------------------------------------------------------ Volt: a stiletto split down the middle, lightning in the gap. The blade is group F: it folds
+def volt():
+    N=52;T=3.4;y=lambda u:42+u*127
+    def W(u):return lerp(6.3,.22,max(0,(u-.42)/.58)**1.55)
+    def gap(u):return min(1.45,W(u)*.42)*ease((u-.11)/.06)*ease((.9-u)/.07)+.02
+    for s in(1,-1):
+        ST=[((s*W(i/N),y(i/N)),(s*gap(i/N),y(i/N)),1-.55*(i/N)**3,ease((i/N-.14)/.04)*ease((.8-i/N)/.06)) for i in range(N+1)]
+        blade('F_brush',ST,[(0,.05,0),(.07,.34,0),(.5,1,0),(.56,1,.55),(.7,1,.55),(.76,1,0),(.96,.92,0),(1,.8,0)],T,('F_volt',3),22)
+    plate('F_brush',[(-6.7,41),(6.7,41),(7,55),(4,58.6),(-4,58.6),(-7,55)],-1.78,1.78,.3,(),1)
+    us=[.118+i*.774/28 for i in range(29)];plate('F_arc',[(gap(u)*.97,y(u)) for u in us]+[(-gap(u)*.97,y(u)) for u in us[::-1]],-.04,.04,.01,(),1)
+    pin('F_volt',0,y(.128),1.15,3.9,12,.25);pin('F_volt',0,y(.872),.72,2.6,10,.2)
+    # handle: two brushed liners, bolsters, a dark scale with a lightning bolt cut through to the light under it
+    P=[(56,8),(30,8.5),(-6,7.5),(-40,8.5),(-64,10.5)]
+    def hw(v):
+        for i in range(4):
+            if v>=P[i+1][0]:return lerp(P[i+1][1],P[i][1],(v-P[i+1][0])/(P[i][0]-P[i+1][0]))
+        return 10.5
+    def out(a,b,ins=0,n=8):L=[lerp(a,b,i/n) for i in range(n+1)];return[(hw(v)-ins,v) for v in L]+[(-(hw(v)-ins),v) for v in L[::-1]]
+    chev=lambda u,d:[(-4.4,u),(0,u+1.7*d),(4.4,u),(4.4,u+1.3),(0,u+1.3+1.7*d),(-4.4,u+1.3)]
+    both('A_brush',out(56,-64),1.9,2.9,.25,(),1);both('A_brush',out(55.4,34.5),2.9,6.9,1.1,[chev(36.6,1),chev(39.6,1)],2);both('A_brush',out(-42.5,-64),2.9,7.1,1.2,[chev(-49.6,-1),chev(-52.6,-1)],2)
+    bolt=[(.5,28),(4.2,28),(1.0,6),(3.9,6),(-2.2,-36),(-.6,-4),(-3.6,-4)];both('A_dark',out(33.4,-41.4,.3),2.9,6.5,1.4,[bolt],2)
+    both('A_volt',[(-4.4,-37),(5,-37),(5,29),(-4.4,29)],2.95,4.3,.1,(),1);both('A_volt',[(-5,35.8),(5,35.8),(5,43.4),(-5,43.4)],2.95,3.7,.1,(),1);both('A_volt',[(-5,-55),(5,-55),(5,-47.4),(-5,-47.4)],2.95,3.7,.1,(),1)
+    plate('A_dark',[(-7.4,-63),(-5.2,-63),(-5.2,38),(-7.4,38)],-1.9,1.9,.1,(),1);plate('A_volt',[(-8.2,-48),(-7.3,-48),(-7.3,28),(-8.2,28)],-.7,.7,.1,(),1)
+    for k in(1,-1):
+        g=[(4.5,53.6),(14,53.5),(19,57),(15,60.5),(4.5,59.4)];plate('A_brush',[(k*a,b) for a,b in g],2.0,4.7,.9,(),1);plate('A_brush',[(k*a,b) for a,b in g],-4.7,-2.0,.9,(),1);pin('A_volt',k*16.4,57,1.25,9.8,12,.3)
+    pin('A_brush',0,47,3.3,15.2,24,.6);pin('A_volt',0,47,1.6,15.8,16,.3);pin('A_dark',0,-58.6,1.7,14.7,6,.3)
+# ------------------------------------------------------------------ Koi: flip knife in porcelain and gold, red scales laid over the handle like shingles. The blade is group F: it folds
+def koi():
+    rn=random.Random(4);N=60;ST=[];RL=[]
+    def prof(u):
+        c=math.sqrt(max(0,1-(1-u/.1)**2)) if u<.1 else 1;ed=max((8*c if u<.1 else 8+min(1,(u-.1)/.05)*5.5)-29*u**2.9,-19);return min((-8*c if u<.1 else -8)-11*u**2.4+math.sin(u*PI)*2,ed-.3),ed
+    for i in range(N+1):
+        u=i/N;v=43+u*112;sp,ed=prof(u);ST.append(((min(sp+2.2,ed-.2),v),(ed,v),1-.6*u**3,ease((u-.17)/.05)*ease((.84-u)/.1)));RL.append(((sp-.5*(1-u**3),v),(min(sp+3.2*(1-u**2.5)+.3,ed),v),1-.6*u**2.5,0))
+    blade('F_koiblade',ST,[(0,.95,0),(.08,1,0),(.11,1,.42),(.21,1,.42),(.24,1,0),(.52,1,0),(.56,.96,0),(.93,.17,0),(.965,.11,0),(1,.02,0)],3.0,('F_corona',7),20)
+    blade('F_aurum',RL,[(0,.3,0),(.2,.85,0),(.5,1,0),(.85,1,0),(1,.86,0)],3.7,None,24);pin('F_aurum',-3,71,2.3,8.6,16,.5);pin('F_koired',-3,71,1.2,9.2,12,.3)
+    H=[(-10,58),(1,62),(11,57),(12.5,42),(9.5,24),(11.5,6),(10,-12),(13.5,-34),(11,-50),(1,-58),(-10,-53),(-11.5,-30),(-9.5,-6),(-12.5,18),(-12.5,42)]
+    both('A_aurum',smooth(H,4),1.9,3.3,.4,(),1);Q=smooth([(a*.8,b*.86-7) for a,b in H],4);both('A_porcelain',Q,3.3,6.7,1.5,(),2)
+    plate('A_aurum',smooth([(-11.6,40),(-6.5,38),(-5.5,-20),(-6,-48),(-10.8,-49.5),(-11.8,-28),(-9.8,-4),(-12.8,18)],4),-1.9,1.9,.15,(),1)
+    both('A_aurum',[(-10.1,25.2),(0,21.2),(10.1,25.2),(10.2,27.2),(0,23.2),(-10.2,27.2)],3.3,7.0,1.0,(),1);both('A_koired',[(-10.1,27.5),(0,23.5),(10.1,27.5),(10.2,29.1),(0,25.1),(-10.2,29.1)],3.3,6.9,.8,(),1)
+    pin('A_koired',.3,36,4.7,13.9,22,.35);pin('A_aurum',.3,36,5.5,13.5,22,.25)
+    pin('A_aurum',0,50,5,13.6,28,.7);pin('A_koired',0,50,2.4,14.4,18,.5)
+    # scales: every one a little wedge, low at the top where it goes under the one above
+    def pip(p,L):
+        c=False
+        for i in range(len(L)):
+            a,b=L[i],L[i-1]
+            if(a[1]>p[1])!=(b[1]>p[1]) and p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]:c=not c
+        return c
+    def shingle(key,f,u,r,z,x0=6.5,x1=7.3):
+        n=6;P=[(f+r*math.cos(PI+PI*i/n),u+r*math.sin(PI+PI*i/n)) for i in range(n+1)]+[(f+r,u+r*.95),(f-r,u+r*.95)];k=len(P);top=u+r*.95
+        v=[(z*lerp(x0,x1,(top-p[1])/(r*1.95)),p[0],p[1]) for p in P]+[(z*(x0-.6),p[0],p[1]) for p in P];add(mesh(v,[tuple(range(k)),tuple(range(k,2*k))[::-1]]+[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)]),key,30)
+    Qi=[(a*.8,-6+(b+6)*.92) for a,b in Q];r=2.9;row=0;u=16.6
+    while u>-54:
+        f=-14.5+(row%2)*r
+        while f<14:
+            if all(pip(p,Qi) for p in((f-r*.95,u+r*.5),(f+r*.95,u+r*.5),(f,u-r),(f,u+r*.9))):
+                w=math.sin(f*.33+u*.13+1.3)+math.sin(u*.23-f*.21+.4)+.5*math.sin(u*.09+2);key='A_koired' if w>.05 else 'A_aurum' if rn.random()<.08 else 'A_porcelain'
+                for z in(1,-1):shingle(key,f,u,r,z)
+            f+=2*r
+        u-=r*1.12;row+=1
+    # a tail fin for the butt
+    plate('A_aurum',smooth([(-4.5,-50),(4.5,-50),(6,-59),(13.5,-72),(5.5,-67.5),(1,-63.5),(-3.5,-68.5),(-12.5,-73.5),(-7,-60)],5),-1.9,1.9,.6,(),2)
+LOOK.update({'plate':((.28,.30,.34),.8,.38),'dark':((.03,.034,.04),.6,.4),'steel':((.5,.53,.57),1,.26),'hot':((1,.32,.02),0,.4,9),'screen':((.02,.01,0),0,.1,1),'rubber':((.015,.015,.017),0,.7),'ceramic':((.86,.87,.9),.1,.2),'redge':((1,.03,.08),0,.3,8),'black':((.02,.02,.024),.4,.3),'accent':((.8,.02,.06),.6,.25),'obsidian':((.012,.012,.016),.2,.06),'magma':((1,.28,.02),0,.4,9),'cord':((.10,.045,.03),0,.75),'stone':((.12,.11,.11),0,.8),'jade':((.02,.55,.32),.5,.16),'silver':((.75,.78,.8),1,.2),'fila':((.2,1,.6),0,.4,10),
+ 'umbra':((.012,.012,.02),.9,.16),'corona':((1,.55,.12),0,.3,9),'sun':((1,.7,.25),0,.3,11),'aurum':((.9,.6,.2),1,.24),'nebula':((.05,.04,.3),.3,.06,.5),'star':((.8,.85,1),0,.3,10),'starline':((.5,.6,1),0,.3,5),
+ 'brush':((.72,.74,.76),1,.3),'volt':((.2,.9,1),0,.3,8),'arc':((1,.9,.2),0,.3,9,.35),'porcelain':((.9,.88,.86),0,.12),'koired':((.85,.1,.02),.1,.18),'koiblade':((.93,.91,.89),.35,.1)})
+D={'mon':monarch,'sha':shard,'wyr':wyrm,'ovr':overclock,'red':redline,'fau':faultline,'hel':helix,'ecl':eclipse,'neb':nebula,'vol':volt,'koi':koi}
 for n in[a for a in AR[1:] if a[0]!='-'] or D:clear();D[n]();finish(n)
