@@ -14,38 +14,43 @@ const GUNS={
  m4s:gun('M4A1-S','rifle',{mag:20,gap:.1,dmg:38,arm:1.4,hd:3.475,fall:.94,ups:225,rel:2.6,quiet:1,acc:[.0049,.0041,.122,.0997,.007,.0005],rec:[.466,.333]},[38965,65,21,0]),
  awp:gun('AWP','sniper',{mag:5,gap:1.455,dmg:115,arm:1.95,hd:4,fall:.99,ups:200,rel:3.1,auto:0,draw:.7,zrun:100*U,scope:[40,10],hip:.0808,acc:[.002,.0015,.17648,.13383,.05385,.0002],rec:[.345,.247]},[4100,20,25,2]),
  scout:gun('Scout','sniper',{mag:10,gap:1.25,dmg:88,arm:1.7,hd:4,fall:.98,ups:230,rel:2.8,auto:0,scope:[40,15],hip:.0317,acc:[.003,.0028,.12345,.00572,.02292,.00023],rec:[.142,.056]},[1278,20,25,2]),
- mp9:gun('MP9','smg',{mag:30,gap:.07,dmg:26,arm:1.2,hd:4,fall:.87,ups:240,rel:2.1,acc:[.009,.008,.02904,.05,.0037,.0006],rec:[.258,.184]},[50729,70,19,1]),
+ mp9:gun('MP9','smg',{mag:30,gap:.07,dmg:26,arm:1.2,hd:4,fall:.87,ups:240,rel:2.1,acc:[.009,.0055,.02904,.01843,.0037,.0006],rec:[.258,.184]},[50729,70,19,1]),
  p90:gun('P90','smg',{mag:50,gap:.07,dmg:26,arm:1.38,hd:4,fall:.86,ups:230,rel:3,acc:[.01365,.01024,.031,.09008,.00285,.001],rec:[.372,.266]},[6213,70,16,1]),
  usp:gun('USP-S','pistol',{mag:12,gap:.17,dmg:35,arm:1.01,hd:4,fall:.91,ups:240,rel:2.1,auto:0,quiet:1,draw:.35,acc:[.0049,.00368,.01387,.09448,.052,.0015],rec:[.35,.291]},[5426,0,23,0]),
  glock:gun('Glock-18','pistol',{mag:20,gap:.15,dmg:30,arm:.94,hd:4,fall:.85,ups:240,rel:2.1,auto:0,draw:.35,acc:[.0056,.0042,.01,.08787,.056,.002],rec:[.33,.33]},[4484,20,18,0]),
  p250:gun('P250','pistol',{mag:13,gap:.15,dmg:38,arm:1.28,hd:4,fall:.9,ups:240,rel:2.1,auto:0,draw:.35,acc:[.0091,.00683,.02,.09296,.05245,.002],rec:[.345,.288]},[9788,10,26,3]),
  deagle:gun('Desert Eagle','pistol',{mag:7,gap:.225,dmg:53,arm:1.864,hd:3.9,fall:.85,ups:230,rel:2.1,auto:0,draw:.4,acc:[.0042,.00218,.0481,.04055,.07223,.002],rec:[.811,.45]},[1454,60,48.2,18])};
 const GID=Object.keys(GUNS),PRIM=GID.filter(k=>GUNS[k].c!=='pistol'),SEC=GID.filter(k=>GUNS[k].c==='pistol');
-const KNIFE={run:250*U,gap:.4,gap2:.95,reach:1.75,reach2:1.6};
+const KNIFE={run:250*U,gap:.4,gap2:1,reach:1.75,reach2:1.6};
+// knife damage as in CS:GO: [no armour, armour]. A slash hits hardest when you have not just slashed
+const KDMG={first:[40,34],slash:[25,21],back:[90,76],stab:[65,55],stabBack:[180,153]};
+const knifeDmg=(stab,back,first,armor=true)=>KDMG[stab?back?'stabBack':'stab':back?'back':first?'first':'slash'][armor?1:0];
+// rules both players share. bh: 1 bunny hopping servers (no speed limit while hopping), 0 matchmaking (jumping never beats running by more than a tenth)
+const RULE={bh:1},HOPMAX=360*U;
 const PART={head:4,chest:1,belly:1.25,leg:.75};
 // vests and helmets, except in pistol duels where nobody wears one
 const damage=(g,part,dist,armor=true)=>{const G=GUNS[g];let d=G.dmg*(part==='head'?G.hd:PART[part])*G.fall**(dist/(500*U));if(armor&&part!=='leg')d*=G.arm/2;return Math.max(1,Math.floor(d))};
 class Actor{
   constructor(){this.p=new V3();this.pp=new V3();this.v=new V3();this.in={f:0,s:0,jump:0,crouch:0,walk:0,fire:0};this.spawn(['ak','usp'],0,0,0)}
-  // lo: main gun and pistol. Slots are 0 main, 1 pistol, 2 knife
-  spawn(lo,x,z,yaw){this.p.set(x,0,z);this.pp.copy(this.p);this.v.set(0,0,0);this.yaw=yaw;this.pitch=0;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.kn=0;this.ck=0;this.nx=[0,0,0];this.use(lo[0]?0:1);this.lastSlot=lo[0]?1:2;this.hp=100;this.dead=false;this.cr=0;this.ground=true;this.gapT=0;this.relT=0;this.shot=0;this.since=9;this.zoom=this.rezoom=0;this.zoomT=9;this.tag=0;this.pen=0;this.tk=0;this.px=this.py=this.qx=this.qy=0;this.kx=this.ky=0;this.step=0;this.land=0;this.eyeY=EYE;this.drawT=.35;this.knT=0;this.up=this.pup=0;this.pcr=0;this.pstep=0;this.pkx=this.pky=0}
-  use(s){this.slot=s;this.kn=s===2?1:0;if(s<2){this.gi=s;this.g=this.lo[s];this.G=GUNS[this.g]}}
+  // lo: main gun and pistol. Slots are 0 main, 1 pistol, 2 knife, 3 molotov (nade: how many are left). kn: 0 gun, 1 knife, 2 molotov
+  spawn(lo,x,z,yaw){this.p.set(x,0,z);this.pp.copy(this.p);this.v.set(0,0,0);this.yaw=yaw;this.pitch=0;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.kn=0;this.nade=1;this.ck=0;this.nx=[0,0,0,0];this.use(lo[0]?0:1);this.lastSlot=lo[0]?1:2;this.hp=100;this.dead=false;this.cr=0;this.ground=true;this.gapT=0;this.relT=0;this.shot=0;this.since=9;this.zoom=this.rezoom=0;this.zoomT=9;this.tag=0;this.pen=0;this.tk=0;this.px=this.py=this.qx=this.qy=0;this.kx=this.ky=0;this.step=0;this.land=0;this.eyeY=EYE;this.drawT=.35;this.knT=0;this.up=this.pup=0;this.pcr=0;this.pstep=0;this.pkx=this.pky=0}
+  use(s){this.slot=s;this.kn=s>1?s-1:0;if(s<2){this.gi=s;this.g=this.lo[s];this.G=GUNS[this.g]}}
   give(lo){const s=this.slot,l=this.lastSlot;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.use(s<2&&!lo[s]?1:s);this.lastSlot=l;this.relT=0;this.drawT=.35;this.zoom=this.rezoom=0}
   get ammo(){return this.mags[this.gi]}
   set ammo(v){this.mags[this.gi]=v}
-  get run(){return this.kn?KNIFE.run:this.G.run}
-  swap(s){if(this.dead||this.slot===s||s<2&&!this.lo[s])return false;this.nx[this.slot]=this.ck+this.gapT;this.lastSlot=this.slot;this.use(s);this.drawT=s===2?.26:this.G.draw;this.knT=0;this.relT=0;this.zoom=0;this.rezoom=0;this.shot=0;this.pen=0;this.gapT=Math.max(0,this.nx[s]-this.ck);this.since=9;return true}
+  get run(){return this.kn===2?245*U:this.kn?KNIFE.run:this.G.run}
+  swap(s){if(this.dead||this.slot===s||s<2&&!this.lo[s]||s===3&&!this.nade)return false;this.nx[this.slot]=this.ck+this.gapT;this.lastSlot=this.slot;this.use(s);this.drawT=s===2?.26:s===3?.45:this.G.draw;this.knT=0;this.relT=0;this.zoom=0;this.rezoom=0;this.shot=0;this.pen=0;this.gapT=Math.max(0,this.nx[s]-this.ck);this.since=9;return true}
   get speed(){return Math.hypot(this.v.x,this.v.z)}
   eye(o=new V3(),k=1){return o.set(lerp(this.pp.x,this.p.x,k),lerp(this.pp.y-this.pup,this.p.y-this.up,k)+lerp(EYE,EYEC,(c=>c*c*(3-2*c))(lerp(this.pcr,this.cr,k))),lerp(this.pp.z,this.p.z,k))}
   hits(x,y,z,h){for(const b of BOX)if(x+HALF>b.a[0]&&x-HALF<b.b[0]&&z+HALF>b.a[2]&&z-HALF<b.b[2]&&y+h>b.a[1]+1e-4&&y<b.b[1]-1e-4)return b;return null}
   tick(dt,freeze){this.pp.copy(this.p);this.pup=this.up;this.up*=Math.exp(-dt*13);if(this.up<1e-4)this.up=0;this.pcr=this.cr;this.pstep=this.step;this.pkx=this.kx;this.pky=this.ky;this.knT-=dt;this.ck+=dt;const I=this.in,v=this.v,h=()=>lerp(1.8,1.35,this.cr);
-    const wantC=I.crouch?1:0;if(wantC>this.cr)this.cr=Math.min(1,this.cr+dt*7);else if(this.cr>0){const n=Math.max(0,this.cr-dt*6);if(!this.hits(this.p.x,this.p.y,this.p.z,lerp(1.8,1.35,n)))this.cr=n}
+    const wantC=I.crouch?1:0;if(wantC>this.cr)this.cr=Math.min(1,this.cr+dt*7);else if(wantC<this.cr){const n=Math.max(0,this.cr-dt*6);if(!this.hits(this.p.x,this.p.y,this.p.z,lerp(1.8,1.35,n)))this.cr=n}
     let f=I.f,s=I.s;if(freeze){f=s=0}const l=Math.hypot(f,s)||1,sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),wx=(-sy*f+cy*s)/l,wz=(-cy*f-sy*s)/l;
     let max=this.zoom&&this.G.zrun?this.G.zrun:this.run;if(this.cr>.3)max*=.36;else if(I.walk)max*=.52;max*=1-.45*this.tag;this.tag=Math.max(0,this.tag-dt*2.2);if(!f&&!s)max=0;
     // jumping on the moment you land keeps your speed, up to a limit
-    if(this.ground&&I.jump&&!freeze&&this.cr<.5){v.y=JUMP;this.ground=false;const sp=this.speed,m=this.run*1.12;if(sp>m){v.x*=m/sp;v.z*=m/sp}}
+    if(this.ground&&I.jump&&!freeze){v.y=JUMP;this.ground=false;I.jumped=1;const sp=this.speed,m=RULE.bh?HOPMAX:this.run*1.1;if(sp>m){v.x*=m/sp;v.z*=m/sp}}
     if(this.ground){const sp=this.speed;if(sp>0){const c=Math.max(sp,2.03),n=Math.max(0,sp-c*5.2*dt)/sp;v.x*=n;v.z*=n}}
-    const cap=this.ground?max:Math.min(max,.76),cur=v.x*wx+v.z*wz,add=cap-cur;if(add>0){const a=Math.min(add,(this.ground?5.5:12)*Math.max(max,this.zoom?max:6.35*(max>0?max/this.run:1))*dt);v.x+=wx*a;v.z+=wz*a}
+    const cap=this.ground?max:Math.min(max,.76),cur=v.x*wx+v.z*wz,add=cap-cur;if(add>0){const a=Math.min(add,(this.ground?5.5:RULE.bh?20:12)*Math.max(max,this.zoom?max:6.35*(max>0?max/this.run:1))*dt);v.x+=wx*a;v.z+=wz*a;if(!this.ground&&RULE.bh){const q=this.speed;if(q>HOPMAX){v.x*=HOPMAX/q;v.z*=HOPMAX/q}}}
     // move one direction at a time, climbing small steps
     const p=this.p,mv=(ax,d)=>{const o=p[ax];p[ax]+=d;const b=this.hits(p.x,p.y,p.z,h());if(!b)return;const up=b.b[1]-p.y;if(this.ground&&up>0&&up<.48){const y=p.y;p.y=b.b[1]+1e-3;if(!this.hits(p.x,p.y,p.z,h())){this.up+=p.y-y;return}p.y=y}p[ax]=o;v[ax]=0};
     if(v.x)mv('x',v.x*dt);if(v.z)mv('z',v.z*dt);

@@ -4,9 +4,11 @@ const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 class Spr{constructor(w,z){this.w=w;this.z=z;this.x=this.v=0}to(t,dt){let n=Math.ceil(dt*240)||1;const h=dt/n;while(n--){this.v+=((t-this.x)*this.w*this.w-2*this.z*this.w*this.v)*h;this.x+=this.v*h}return this.x}}
 const ANG=[7,8,17,18],GHOSTS=7;
 class View{
-  constructor(){this.root=new THREE.Group();this.k={};this.t=0;const f=()=>new Float32Array(PN);this.p=f();this.n=f();this.n2=f();this.pp=f();this.o0=f();this.v0=f();this.pv=f();this.ot=9;this.ct=0;this.stop=0;this.lookT=9;this.shT=9;this.kr=0;this.kb=0;this.bw=0;this.heat=0;this.li=0;
-    this.sx=new Spr(17,.62);this.sy=new Spr(17,.62);this.ln=new Spr(11,.6);this.fb=new Spr(11,.7);this.jy=new Spr(13,.55);this.kz=new Spr(34,.55);this.hx=new Spr(9,.5);this.hy=new Spr(9,.5);this.hz=new Spr(9,.5);this.tw=new Spr(20,.6)}
-  build(){const r=this.rig=new Soldier(true);r.gun.visible=false;r.root.position.y=-1.62;this.root.add(r.root);
+  constructor(){this.root=new THREE.Group();this.k={};this.t=0;const f=()=>new Float32Array(PN);this.p=f();this.n=f();this.n2=f();this.pp=f();this.o0=f();this.v0=f();this.pv=f();this.ot=9;this.ct=0;this.stop=0;this.lookT=9;this.shT=9;this.bw=0;this.heat=0;this.li=0;
+    this.sx=new Spr(17,.62);this.sy=new Spr(17,.62);this.ln=new Spr(11,.6);this.fb=new Spr(11,.7);this.jy=new Spr(13,.55);this.hx=new Spr(9,.5);this.hy=new Spr(9,.5);this.hz=new Spr(9,.5);
+    // kick: ks where each part of the motion was when the shot went off, kp where it is thrown to, kc where it is now: back, up, pitch, yaw, roll, camera pitch, yaw, roll, back
+    this.ks=new Float32Array(9);this.kp=new Float32Array(9);this.kc=new Float32Array(9);this.kt=9;this.ej=0;this.punch={p:0,y:0,r:0,z:0};this.k6=new Float32Array(6);this.d6=new Float32Array(6)}
+  build(){gunParts();const r=this.rig=new Soldier(true);r.gun.visible=false;r.root.position.y=-1.62;this.root.add(r.root);
     for(const m of r.mesh){const g=m.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,n=g.attributes.position.count,ok=new Uint8Array(n),bn=m.skeleton.bones.map(b=>/Bip01_[LR]_(UpperArm|Forearm|Hand|Finger)/.test(b.name));
       for(let i=0;i<n;i++){let w=0;for(let j=0;j<4;j++)if(bn[si.getComponent(i,j)])w+=sw.getComponent(i,j);ok[i]=w>.55?1:0}
       const ix=g.index.array,out=[];for(let i=0;i<ix.length;i+=3)if(ok[ix[i]]&&ok[ix[i+1]]&&ok[ix[i+2]])out.push(ix[i],ix[i+1],ix[i+2]);m.visible=out.length>0;const h=new THREE.BufferGeometry();for(const a in g.attributes)h.setAttribute(a,g.attributes[a]);h.setIndex(out);m.geometry=h;m.castShadow=m.receiveShadow=true}
@@ -20,48 +22,68 @@ class View{
   // torso once per weapon, arms every frame
   stance(){const long=this.cur&&!this.kn&&GUNS[this.name].c!=='pistol',f=eul(0,PI,0),o={L:{},R:{}};this.root.quaternion.identity();this.root.updateMatrixWorld(true);o.pel=new V3(0,-.72,.1);o.qp=f.clone();o.qc=this.qc=f.clone().multiply(eul(.1,long?-.6:this.kn?.1:0,0));o.qh=f.clone();o.eye=new V3(0,.01,-.09);
     for(const s of'LR'){o[s].hand=new V3(s==='R'?.2:-.2,-.4,-.3);o[s].elbow=new V3(s==='R'?.8:-.55,-1,.2)}this.rig.pose(o)}
-  // two moves of each kind; never the same one three times running
-  pick(a){this.li=this.li===undefined?0:Math.random()<.68?1-this.li:this.li;return a[this.li]}
-  show(k){for(const n in this.k)this.k[n].visible=n===k;for(const n in this.gh)for(const g of this.gh[n]){g.visible=false;g.removeFromParent()}this.cur=this.k[k];this.name=k;this.kn=CLIPS[k]||null;this.stance();this.shT=0;this.lookT=9;this.tr.visible=false;this.kb=0;this.heat=0;if(this.kn){this.clip=null;this.ot=9;this.play(this.pick(this.kn.draw),0)}}
+  // two moves of each kind; never the same one three times running. A third one is the rare one
+  pick(a){if(a.length>2&&Math.random()<.12)return a[2];this.li=this.li===undefined?0:Math.random()<.68?1-this.li:this.li;return a[this.li]}
+  show(k){for(const n in this.k)this.k[n].visible=n===k;for(const n in this.gh)for(const g of this.gh[n]){g.visible=false;g.removeFromParent()}this.cur=this.k[k];this.name=k;this.kn=CLIPS[k]||null;this.stance();this.shT=0;this.lookT=9;this.tr.visible=false;this.kt=9;this.ej=0;this.kc.fill(0);this.heat=0;if(this.kn){this.clip=null;this.ot=9;this.play(this.pick(this.kn.draw),0)}}
   // f: how quickly the old motion dies away. The hand keeps its speed and flows into the new move, so mashing keys never makes it jump
   play(c,f=.1){const p=this.p,o=this.o0,v=this.v0,n=this.n2;this.clip=c;this.ct=0;this.ei=0;if(!f){this.ot=9;return}
     sample(c,0,n);let s=0;for(let j=3;j<7;j++)s+=p[j]*n[j];s=s<0?-1:1;for(let j=0;j<PN;j++){const q=j>2&&j<7?p[j]*s:p[j];o[j]=ANG.includes(j)?wrap(q-n[j]):q-n[j];v[j]=clamp(this.pv[j]*(j>2&&j<7?s:1),-40,40)*.6}this.ot=0;this.ow=4.2/f}
   attack(k){if(this.kn)this.play(k>2?this.kn.stab:this.kn.cuts[k],.1)}
-  look(){if(this.kn){if(this.kn.look.includes(this.clip)&&this.ct<this.clip.d*.22)return;this.play(this.pick(this.kn.look),.22)}else if(this.lookT>2.6){this.lookT=0;this.twirl=GUNS[this.name].c==='pistol'&&Math.random()<.5}}
-  get busy(){return this.kn?this.clip&&!this.kn.look.includes(this.clip):this.lookT<2.6}
+  // every press starts again at once from wherever the hands are
+  look(){if(this.kn){this.lr=1;const c=this.kn.look.includes(this.clip)&&this.clip,t=this.ct;this.play(lookPick(this,this.kn.look,c,t),lookBlend(c,t,.18))}else gunInspect.play(this)}
+  // true only while something an inspect may not interrupt is going on: drawing, slashing
+  get busy(){return this.kn?!!this.clip&&!this.kn.look.includes(this.clip):this.shT<GUNS[this.name].draw*.85}
   landed(v){this.jy.v-=clamp(v*.09,0,.75)}
-  fire(){const c=GUNS[this.name].c;this.kb=1;this.kr=Math.random()-.5;this.lookT=9;this.heat=Math.min(1.6,this.heat+(c==='sniper'?1:.14));this.kz.v+=c==='sniper'?1.5:c==='pistol'?(this.name==='deagle'?1.35:.85):c==='smg'?.38:.55}
-  update(a,dt,mx,my,k=1){const want=a.kn?a.kk:a.g;if(this.name!==want)this.show(want);const G=this.cur;this.t+=dt;this.shT+=dt;this.heat=Math.max(0,this.heat-dt*.55);this.root.quaternion.identity();
+  // one shot: every part of the kick starts from wherever it is now, so a spray thumps instead of jumping
+  fire(){const c=GUNS[this.name].c,A=GA[this.name],K=A.k,C=A.c,p=this.kp,j=.93+Math.random()*.14,sg=Math.random()<.5?-1:1,q=Math.random()*2-1;this.lookT=9;gunInspect.snap(this);this.heat=Math.min(1.6,this.heat+(c==='sniper'?1:.14));
+    this.ks.set(this.kc);this.kt=0;this.ej=1;p[0]=K.z*j;p[1]=K.y*j;p[2]=K.p*j;p[3]=K.w*q;p[4]=K.r*(c==='pistol'?.55+Math.random()*.6:sg*(.5+Math.random()*.6));p[5]=C[0]*j;p[6]=C[1]*q;p[7]=C[2]*sg*(.6+Math.random()*.4);p[8]=C[3]}
+  // where the kick is now. The camera part never touches where bullets go: main.js adds V.punch to the picture only
+  recoil(dt){const t=this.kt+=dt,A=GA[this.name],c=this.kc,s=this.ks,p=this.kp;if(!A||t>2){c.fill(0)}else{const K=A.k,u=t/K.a,e=u<1?1-(1-u)**2.4:1,h=Math.max(0,t-K.a),b=settle(h,K.bw,K.bd),r=settle(h,K.rw,K.rd),v=settle(Math.max(0,t-.02),13,.8),g=Math.min(1,t/.02);
+    for(let i=0;i<9;i++)c[i]=i>4?lerp(s[i],p[i],g)*(g<1?1:v):lerp(s[i],p[i],e)*(u<1?1:i?r:b)}
+    const P=this.punch;P.p=c[5];P.y=c[6];P.r=c[7];P.z=c[8]}
+  update(a,dt,mx,my,k=1){const want=a.kn===2&&CLIPS.mol?'mol':a.kn?a.kk:a.g;if(this.name!==want)this.show(want);const G=this.cur;this.t+=dt;this.shT+=dt;this.recoil(dt);this.heat=Math.max(0,this.heat-dt*.55);this.root.quaternion.identity();
     // everything that makes the weapon feel carried: mouse drag, strafe lean, run bob, jump and landing
     const sx=this.sx.to(clamp(-mx*.00024,-.034,.034),dt),sy=this.sy.to(clamp(my*.00024,-.03,.03),dt),c=Math.cos(a.yaw),s=Math.sin(a.yaw),lat=a.v.x*c-a.v.z*s,fwd=-a.v.x*s-a.v.z*c,ln=this.ln.to(clamp(lat/6,-1,1),dt),fb=this.fb.to(clamp(fwd/6,-1,1),dt),jy=this.jy.to(a.ground?0:clamp(-a.v.y*.0045,-.03,.035),dt);
     this.bw+=((a.ground?clamp(a.speed/5.5,0,1):0)-this.bw)*(1-Math.exp(-dt*9));const ph=lerp(a.pstep,a.step,k)*PI/1.85,b=this.bw*(+S.cm?1:.25),cr=ease(a.cr),bx=Math.sin(ph)*b,by=Math.cos(ph*2)*b,br=Math.sin(this.t*1.5);
     if(this.kn)this.knife(a,dt,G,{sx,sy,ln,fb,jy,bx,by,br,cr});else this.gun(a,dt,G,{sx,sy,ln,fb,jy,bx,by,br,cr})}
-  gun(a,dt,G,w){const{P,gun,H}=G.userData,T=this.tr,c0=a.G.c,ps=c0==='pistol',sn=c0==='sniper';T.visible=false;this.lookT+=dt;this.kb*=Math.exp(-dt*(sn?5:15));const kz=this.kz.to(0,dt),k=this.kb;
-    let x=w.sx+w.bx*.0065-w.ln*.007,y=w.sy-w.by*.0042+w.br*.0012+w.jy-w.cr*.006,z=k*(ps||sn?.03:.018)+kz*.6+w.fb*.012,rx=k*(ps?this.name==='deagle'?.2:.11:sn?.09:.012)-w.sy*.9+w.jy*1.4,ry=w.sx*1.3+w.bx*.006+this.kr*k*.012,rz=w.sx*1.5+this.kr*k*.03-w.ln*.055+w.bx*.012;
-    // bring the weapon up with a little overshoot
-    const du=clamp(this.shT/.5,0,1);if(du<1){const q=1-du,o=q*q*q*(1-du*2.2);y-=o*.24;rx-=o*.8;rz+=o*.35;x+=o*.03}
-    let mL=0;const Lo=[0,0,0],Ro=[0,0,0];let spin=0,free=0;for(const n in P){P[n].position.copy(P[n].userData.home);P[n].visible=true}
-    if(this.lookT<2.6&&a.relT<=0){const t=this.lookT;
-      if(this.twirl){// spin it round the trigger finger, stop dead, show the side
-        const u=ease(t/1.05);spin=-TAU*3*u;free=ease(t/.12)*(1-ease((t-.98)/.12));const i=ease(t/.25)*(1-ease((t-2.2)/.4)),j=ease((t-1.12)/.3)*(1-ease((t-2.15)/.4));y+=i*.035;x-=i*.045;rz+=j*.75;ry+=j*.55;rx+=j*.12+Math.sin(clamp((t-1.02)/.22,0,1)*PI)*.12;Lo[0]-=i*.09;Lo[1]-=i*.16;Lo[2]+=i*.06}
-      else{const i=ease(t/.4)*(1-ease((t-2.15)/.45)),j=ease((t-1.1)/.45)*(1-ease((t-2.1)/.4));ry+=i*.62-j*.95;rz+=i*.42-j*1.05;rx+=i*.16-j*.05;x-=i*.07;y+=i*.02}}
-    if(a.relT>0){const u=1-a.relT/a.G.rel,E=(p,q)=>ease((u-p)/(q-p)),tl=E(0,.16)*(1-E(.8,1));{const p9=this.name==='p90';rx+=tl*(ps?.3:p9?.22:.4);rz+=tl*(p9?.3:sn?.3:ps?-.5:-.62);y+=tl*(ps?.03:p9?.0:sn?.01:.075);x-=tl*(ps?.03:.045)}
-      if(P.mag){const out=E(.14,.34),back=E(.42,.64),d=out-back,o=H.out;P.mag.position.x+=d*o[0];P.mag.position.y+=d*o[1];P.mag.position.z+=d*o[2];P.mag.visible=!(u>.35&&u<.41);const m=mL=E(0,.13)*(1-E(.66,.78));
-        for(let i=0;i<3;i++)Lo[i]=(H.ML[i]-H.L[i])*m+d*o[i];const tap=Math.sin(clamp((u-.6)/.1,0,1)*PI);y+=tap*.008;rx+=tap*.03;
-        if(u>.66){const c=Math.sin(clamp((u-.74)/.13,0,1)*PI);z+=c*.012;rx-=c*.03;if(H.CH){const m2=E(.67,.75)*(1-E(.87,.96));for(let i=0;i<3;i++)Lo[i]=lerp(Lo[i],H.CH[i]-H.L[i],m2);Lo[2]+=c*.045}else if(!ps){Ro[0]=c*.03;Ro[1]=c*.05;Ro[2]=-c*.09+c*c*.03}if(P.slide)P.slide.position.z+=u<.8?.03:c*.03}else if(P.slide&&a.ammo===0)P.slide.position.z+=.03}
-      else{const c=clamp((u-.14)/.7,0,.999)*5%1,o=tl;P.slide.position.z+=o*.085;if(P.b2)P.b2.position.z+=o*.085;const on=E(.08,.16)*(1-E(.82,.9)),pu=Math.sin(c*PI);Ro[1]=on*(.075-pu*.05);Ro[2]=-.13*on;rx-=on*pu*.02}}
-    else if(H.B&&a.gapT>0&&a.since>.22&&a.since<a.G.gap){const u=clamp((a.since-.22)/(a.G.gap-.32),0,1),lift=ease(Math.min(u,1-u)*5),pull=ease((u-.18)/.24)*(1-ease((u-.52)/.24));P.slide.position.z+=pull*.09;if(P.b2)P.b2.position.z+=pull*.09;for(let i=0;i<3;i++)Ro[i]=H.B[i]*lift;Ro[2]+=pull*.09;rz+=lift*.12;rx+=lift*.05+pull*.02;y-=lift*.012;z+=pull*.012}
-    else if(P.slide&&ps){P.slide.position.z+=(a.since<.07?Math.sin(clamp(a.since/.07,0,1)*PI*.5+PI*.5):0)*.032;if(a.ammo===0)P.slide.position.z=P.slide.userData.home.z+.03}
-    if(H.r){rx+=H.r[0];ry+=H.r[1];rz+=H.r[2]}const at=H.at,lx=ps?.02:.032,ly=ps?.02:.034;G.rotation.set(rx,ry,rz,'YXZ');_a.set(...at);_b.copy(_a).applyEuler(G.rotation);G.position.set(at[0]-_b.x+x+lx,at[1]-_b.y+y-ly,at[2]-_b.z+z);G.updateMatrix();gun.rotation.x=spin;
+  // right hand works the bolt. b runs 0 to 1 over the whole cycle
+  bolt(b,P,H,Ro){const B=BOLT[this.name],on=ease(b/BC[0])*(1-ease((b-BC[5]-.01)/(.98-BC[5]))),li=ease((b-BC[0])/(BC[1]-BC[0]))*(1-ease((b-BC[4])/(BC[5]-BC[4]))),pu=ease((b-BC[1]+.01)/(BC[2]-BC[1]))*(1-ease((b-BC[3])/(BC[4]-BC[3]))),tr=GA[this.name].s[0],an=li*B.up,s=Math.sin(an),c=Math.cos(an),K=B.k,dy=K[1]-B.cy;
+    for(const n of['slide','b2'])if(P[n]){P[n].rotation.z=an;P[n].position.x+=B.cy*s;P[n].position.y+=B.cy*(1-c);P[n].position.z+=pu*tr}
+    Ro[0]=(K[0]*c-dy*s+B.g[0]-H.R[0])*on;Ro[1]=(B.cy+K[0]*s+dy*c+B.g[1]-H.R[1])*on;Ro[2]=(K[2]+pu*tr+B.g[2]-H.R[2])*on;this.bl=li;this.bp=pu;if(pu>.85&&this.ej===1&&fx){this.ej=0;fx.eject(this.port(),this.name)}return on}
+  gun(a,dt,G,w){const{P,gun,H}=G.userData,T=this.tr,g=this.name,A=GA[g],c0=a.G.c,ps=c0==='pistol',sn=c0==='sniper',k=this.kc,kt=this.kt,tv=A.s[0];T.visible=false;
+    // a shiver runs through the gun while the kick dies away, and the slide bumps it as it shuts
+    const sh=kt<.3?A.k.sh*Math.exp(-kt*16)*Math.sin(kt*210):0,bu=!sn&&kt<.16?Math.sin(clamp((kt-A.s[3])/.045,0,1)*PI):0;
+    let x=w.sx+w.bx*.0065-w.ln*.007+sh*.6,y=w.sy-w.by*.0042+w.br*.0012+w.jy-w.cr*.006+k[1]-Math.sin(k[2])*A.k.L+sh*.5,z=k[0]+w.fb*.012-bu*(ps?.0045:.0015),rx=k[2]-w.sy*.9+w.jy*1.4-bu*(ps?.03:.004),ry=w.sx*1.3+w.bx*.006+k[3],rz=w.sx*1.5+k[4]-w.ln*.055+w.bx*.012+sh*3;
+    let mL=0;const Lo=[0,0,0],Ro=[0,0,0];for(const n in P){P[n].position.copy(P[n].userData.home);P[n].rotation.set(0,0,0);P[n].visible=true}
+    // q: left hand on the slide or handle. bo: right hand on the bolt. pl: how far the left hand has pulled
+    let q=0,bo=0,pl=0;const o=this.k6,D=DRAW[g],du=this.shT/a.G.draw,Q=RKS[g]||NORK,lock=ps&&a.ammo===0;let sl=!sn&&tv?cycle(A.s,kt):0;if(lock&&kt>A.s[1])sl=1;
+    if(du<1){keys(D.k,du,o);rx+=o[0];ry+=o[1];rz+=o[2];x+=o[3];y+=o[4];z+=o[5];if(D.c){const c=D.c;q=1-ease((du-c[2])/(c[3]-c[2]));pl=ease((du-c[0])/(c[1]-c[0]))*(1-clamp((du-c[2])/.05,0,1))}
+      if(D.l){const u=1-ease((du-D.l[0])/(D.l[1]-D.l[0]));Lo[0]-=u*.12;Lo[1]-=u*.3;Lo[2]+=u*.1}if(D.b)bo=this.bolt((du-D.b[0])/(D.b[1]-D.b[0]),P,H,Ro)}
+    if(a.relT>0){const u=1-a.relT/a.G.rel,r=RELO[g],E=(p,q)=>ease((u-p)/(q-p)),[o0,o1,i0,i1]=r.m,sec=(u-o0)*a.G.rel;keys(r.k,u,o);rx+=o[0];ry+=o[1];rz+=o[2];x+=o[3];y+=o[4];z+=o[5];
+      // a fresh magazine comes up, stops at the well, then is driven home
+      const up=E(i0,i0+(i1-i0)*.72),hm=ease((u-i0-(i1-i0)*.8)/((i1-i0)*.2)),d=u<i0?0:1-up*.86-hm*.14,O=H.out,M=P.mag,back=r.c?r.c[0]:r.r[0];mL=E(r.h[0],r.h[1]);const hd=u<i0?r.d?E(r.h[0],i0-.02):E(o0,(o1+i0)/2):d;
+      if(u>=o0&&u<i0){M.visible=u<o1;if(r.d){M.position.y-=.12*sec+2.6*sec*sec;M.position.z-=.05*sec;M.rotation.x=sec*1.6}else{M.position.x+=hd*O[0];M.position.y+=hd*O[1];M.position.z+=hd*O[2]}}else if(u>=i0&&d>0){M.position.x+=d*O[0];M.position.y+=d*O[1];M.position.z+=d*O[2]}
+      // once the left hand is on the slide or handle it goes home from there
+      if(u>back)mL=r.c?u<r.c[1]?1:0:1-E(r.r[0],r.r[1]);for(let i=0;i<3;i++)Lo[i]=(H.ML[i]-H.L[i])*mL+hd*O[i];
+      if(r.c){const c=r.c;q=E(c[0],c[1])*(1-E(c[3]+.01,c[4]));pl=E(c[1],c[2])*(1-clamp((u-c[3])/.025,0,1));if(sl)sl=u<c[3]?1:0;if(r.sl)pl=0}else{bo=this.bolt((u-r.b[0])/(r.b[1]-r.b[0]),P,H,Ro);rz+=this.bl*.1;z+=this.bp*.012}}
+    else if(A.b&&a.gapT>0&&a.since<a.G.gap&&du>=1){const b=(a.since-A.b[0])/(A.b[1]-A.b[0]);if(b>0&&b<1){bo=this.bolt(b,P,H,Ro);rz+=this.bl*.13;rx+=this.bl*.045+this.bp*.02;y-=this.bl*.012;z+=this.bp*.014;x-=this.bl*.006}}
+    // slide, bolt and loading handle, and the hand that pulls them
+    if(P.slide&&!sn)P.slide.position.z+=Math.max(sl,Q.part==='slide'?pl:0)*tv;if(Q.part==='ch'&&P.ch)P.ch.position.z+=pl*Q.go;
+    if(q>0){const S=RELO[g].sl&&a.relT>0?RELO[g].sl:Q.at;for(let i=0;i<3;i++)Lo[i]=lerp(Lo[i],S[i]-H.L[i],q);Lo[2]+=pl*Q.go*q}
+    // inspect: added on top of everything above, so it can be cut short at any moment
+    const gi=gunInspect.step(this,a,dt);if(gi){gunInspect.grip(H,rx,ry,rz,gi,_cg);x+=_cg.x;y+=_cg.y;z+=_cg.z;rx+=gi[3];ry+=gi[4];rz+=gi[5]}gunInspect.parts(this,gi,G,Lo,Ro);
+    if(H.r){rx+=H.r[0];ry+=H.r[1];rz+=H.r[2]}const at=H.at,lx=ps?.02:.032,ly=ps?.02:.034;G.rotation.set(rx,ry,rz,'YXZ');_a.set(...at);_b.copy(_a).applyEuler(G.rotation);G.position.set(at[0]-_b.x+x+lx,at[1]-_b.y+y-ly,at[2]-_b.z+z);G.updateMatrix();
     const d=v=>new V3(...v).applyQuaternion(G.quaternion).normalize(),pt=(v,o)=>new V3(v[0]+o[0]+at[0],v[1]+o[1]+at[1],v[2]+o[2]+at[2]).applyMatrix4(G.matrix);
-    this.arms({hand:pt(H.R,Ro),gF:d(H.Rf),gA:d(H.Ra),trig:1,fc:free>.01?[lerp(.45,.9,free),lerp(1,.2,free),lerp(1,.15,free),lerp(1,.2,free),lerp(1,.4,free)]:null,elbow:new V3(.8,-1,.2)},{hand:pt(H.L,Lo),gF:d(mL&&H.MLf?H.Lf.map((v,i)=>lerp(v,H.MLf[i],mL)):H.Lf),gA:d(mL&&H.MLa?H.La.map((v,i)=>lerp(v,H.MLa[i],mL)):H.La),elbow:new V3(-.55,-1,.1)})}
+    const mix=(A,B,m,C,q)=>A.map((v,i)=>{v=m&&B?lerp(v,B[i],m):v;return q?lerp(v,C[i],q):v}),B=BOLT[g],sq=kt<.14?.22*(1-kt/.14):0,flat=q>0&&RELO[g].sl&&a.relT>0?1-q*.75:1;
+    // elbows give with the kick
+    this.arms(...gunInspect.hands(this,gi,{hand:pt(H.R,Ro),gF:d(mix(H.Rf,0,0,B&&B.f,bo)),gA:d(mix(H.Ra,0,0,B&&B.a,bo)),trig:1,fc:bo>.01?[lerp(.45,.95,bo),1,1,1,1]:sq?[.45+sq,1,1,1,1]:null,elbow:new V3(.8+k[0]*3,-1,.2+k[0]*2)},{hand:pt(H.L,Lo),gF:d(mix(H.Lf,H.MLf,mL,Q.f,q)),gA:d(mix(H.La,H.MLa,mL,Q.a,q)),fc:flat<1?[flat,flat,flat,flat,flat]:null,elbow:new V3(-.55-k[0]*3,-1,.1+k[0]*2)},G,w))}
   arms(R,L){this.root.updateMatrixWorld(true);this.rig.arm('R',R,this.qc);this.rig.arm('L',L,this.qc)}
   // puts a knife where a pose says: turned about its own balance point, then moved off the hand if it is in the air
   place(G,p,P,Q){const u=G.userData,e=p[17],r=p[18];Knife.set(G,p);_q.setFromAxisAngle(_X,e).multiply(_r.setFromAxisAngle(_Y,r));_a.copy(u.at.position);_b.copy(_a).applyQuaternion(_q);const K=KAT[this.name];
     G.position.set(K[0]+p[14]+_a.x-_b.x,K[1]+p[15]+_a.y-_b.y,K[2]+p[16]+_a.z-_b.z).applyQuaternion(Q).add(P);G.quaternion.copy(Q).multiply(_q)}
   knife(a,dt,G,w){const C=this.kn,p=this.p,n=this.n,m2=this.n2;let c=this.clip;
     if(this.stop>0){this.stop-=dt;dt*=.06}
-    if(c){this.ct+=dt;while(c.ev&&this.ei<c.ev.length&&this.ct>=c.ev[this.ei][0])SFX.knife(c.ev[this.ei++][1]);sample(c,this.ct,n);
+    if(c){this.ct+=c.cut||!this.kn.look.includes(c)?dt:dt*lookRate(this,c,this.ct,dt);while(c.ev&&this.ei<c.ev.length&&this.ct>=c.ev[this.ei][0])SFX.knife(c.ev[this.ei++][1]);sample(c,this.ct,n);
       // fingers follow one after another instead of closing as a block
       sample(c,this.ct-.018,m2);n[10]=m2[10];sample(c,this.ct-.034,m2);n[11]=m2[11];sample(c,this.ct-.05,m2);n[12]=m2[12];
       if(this.ct>=c.d){this.clip=c=null;n.set(C.idle)}}else n.set(C.idle);
@@ -69,7 +91,7 @@ class View{
     if(this.ot<.6){const W=this.ow,t=this.ot,e=Math.exp(-W*t),o=this.o0,v=this.v0;bl=1;for(let j=0;j<PN;j++){this.n2[j]=(o[j]+(v[j]+W*o[j])*t)*e;p[j]+=this.n2[j]}const l=Math.hypot(p[3],p[4],p[5],p[6])||1;for(let j=3;j<7;j++)p[j]/=l}
     if(dt>1e-5)for(let j=0;j<PN;j++){const d=p[j]-this.pp[j];this.pv[j]=(ANG.includes(j)?wrap(d):d)/dt}
     // while the knife turns fast the fingers roll with it
-    const rate=Math.max(Math.abs(this.pv[7]),Math.abs(this.pv[17])),rl=clamp((rate-6)/16,0,1)*.22,ph=p[7]+p[17],loose=clamp(1.1-p[10],0,1);
+    const rate=Math.max(Math.abs(this.pv[7]),Math.abs(this.pv[17]),Math.abs(this.pv[18])*.6,G.userData.fo?Math.abs(this.pv[8])*.7:0),rl=clamp((rate-6)/16,0,1)*.22,ph=p[7]+p[17],loose=clamp(1.1-p[10],0,1);
     // the carried motion fades while a swing is in charge
     const act=c&&c.cut?clamp(1-Math.abs(this.ct-.12)/.3,0,1):0,m=1-act*.75;_o.set(w.sx*1.15+(w.bx*.02-w.ln*.014)*m,w.sy-w.by*.0085*m+w.br*.0016+w.jy*1.3-w.cr*.01,(w.fb*.02+Math.cos(this.t*1.1)*.001)*m-w.bx*.012*m);
     const qa=eul(w.jy*2.2-w.sy*1.4-w.by*.018*m,w.sx*2+w.bx*.05*m,w.sx*2.2-w.ln*.13*m+w.br*.008),off=_o;

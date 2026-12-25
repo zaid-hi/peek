@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Peek: listen to every sound</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#16181b;color:#eee;margin:0 auto;padding:24px;max-width:1000px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 8px}p{margin:0 0 8px;color:#b9bec5}button{font:inherit;font-size:15px;background:#2a2e34;color:#fff;border:1px solid #474d56;border-radius:6px;padding:8px 13px;margin:0 6px 7px 0;cursor:pointer}button:hover{background:#3a4049}button:active{background:#ff5a1f}button:focus-visible{outline:2px solid #ff5a1f}label{display:inline-block;margin-right:20px}.top{position:sticky;top:0;background:#16181b;padding:10px 0;border-bottom:1px solid #333}</style>
+<h1>Listen to every sound</h1><p>Click a button. This plays the game's real sound code at the volume you set, so it sounds as it does in a match. Headphones are best.</p>
+<div class="top"><label>Volume <input type="range" id="v" min="0" max="100"> <output id="o"></output></label><label><input type="checkbox" id="old"> Use the old sounds, to compare</label><span id="st">Loading</span></div><div id="m"></div>
+<script src="vendor/three.js"></script><script src="data/snd.js"></script><script src="js/core.js"></script><script src="js/maps.js"></script><script src="js/sim.js"></script><script src="js/audio.js"></script>
+<script>
+const $m=document.getElementById('m'),far={x:5,y:1.5,z:-17},near={x:-2,y:0,z:-5};let keep,timers=[];const later=(t,f)=>timers.push(setTimeout(f,t*1000)),seq=(n,gap,f)=>{for(let i=0;i<n;i++)later(i*gap,()=>f(i))};
+const go=f=>{timers.forEach(clearTimeout);timers=[];SFX.init();SFX.ear({x:0,y:1.6,z:0},0,0);f()};
+const sec=(t,p,L)=>{const h=document.createElement('h2');h.textContent=t;$m.append(h);if(p){const q=document.createElement('p');q.textContent=p;$m.append(q)}for(const[n,f]of L){const b=document.createElement('button');b.textContent=n;b.onclick=()=>go(f);$m.append(b)}};
+const N=k=>GUNS[k].n;
+sec('Your guns, one shot','',GID.map(k=>[N(k),()=>SFX.shot(k)]));
+sec('Your guns, a full magazine','At the real fire rate.',GID.map(k=>[N(k),()=>seq(GUNS[k].mag,GUNS[k].gap,()=>SFX.shot(k))]));
+sec('Opponent, about 18 metres away, front right','',GID.map(k=>[N(k),()=>GUNS[k].auto?seq(6,GUNS[k].gap,()=>SFX.shot(k,far)):SFX.shot(k,far)]));
+sec('Hits and kills','',[['Hit the body',()=>SFX.hit(false,true)],['Headshot, helmet',()=>SFX.hit(true,true)],['Headshot, no helmet',()=>SFX.hit(true,false)],['Kill',()=>SFX.kill(false,1)],['Headshot kill',()=>{SFX.hit(true,true);SFX.kill(true,1)}],['Five kills in a row',()=>seq(5,.9,i=>SFX.kill(false,i+1))],['Five headshot kills in a row',()=>seq(5,.9,i=>{SFX.hit(true,true);SFX.kill(true,i+1)})],
+ ['Deagle headshot kill',()=>{SFX.shot('deagle');SFX.hit(true,true);SFX.kill(true,1)}],['AK burst, last one kills',()=>{seq(4,.1,i=>{SFX.shot('ak');if(i===1)SFX.hit(false,true);if(i===3){SFX.hit(true,true);SFX.kill(true,2)}})}],['You are hit',()=>SFX.hurt(false)],['You are hit in the head',()=>SFX.hurt(true)]]);
+sec('Reloads','',GID.map(k=>[N(k),()=>SFX.reload(k)]));
+sec('Gun parts','',Object.keys(PSND).map(k=>[k,()=>SFX.gun('ak',k)]).concat([['Empty click',()=>SFX.dry()],['Draw rifle',()=>SFX.draw('rifle')],['Draw pistol',()=>SFX.draw('pistol')],['Draw sniper',()=>SFX.draw('sniper')],['Zoom',()=>SFX.zoom()]]));
+sec('Knives','',['flip','snap','spin','toss','catch','draw'].map(k=>[k,()=>SFX.knife(k)]).concat([['Slash',()=>SFX.swing(0)],['Stab',()=>SFX.swing(3)],['Cut',()=>SFX.cut(false)],['Stab in the back',()=>SFX.cut(true)],['Hit a wall',()=>SFX.clang({x:0,y:1.5,z:-1})]]));
+sec('Molotov','',[['Light it',()=>SFX.pin()],['Throw',()=>SFX.throwIt()],['Bottle breaks',()=>SFX.glass(near)],['Fire on',()=>SFX.burn('l',near,true)],['Fire off',()=>SFX.burn('l',near,false)],['You burn',()=>seq(6,.25,()=>SFX.sizzle())]]);
+sec('Moving and the rest','',[['Your steps',()=>seq(6,.33,()=>SFX.step(null,.2))],['Opponent steps',()=>seq(6,.33,i=>SFX.step({x:-4+i*.6,y:0,z:-6},1.15))],['Your landing',()=>SFX.land()],['Opponent lands',()=>SFX.land(near)],['Bullet hits a wall',()=>SFX.wall({x:1,y:1.5,z:-8})],['Countdown',()=>SFX.beep()],['Go',()=>SFX.beep(1)]]);
+const v=document.getElementById('v'),o=document.getElementById('o');v.value=S.vol;o.textContent=S.vol;v.oninput=()=>{S.vol=+v.value;o.textContent=S.vol;SFX.vol()};
+SFX.ready.then(()=>{keep=SFX.b;document.getElementById('st').textContent=Object.keys(keep).length+' recordings ready'});document.getElementById('old').onchange=e=>{SFX.b=e.target.checked?{}:keep};
+</script></html>

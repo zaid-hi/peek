@@ -1,17 +1,17 @@
 // The soldier, the guns and the first-person hands. Joints are solved every frame so both hands stay on the gun and feet stay planted.
 const qF=(d,u)=>{const z=d.clone().normalize(),x=new V3().crossVectors(u,z).normalize(),y=new V3().crossVectors(z,x);return new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z))};
 const eul=(x,y,z,o='YXZ')=>new Q4().setFromEuler(new THREE.Euler(x,y,z,o));
-// grips in gun space: right, up, towards the shooter. ML: left hand on the magazine, out: which way it leaves, CH: what the left hand pulls to load,
-// B: bolt handle measured from the grip, at: where the gun sits on screen, fl: flash size
+// grips in gun space: right, up, towards the shooter. ML: left hand on the magazine, out: which way it leaves,
+// at: where the gun sits on screen, fl: flash size
 const RF=[.05,.1,-1],RA=[0,-1,-.12],LF=[.72,.25,-.62],LA=[.66,.1,.75],PR={Rf:[.02,.02,-1],Ra:RA,Lf:[.5,.1,-.86],La:[-.05,-1,-.1],out:[-.02,-.3,.05],body:[0,-.075,-.44]},LG={Rf:RF,Ra:RA,Lf:LF,La:LA,out:[-.05,-.34,.06],body:[.06,-.115,-.27]};
 const HOLD={
  ak:{...LG,R:[.012,-.046,.036],L:[.012,-.024,-.225],ML:[.012,-.099,-.085],muzzle:[0,.022,-.61],port:[.02,.045,-.07],at:[.082,-.128,-.27],fl:.17},
- m4:{...LG,R:[.012,-.046,.04],L:[.012,-.003,-.225],ML:[.012,-.115,-.09],CH:[-.025,.03,-.02],muzzle:[0,.042,-.48],port:[.02,.045,-.05],at:[.082,-.138,-.28],r:[0,.02,-.05],fl:.16},
- m4s:{...LG,R:[.012,-.046,.04],L:[.012,.0,-.225],ML:[.012,-.1,-.09],CH:[-.025,.03,-.02],muzzle:[0,.042,-.6],port:[.02,.045,-.05],at:[.082,-.138,-.28],r:[0,.02,-.05],fl:.05},
- awp:{...LG,R:[.012,-.075,.075],Rf:[.05,-.02,-1],Ra:[0,-1,-.25],L:[.012,-.036,-.2],B:[.055,.09,-.03],muzzle:[0,.042,-.836],port:[.02,.05,-.05],at:[.098,-.168,-.41],r:[0,.045,-.13],body:[.065,-.12,-.3],fl:.34},
- scout:{...LG,R:[.012,-.012,.355],Rf:[.05,-.1,-1],Ra:[0,-1,-.4],L:[.012,-.032,0],B:[.035,.075,-.12],muzzle:[0,.027,-.6],port:[.02,.05,.2],at:[.08,-.118,-.5],body:[.065,-.1,-.5],fl:.26},
- mp9:{...LG,R:[.012,-.04,.04],L:[-.004,-.03,-.133],Lf:[.3,.1,-.95],La:[0,-1,-.1],ML:[-.01,-.17,.05],CH:[-.045,.02,-.05],muzzle:[0,.034,-.224],port:[.02,.04,-.08],at:[.085,-.135,-.35],r:[0,.03,-.06],fl:.13},
- p90:{...LG,R:[.012,-.05,.02],L:[-.004,-.05,-.1],Lf:[.3,.1,-.95],La:[0,-1,-.1],ML:[-.035,.055,-.07],MLf:[.75,.35,-.55],MLa:[.3,-.75,-.6],out:[-.1,.08,.04],CH:[-.045,.005,-.05],muzzle:[0,.012,-.207],port:[.02,-.06,.1],at:[.092,-.125,-.36],r:[0,.04,-.08],body:[.06,-.115,-.32],fl:.13},
+ m4:{...LG,R:[.012,-.046,.04],L:[.012,-.003,-.225],ML:[.012,-.115,-.09],muzzle:[0,.042,-.48],port:[.02,.045,-.05],at:[.082,-.138,-.28],r:[0,.02,-.05],fl:.16},
+ m4s:{...LG,R:[.012,-.046,.04],L:[.012,.0,-.225],ML:[.012,-.1,-.09],muzzle:[0,.042,-.6],port:[.02,.045,-.05],at:[.082,-.138,-.28],r:[0,.02,-.05],fl:.05},
+ awp:{...LG,R:[.012,-.075,.075],Rf:[.05,-.02,-1],Ra:[0,-1,-.25],L:[.012,-.036,-.2],ML:[.012,-.098,-.098],muzzle:[0,.042,-.836],port:[.02,.05,-.05],at:[.098,-.168,-.41],r:[0,.045,-.13],body:[.065,-.12,-.3],fl:.34},
+ scout:{...LG,R:[.012,-.012,.355],Rf:[.05,-.1,-1],Ra:[0,-1,-.4],L:[.012,-.032,0],ML:[.012,-.085,.155],muzzle:[0,.027,-.6],port:[.02,.05,.2],at:[.08,-.118,-.5],body:[.065,-.1,-.5],fl:.26},
+ mp9:{...LG,R:[.012,-.04,.04],L:[-.004,-.03,-.133],Lf:[.3,.1,-.95],La:[0,-1,-.1],ML:[-.01,-.17,.05],muzzle:[0,.034,-.224],port:[.02,.04,-.08],at:[.085,-.135,-.35],r:[0,.03,-.06],fl:.13},
+ p90:{...LG,R:[.012,-.05,.02],L:[-.004,-.05,-.1],Lf:[.3,.1,-.95],La:[0,-1,-.1],ML:[-.035,.055,-.07],MLf:[.75,.35,-.55],MLa:[.3,-.75,-.6],out:[-.44,-.1,.1],muzzle:[0,.012,-.207],port:[.02,-.06,.1],at:[.092,-.125,-.36],r:[0,.04,-.08],body:[.06,-.115,-.32],fl:.13},
  usp:{...PR,R:[.012,-.036,.036],L:[-.026,-.054,.018],ML:[0,-.13,.055],muzzle:[0,.033,-.32],port:[.012,.045,-.04],at:[.07,-.108,-.37],fl:.045},
  glock:{...PR,R:[.012,-.036,.036],L:[-.026,-.054,.018],ML:[0,-.13,.055],muzzle:[0,.034,-.135],port:[.012,.045,-.04],at:[.07,-.108,-.37],fl:.13},
  p250:{...PR,R:[.012,-.012,.03],L:[-.024,-.03,.012],ML:[0,-.09,.05],muzzle:[0,.06,-.175],port:[.012,.075,-.04],at:[.07,-.12,-.37],fl:.15},
@@ -77,8 +77,14 @@ class Soldier{
     this.gun.position.copy(this.root.worldToLocal(g.clone().add(x(KAT[this.gk]))));this.gun.quaternion.copy(q);o.R.hand=g;o.R.gF=x([0,0,-1]);o.R.gA=x([0,-1,0]);
     o.L.hand=C(-.27,-.5,.26-sw*.22-mix*.12);o.L.gF=fw.clone().addScaledVector(rt,.4);o.L.gF.normalize();o.L.gA=up.clone().multiplyScalar(-1).addScaledVector(fw,-.1)}
   slash(k){this.sl=k;this.slT=0}
+  // a hit rocks the part it struck. d: the way the bullet was going
+  flinch(part,d){this.flT=0;this.flH=part==='head'?1:.25;this.flB=part==='head'?.45:part==='leg'?.3:1;this.fla=d?[d.x,d.z]:[0,0]}
+  helmet(on){const m=this.mesh.find(m=>m.material===this.mats[2]);if(m)m.visible=on;return m}
+  // bullets still knock a fallen body about
+  shove(o,d,max,pow=1){const f=this.fall;if(!f)return null;let best=max,hit=null;for(const k in f.p){const a=f.p[k].a,t=(a.x-o.x)*d.x+(a.y-o.y)*d.y+(a.z-o.z)*d.z,x=a.x-o.x-d.x*t,y=a.y-o.y-d.y*t,z=a.z-o.z-d.z*t,r=/Spine2|Pelvis/.test(k)?.24:.17;if(t>0&&t<best&&x*x+y*y+z*z<r*r){best=t;hit=k}}
+    if(!hit)return null;for(const k in f.p){const w=k===hit?1:f.p[k].a.distanceTo(f.p[hit].a)<.45?.4:0;if(w){f.p[k].o.addScaledVector(d,-3.2*pow*w/120);f.p[k].o.y-=1.3*pow*w/120}}f.t=Math.min(f.t,2.5);return best}
   // a: position, speed, angles, crouch
-  walk(a,dt){this.setGun(a.kn?a.kk||'fly':a.g);this.swT=Math.max(0,(this.swT||0)-dt);this.slT=(this.slT||0)+dt;const st=this.gs,flip=eul(0,a.yaw+Math.PI,0),air=!a.ground;this.t+=dt;this.kick=Math.max(0,this.kick-dt*9);
+  walk(a,dt){this.setGun(a.kn===2&&CLIPS.mol?'mol':a.kn?a.kk||'fly':a.g);this.swT=Math.max(0,(this.swT||0)-dt);this.slT=(this.slT||0)+dt;const st=this.gs,flip=eul(0,a.yaw+Math.PI,0),air=!a.ground;this.t+=dt;this.kick=Math.max(0,this.kick-dt*9);
     const lk=1-Math.exp(-dt*15);this.lean.x+=(a.v.x-this.lean.x)*lk;this.lean.z+=(a.v.z-this.lean.z)*lk;const sv=this.lean,v=Math.hypot(sv.x,sv.z);this.air=lerp(this.air||0,air?1:0,1-Math.exp(-dt*14));
     const cr=a.cr*a.cr*(3-2*a.cr),A=clamp(v*.1,0,.5)*(1-.35*cr),T=v>.25?4*A/v:1;this.ph=(this.ph+(v>.25?dt/T:0))%1;this.mv=lerp(this.mv||0,v>.25?1:0,Math.min(1,dt*12));
     const m=this.mv,up=new V3(0,1,0),fw=new V3(-Math.sin(a.yaw),0,-Math.cos(a.yaw)),rt=new V3(Math.cos(a.yaw),0,-Math.sin(a.yaw)),dir=v>.05?new V3(sv.x/v,0,sv.z/v):fw;
@@ -86,6 +92,7 @@ class Soldier{
     const pel=P.clone().addScaledVector(up,hy).addScaledVector(fw,-.05-.12*cr),tilt=new V3(this.lean.x,0,this.lean.z).multiplyScalar(.02);
     const long=!a.kn&&a.G.c!=='pistol',bl=long?-.62:a.kn?.12:-.1,pt=a.pitch,twist=clamp(dir.dot(rt)*(dir.dot(fw)<-.1?-1:1),-1,1)*-.5*m;
     const qp=flip.clone().multiply(eul(.1+cr*.25,twist+bl*.45,0)),qc=flip.clone().multiply(eul(.2+cr*.12-pt*.55,bl,0)),qh=flip.clone().multiply(eul(-pt*.85+.04,0,long?-.1:0));
+    const fu=(this.flT=(this.flT??9)+dt),fk=fu<.5?Math.sin(Math.min(1,fu/.05)*PI/2)*Math.exp(-fu*9):0;if(fk>.004){const l=Math.hypot(this.fla[0],this.fla[1])||1,ax=(this.fla[0]*fw.x+this.fla[1]*fw.z)/l,az=(this.fla[0]*rt.x+this.fla[1]*rt.z)/l;qh.premultiply(new Q4().setFromAxisAngle(rt,-ax*fk*.55*this.flH)).premultiply(new Q4().setFromAxisAngle(fw,az*fk*.5*this.flH));qc.premultiply(new Q4().setFromAxisAngle(rt,-ax*fk*.2*this.flB))}
     const eye=P.clone().addScaledVector(up,lerp(1.6,1.16,cr)+bob*.6+br).addScaledVector(fw,.1).add(tilt),qa=eul(pt,a.yaw,0);
     const o={pel,qp,qc,qh,eye,L:{},R:{}};
     const gq=qa.clone(),rl=a.relT>0?Math.sin(clamp(a.relT/a.G.rel,0,1)*Math.PI):0;if(rl)gq.multiply(eul(rl*.35,rl*.3,-rl*.4));gq.multiply(eul(this.kick*.045-this.swT*2,0,0));if(a.kn)this.holdK(o,a,eye,fw,rt,up,m,v);else this.hold(o,a.g,eye,gq,this.kick*.035-this.swT*.9);
@@ -99,9 +106,9 @@ class Soldier{
     pu('head',hc,ht,.118);const s2=J('Spine2'),nk=J('Neck'),pl=J('Pelvis'),s1=J('Spine1');pu('chest',s2,nk.clone().lerp(s2,.25),.175);pu('belly',pl,s1,.165);
     for(const s of'LR'){pu('chest',J(s+'_UpperArm'),J(s+'_Forearm'),.062);pu('chest',J(s+'_Forearm'),J(s+'_Hand'),.052);pu('leg',J(s+'_Thigh'),J(s+'_Calf'),.092);pu('leg',J(s+'_Calf'),J(s+'_Foot'),.07)}this.caps=c;this.headAt=hc}
   // after the kill the body becomes a loose chain of joints
-  die(vel,hit,part){const J={};for(const n of['Pelvis','Spine2','Neck','Head'])J[n]=this.wp(n);for(const s of'LR')for(const n of LIMBS)J[s+n]=this.wp(s+'_'+n);const f=this.fall={p:{},l:[],t:0,acc:0};this.caps=[];
-    for(const k in J){const push=(k==='Head'||k==='Neck')&&part==='head'?3.4:part==='leg'&&/Thigh|Calf/.test(k)?2:/Spine2|Neck|Arm/.test(k)?2.1:.7;const v=vel.clone().multiplyScalar(.7).addScaledVector(hit,push).add(new V3((Math.random()-.5)*.5,.2,(Math.random()-.5)*.5));f.p[k]={a:J[k].clone(),o:J[k].clone().addScaledVector(v,-1/120)}}
-    const c=(a,b,k=1,min=0)=>f.l.push([a,b,J[a].distanceTo(J[b]),k,min]);for(const s of'LR'){c(s+'UpperArm',s+'Forearm');c(s+'Forearm',s+'Hand');c(s+'Thigh',s+'Calf');c(s+'Calf',s+'Foot');c('Neck',s+'UpperArm');c('Spine2',s+'UpperArm');c('Pelvis',s+'Thigh');c('Spine2',s+'Thigh',.5);c(s+'Hand',s+'UpperArm',1,.2);c(s+'Foot',s+'Thigh',1,.42);c(s+'Calf','Spine2',1,.38)}
+  die(vel,hit,part,pow=1){const J={};for(const n of['Pelvis','Spine2','Neck','Head'])J[n]=this.wp(n);for(const s of'LR')for(const n of LIMBS)J[s+n]=this.wp(s+'_'+n);const f=this.fall={p:{},l:[],t:0,acc:0};this.caps=[];
+    for(const k in J){const hd=part==='head',push=/Head|Neck/.test(k)?hd?5:3:part==='leg'?/Thigh|Calf/.test(k)?-1.6:2.2:/Spine2|Arm/.test(k)?hd?3.2:3.7:/Pelvis|Hand/.test(k)?2.3:/Thigh/.test(k)?1.6:.3;const v=vel.clone().multiplyScalar(.7).addScaledVector(hit,push*pow).add(new V3((Math.random()-.5)*.5,.2+(pow-1)*.9,(Math.random()-.5)*.5));f.p[k]={a:J[k].clone(),o:J[k].clone().addScaledVector(v,-1/120)}}
+    const c=(a,b,k=1,min=0)=>f.l.push([a,b,J[a].distanceTo(J[b]),k,min]);for(const s of'LR'){c(s+'UpperArm',s+'Forearm');c(s+'Forearm',s+'Hand');c(s+'Thigh',s+'Calf');c(s+'Calf',s+'Foot');c('Neck',s+'UpperArm');c('Spine2',s+'UpperArm');c('Pelvis',s+'Thigh');c('Spine2',s+'Thigh',.5);c(s+'Hand',s+'UpperArm',1,.2);c(s+'Foot',s+'Thigh',1,.62);c(s+'Calf','Spine2',1,.66);c(s+'Foot','Pelvis',.6,.6)}
     c('LUpperArm','RUpperArm');c('LThigh','RThigh');c('Pelvis','Spine2');c('Spine2','Neck');c('Neck','Head');c('Pelvis','Neck',.7);c('Head','Spine2',.8);
     f.gp=this.gun.getWorldPosition(new V3());f.gv=vel.clone().multiplyScalar(.5).addScaledVector(hit,1.2);f.gv.y=1.2;f.gr=new THREE.Euler().setFromQuaternion(this.gun.quaternion,'YXZ')}
   drop(dt){const f=this.fall;f.t+=dt;f.acc+=Math.min(dt,.05);const P=f.p;if(f.t<4)while(f.acc>1/120){f.acc-=1/120;for(const k in P){const q=P[k],v=q.a.clone().sub(q.o);q.o.copy(q.a);q.a.add(v.multiplyScalar(.997));q.a.y-=13/14400}
@@ -112,6 +119,6 @@ class Soldier{
     o.pel=J('Pelvis').clone();o.qp=fr(lx,up);o.qc=fr(sx,u2);o.qh=fr(sx,J('Head').clone().sub(J('Neck')).normalize().lerp(u2,.5).normalize());
     for(const s of'LR')o[s]={hand:J(s+'Hand').clone(),elbow:J(s+'Forearm').clone().sub(J(s+'UpperArm')).normalize(),foot:J(s+'Foot').clone(),knee:J(s+'Calf').clone().sub(J(s+'Thigh')).normalize()};
     this.pose(o);f.gv.y-=13*dt;f.gp.addScaledVector(f.gv,dt);if(f.gp.y<.03){f.gp.y=.03;f.gv.set(0,0,0);f.gr.z=Math.PI/2;f.gr.x=0}else f.gr.z+=dt*4;this.gun.position.copy(f.gp);this.gun.quaternion.setFromEuler(f.gr)}
-  revive(){this.fall=null;this.kick=0;this.ph=0}
+  revive(){this.fall=null;this.flT=9;this.helmet(true);this.kick=0;this.ph=0}
 }
 function cloneSkin(src){const map=new Map(),c=src.clone(),w=(a,b)=>{map.set(a,b);a.children.forEach((k,i)=>w(k,b.children[i]))};w(src,c);src.traverse(o=>{if(!o.isSkinnedMesh)return;const n=map.get(o);n.skeleton=new THREE.Skeleton(o.skeleton.bones.map(b=>map.get(b)),o.skeleton.boneInverses);n.bindMatrix.copy(o.bindMatrix);n.bindMatrixInverse.copy(o.bindMatrixInverse)});return c}

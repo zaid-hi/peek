@@ -5,18 +5,24 @@
 **Play:** https://zaid-hi.github.io/peek/ or double-click `index.html`, in Chrome or Edge. Mouse and keyboard only. Needs internet for the font and for online duels.
 
 - Against the computer (Easy, Medium, Hard, Brutal) or one friend with a 5-letter code. Never more than two players.
-- Three slots: 1 main gun, 2 pistol, 3 knife. Q goes to the last one, the mouse wheel cycles.
+- Four slots: 1 main gun, 2 pistol, 3 knife, 4 molotov (one a round). Q goes to the last one, the mouse wheel cycles.
 - 11 guns: AK-47, M4A4, M4A1-S, AWP, SSG 08, MP9, P90, USP-S, Glock-18, P250, Desert Eagle. Pick them on the Loadout page, or press B and a number during a round (counts now if it is the countdown, otherwise next round).
 - Modes: own loadout, pistols only (no helmets), snipers, random (same guns for both). Three arenas, same layout for both sides. Optional headshots only.
 - Damage, fire rate, accuracy, movement and spray patterns use Counter-Strike: Global Offensive's numbers. Sprays are made by the same random-number method as that game. One AK headshot kills; one M4 headshot does not kill a helmeted player, as in CS:GO.
 - Aim rules: the first bullet is accurate only when you stop, and every spray is the same each time.
 - Sensitivity uses the Counter-Strike scale. After a duel it shows accuracy, headshots, how far the crosshair was from the head at first sight, and time to first hit.
-- Knives: butterfly, karambit or bayonet, seven finishes (guns take finishes too). Each has two draws and two inspects. Left click slashes (40, or 90 from behind), three in a row chain together. Right click stabs (65, a kill from behind). F inspects the knife or gun. Knives still do damage in "Headshots only".
-- Movement: running with the knife is faster (6.35 against 5.46 m/s with the rifle). Hold Space to keep hopping without losing speed. "Camera motion" in settings turns off the small lean and landing dip.
+- Knives: nine (butterfly, karambit, bayonet, M9 bayonet, flip, stiletto, skeleton, talon, huntsman), eight finishes. CS:GO damage: the first slash does 40 (34 with armour), quick follow-ups 25 (21), a slash from behind 90 (76), a stab 65 (55), a stab from behind kills. Knives still do damage in "Headshots only".
+- Molotov: left click throws far, right click lobs, hold to wait. Burns 7 seconds, a full-health player dies in about 3.9. Both browsers grow the same fire from the same seed; each works out only their own burn. The computer throws one at the last place it saw you, at most once a round.
+- Inspect (F): two for every gun, two or three for every knife. Pressing again restarts from wherever the hands are, holding freezes the pose, a shot or slash cuts it off at once.
+- Bunny hop: the game runs at 128 steps a second. Hold Space to hop and steer in the air to gain speed, up to 360 units a second. "Jumping: Normal" in the settings or rules switches it off.
+- Crosshair page: size, gap, thickness, dot, T, circle, square, colours, eight presets, and Counter-Strike share codes in and out.
+- Crouch: Ctrl or C, hold or press on and off. Outside full screen Ctrl+W still closes the tab, that belongs to the browser.
+- After the last kill you can keep shooting until the result page. Enter skips.
+- Movement: running with the knife is faster (6.35 against 5.46 m/s with the rifle). "Camera motion" in settings turns off the lean, kick and landing dip.
 - Rounds last 60 seconds. Both positions are revealed for the last 20.
 
 ## Files
-- `js/sim.js` gun table, recoil, movement, damage. `js/bot.js` computer opponent. `js/maps.js` arenas. `js/body.js` soldier, gun holds and materials. `js/view.js` first-person hands, reloads, blur. `js/knife.js` knives, finishes and every knife animation as timed poses. `js/post.js` glow, colour, dust. `js/net.js` online. `js/audio.js` sound (all generated). `js/fx.js` effects. `js/main.js` rounds, controls, menus.
+- `js/sim.js` gun table, recoil, movement, damage. `js/bot.js` computer opponent. `js/maps.js` arenas. `js/body.js` soldier, gun holds and materials. `js/view.js` first-person hands, reloads, blur. `js/knife.js` knives, finishes and every knife animation as timed poses. `js/post.js` glow, colour, dust. `js/net.js` online. `js/audio.js` sound: recorded shots, reloads, hits and fire from `data/snd.js` (built by `tools/pack_snd.py`), the rest generated. `js/fx.js` effects. `js/gunanim.js` shot, draw, reload and bolt timing for each gun. `js/inspect.js` inspects. `js/fire.js` molotov. `js/juice.js` blood, helmet, damage numbers, kill card and feed. `js/cross.js` crosshair and share codes. `js/main.js` rounds, controls, menus.
 - `data/*.js` packed models, guns, surfaces, skies (16 MB). Rebuild with `tools/convert_models.py` then `tools/pack.py`; guns with `tools/make_guns.py` then `tools/pack_guns.py` (Blender).
 - `index.html?t=1` turns on the test hooks (`window.__g`) and skips mouse capture.
 
@@ -24,4 +30,6 @@ Online: the browsers connect directly, PeerJS's free public service only introdu
 
 Live at https://zaid-hi.github.io/peek/ (public repo `zaid-hi/peek`, GitHub Pages). This folder is the main copy: copy its contents into a clone of that repo, commit with the noreply email and push. After changing any file, raise the `?v=` number in `index.html` or players keep the old one.
 
-Credits (keep on the menu): Microsoft Rocketbox (MIT), Poly Haven (CC0), three.js and PeerJS (MIT). Recoil numbers checked against akiver's published CS:GO spray data. The pistol and bolt rifle bases are Poly Haven; the other guns and the knives were modelled for this game.
+Credits (keep on the menu): Microsoft Rocketbox (MIT), Poly Haven (CC0), OpenGameArt sounds (all CC0, links at the top of `tools/pack_snd.py`), three.js and PeerJS (MIT). Knife damage and hop rules from the Valve Developer wiki, gun numbers checked against CS:GO's own items_game file, crosshair code layout from akiver/csgo-sharecode (MIT). Recoil numbers checked against akiver's published CS:GO spray data. The pistol and bolt rifle bases are Poly Haven; the other guns and the knives were modelled for this game.
+
+`listen.html` plays every sound on its own, for checking them by ear.
