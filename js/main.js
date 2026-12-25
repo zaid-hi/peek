@@ -245,7 +245,7 @@ function openPause(){if(!G.on||G.st==='end'||!$('#set').hidden||!$('#xset').hidd
 let tab='bot';
 $('[data-key=knife]').replaceChildren(...KORD.map(k=>{const b=document.createElement('button');if(LUX[k])b.className='lux';b.dataset.v=k;b.textContent=KNAME[k];return b}));if(!KNAME[S.knife])S.knife='fly';
 function segs(){kname();$('#rfin').hidden=!!LUX[S.knife];$('#rglow').hidden=!LUX[S.knife];document.querySelectorAll('.seg').forEach(g=>{const k=g.dataset.key;g.querySelectorAll('button').forEach(b=>{const on=String(S[k])===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})})}
-document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.key,v=b.dataset.v;S[k]=typeof DEF[k]==='number'?+v:v;save();segs();
+document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.key,v=b.dataset.v;S[k]=typeof DEF[k]==='number'?+v:v;save();segs();if(k==='knife')$(LUX[v]?'#rglow':'#rfin').scrollIntoView({block:'nearest'});
   if(k==='map'&&!G.on){loadMap(+v);stage()}if(['prim','sec','knife','kfin','kglow','gfin'].includes(k)){startShow(k==='kfin'||k==='kglow'?'knife':k==='gfin'?(showing==='sec'?'sec':'prim'):k);stats();if(k==='prim'||k==='sec')sayLo()}if(k==='enemy'){foeS.col.value.set(v);document.documentElement.style.setProperty('--foe',v)}if(k==='q')size();if(XK.includes(k))prev()}));
 document.querySelectorAll('.sw button').forEach(b=>b.style.setProperty('--c',b.dataset.v));
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;lobby()});
