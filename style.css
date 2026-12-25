@@ -50,3 +50,58 @@ body.free,body.free #c{cursor:none}
 @media(prefers-reduced-motion:reduce){#feed li,#kc.on b,#kc.on u:last-child{animation:none}}
 @media(max-height:620px){#kc{bottom:31%;scale:.75}}
 @media(max-width:700px){.xcd{grid-template-columns:1fr 1fr}.xcd input{grid-column:1/3}#hp{left:14px}#am{right:14px}#hp b,#am b{font-size:30px}#hp i{width:64px}#sl .gi{display:none}#tip{top:96px;bottom:auto;max-width:90vw}#kc{bottom:33%}#spd{bottom:200px}}
+
+/* ===== PHONES: on-screen controls (js/touch.js) =====
+   Every rule from here to the end of the file needs body.mob, which only ?touch=1 sets. A computer never matches any of it.
+   --sl --sr --st --sb are the notch and home-bar margins. tplay: a duel is on. tport: a duel is on and the phone is upright. */
+html:has(body.mob){height:100%;overflow:hidden;overscroll-behavior:none}
+body.mob{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--bo:max(0px,calc(var(--sb) - 12px));position:fixed;inset:0;height:auto;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body.mob.tplay,body.mob.tplay #c{touch-action:none}
+body.mob input:not([type=range],[type=color]){font-size:16px;-webkit-user-select:text}
+body.mob button{min-height:44px}body.mob .seg button{min-height:42px}body.mob .pc{display:none}
+/* menus and panels: scroll inside, clear of the notch */
+body.mob #menu{padding:max(16px,var(--st)) max(16px,var(--sr)) max(24px,var(--sb)) max(16px,var(--sl));gap:12px;overscroll-behavior:contain}
+body.mob h1{font-size:44px}body.mob #code{font-size:40px}
+body.mob .panel{padding:max(12px,var(--st)) max(12px,var(--sr)) max(12px,var(--sb)) max(12px,var(--sl));overscroll-behavior:contain}
+body.mob .panel>div,body.mob #set>div,body.mob #xset>div{max-height:calc(100dvh - 24px - var(--st) - var(--sb));overflow:auto;overscroll-behavior:contain;padding:18px}
+body.mob #xset #xp{top:-18px}
+body.mob th,body.mob td{padding:5px 0;font-size:14px}
+@media(orientation:landscape){body.mob #pause>div{grid-template-columns:1fr 1fr}body.mob #pause>div>:is(h2,p,#resume,#pfree){grid-column:1/3}}
+/* the usual HUD, moved out from under the thumbs */
+body.mob #score{top:calc(6px + var(--st));grid-template-columns:1fr 60px 1fr;padding:5px 12px 4px}body.mob #score span{font-size:22px;gap:8px}body.mob #score em{font-size:12px;max-width:92px;overflow:hidden;text-overflow:ellipsis}body.mob #clock{font-size:15px}
+body.mob #hp,body.mob #am{bottom:calc(8px + var(--bo));gap:8px}body.mob #hp{left:auto;right:calc(50% + 10px)}body.mob #am{right:auto;left:calc(50% + 10px)}body.mob #hp b,body.mob #am b{font-size:28px}body.mob #hp i{width:56px}body.mob #am span{font-size:13px}
+body.mob #sl,body.mob #buy{pointer-events:auto}
+body.mob #sl{top:calc(58px + var(--st));bottom:auto;right:calc(12px + var(--sr));gap:4px;font-size:12px}
+body.mob #sl li{display:grid;place-items:center;width:76px;height:48px;line-height:1.15;padding:2px 6px;overflow:hidden;text-align:center;background:#14211f8c;border:1px solid #f1e8d833}
+body.mob #sl .on{background:var(--pl);border-color:var(--pl)}body.mob #sl kbd,body.mob #sl .gi{display:none}
+body.mob #feed{top:calc(84px + var(--st));right:auto;left:calc(12px + var(--sl));justify-items:start;font-size:13px}body.mob #feed .gi{width:54px;height:18px}
+body.mob #net,body.mob #net.bad{top:calc(48px + var(--st));right:auto;left:50%;transform:translateX(-50%);font-size:12px}
+body.mob #tip{top:auto;bottom:calc(50px + var(--bo));left:46%;max-width:38vw;font-size:14px;padding:5px 12px 6px}
+body.mob #spd{bottom:118px;font-size:18px}
+body.mob #ban{top:17%}body.mob #ban h2{font-size:28px}body.mob #ban p{font-size:15px;margin-top:4px}
+body.mob #buy{left:50%;top:calc(56px + var(--st));transform:translateX(-50%);z-index:2;min-width:0;width:max-content;max-width:calc(100vw - 24px);padding:12px 14px;background:#14211ff7}
+body.mob #buy ol{display:grid;grid-template-columns:repeat(3,auto);gap:6px}
+body.mob #buy li{min-height:44px;display:grid;place-items:center;text-align:center;padding:4px 14px;border-radius:4px;background:#f1e8d814}
+body.mob #buy li::before,body.mob #buy .on::after{content:none}body.mob #buy .on{background:var(--pl);color:var(--ink)}body.mob #buy p{max-width:none}
+/* the buttons and the stick */
+body.mob #tc{display:none;position:fixed;inset:0;pointer-events:none}body.mob.tplay #tc{display:block}
+body.mob .tb{position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;border-radius:50%;border:1.5px solid #f1e8d866;background:#14211f8c;color:var(--pl);font-weight:700;font-size:12px;line-height:1;text-align:center}
+body.mob .tb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+body.mob .tb.on{background:var(--och);border-color:var(--och);color:#211805}
+body.mob .pill{left:calc(84px + var(--sl));top:calc(14px + var(--st));height:48px;padding:0 18px;border-radius:24px;font-size:14px}
+body.mob [data-b=fire2]{left:calc(12px + var(--sl));top:calc(10px + var(--st));width:60px;height:60px}
+body.mob [data-b=pause]{right:calc(12px + var(--sr));top:calc(8px + var(--st));width:48px;height:48px}body.mob [data-b=pause] svg{stroke-width:3}
+body.mob [data-b=insp]{right:calc(68px + var(--sr));top:calc(8px + var(--st));width:48px;height:48px;font-size:10px}
+body.mob [data-b=fire]{right:calc(80px + var(--sr));bottom:calc(70px + var(--bo));width:84px;height:84px;border-color:var(--och);background:#f3b53a38;font-size:14px}body.mob [data-b=fire] svg{width:36px;height:36px}
+body.mob [data-b=ads]{right:calc(92px + var(--sr));bottom:calc(162px + var(--bo));width:58px;height:58px}
+body.mob [data-b=rel]{right:calc(172px + var(--sr));bottom:calc(74px + var(--bo));width:52px;height:52px}
+body.mob [data-b=jump]{right:calc(12px + var(--sr));bottom:calc(16px + var(--bo));width:56px;height:56px}
+body.mob [data-b=duck]{right:calc(76px + var(--sr));bottom:calc(10px + var(--bo));width:52px;height:52px}
+body.mob #tst{display:none;position:absolute;left:0;top:0;width:116px;height:116px;border-radius:50%;border:1.5px solid #f1e8d84d;background:#14211f40}
+body.mob #tst i{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:#f1e8d88c}
+/* very short screens (a phone browser that keeps its address bar): everything a size down */
+@media(max-height:340px){body.mob #sl{top:calc(54px + var(--st));gap:2px}body.mob #sl li{height:40px}
+ body.mob [data-b=duck]{bottom:calc(6px + var(--bo))}body.mob [data-b=jump]{bottom:calc(10px + var(--bo));width:52px;height:52px}
+ body.mob [data-b=fire]{bottom:calc(62px + var(--bo));width:76px;height:76px}body.mob [data-b=ads]{right:calc(90px + var(--sr));bottom:calc(144px + var(--bo));width:52px;height:52px}body.mob [data-b=rel]{right:calc(164px + var(--sr));bottom:calc(64px + var(--bo))}}
+/* upright during a duel */
+body.mob #turn{display:none;position:fixed;inset:0;z-index:30;background:var(--ink);place-content:center;justify-items:center;text-align:center;gap:10px;padding:24px}body.mob.tport #turn{display:grid}body.mob #turn p{color:var(--dim)}
