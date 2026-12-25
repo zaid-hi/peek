@@ -89,9 +89,9 @@ const Town={
    else if(r()<.26)T.put('ac',F,(c.u0+c.u1)/2+(r()-.5)*.2,c.y0-1.16)
    else if(r()<.3)for(const u of[.2,.5,.8])if(r()<.8){T.put('pot',F,c.u0+(c.u1-c.u0)*u,c.y0,.09,0,.5);T.put(r()<.6?'flower':'bush',F,c.u0+(c.u1-c.u0)*u,c.y0,.09,.01+r()*6,.72)}}
   // a string course and a drainpipe
-  this.slab(T,F,'trim',0,len,4.28,4.42,-.02,.06,.5);if(len>4&&r()<.75){const u=r()<.5?.22:len-.22;T.pipe([[F.o[0]+F.u[0]*u+n[0]*.1,.2,F.o[1]+F.u[1]*u+n[1]*.1],[F.o[0]+F.u[0]*u+n[0]*.1,h-.1,F.o[1]+F.u[1]*u+n[1]*.1]],.05,'zinc');for(let y=4.6;y<h;y+=1.9)this.slab(T,F,'iron',u-.075,u+.075,y,y+.035,0,.16)}},
+  this.slab(T,F,'trim',0,len,4.28,4.42,-.02,.06,.5);if(len>4&&r()<.75){const u=r()<.5?.22:len-.22;const at=(d,y)=>[F.o[0]+F.u[0]*u+n[0]*d,y,F.o[1]+F.u[1]*u+n[1]*d];T.spout(at(.1,.2),at(.1,h-.62),at(-.06,h-.42),.05,FAR);for(let y=4.6;y<h-.7;y+=1.9)this.slab(T,F,'iron',u-.075,u+.075,y,y+.035,0,.16)}},
  // sides: which faces can be seen, as [nx,nz]
- house(T,x,z,w,d,h,i,sides){const wall='h'+(i%6),r=this.r,X=w/2,Z=d/2,st={sh:'shut'+(i%3),fr:i%3===1?'framew':'frame',bal:r()<.5};
+ house(T,x,z,w,d,h,i,sides){T.homes.push([x-w/2,x+w/2,z-d/2,z+d/2,h]);const wall='h'+(i%6),r=this.r,X=w/2,Z=d/2,st={sh:'shut'+(i%3),fr:i%3===1?'framew':'frame',bal:r()<.5};
   for(const[nx,nz]of[[1,0],[-1,0],[0,1],[0,-1]]){const see=sides.some(s=>s[0]===nx&&s[1]===nz),A=nx===1?[x+X,z+Z,x+X,z-Z]:nx===-1?[x-X,z-Z,x-X,z+Z]:nz===1?[x-X,z+Z,x+X,z+Z]:[x+X,z-Z,x-X,z-Z];
    if(see)this.front(T,...A,[nx,nz],h,wall,0,st);else this.pane(T,{o:[A[0],A[1]],u:[Math.sign(A[2]-A[0]),Math.sign(A[3]-A[1])],n:[nx,nz]},wall,0,nx?d:w,0,h,0)}
   if(i%5===1||i%5===3)this.tiles(T,x,z,w,d,h,i%2?0:1);else this.flat(T,x,z,w,d,h)},

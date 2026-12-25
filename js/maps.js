@@ -78,6 +78,13 @@ class World{
   // any ready-made shape, one shade value for all of it
   geo(mat,h,s=FAR){const q=this.bat[mat]||(this.bat[mat]={p:[],n:[],u:[],s:[],i:[]}),B=q.p.length/3,P=h.attributes.position,I=h.index;for(let i=0;i<P.count;i++)q.s.push(...s);for(const[a,k]of[['position','p'],['normal','n'],['uv','u']]){const x=h.attributes[a].array;for(let i=0;i<x.length;i++)q[k].push(x[i])}if(I)for(let i=0;i<I.count;i++)q.i.push(B+I.array[i]);else for(let i=0;i<P.count;i++)q.i.push(B+i);h.dispose()}
   pipe(pts,r,mat,s,seg=8){const v=pts.map(p=>new V3(...p));for(let i=0;i+1<v.length;i++){const a=v[i],b=v[i+1],l=a.distanceTo(b),h=new THREE.CylinderGeometry(r,r,l,seg,1,true);h.applyQuaternion(new Q4().setFromUnitVectors(new V3(0,1,0),_n.subVectors(b,a).normalize()));h.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);this.geo(mat,h,s)}}
+  // a rain pipe whose top bends into the wall
+  spout(a,b,c,r,s,seg=8){this.pipe([a,b,c],r,'zinc',s,seg);const g=new THREE.SphereGeometry(r,seg,6);g.translate(...b);this.geo('zinc',g,s)}
+  // where a wire can be fixed: an iron arm on the front of the nearest house, clear of its edges, windows and roof. ax 0: a house beside the arena, 2: behind one end. s: which side
+  hook(s,ax,at,y,low){const H=ax?this.homes.slice(this.homes.end):this.homes.slice(0,this.homes.end),o=ax?0:2;let B=null;
+    for(const h of H){if(s*(h[ax]+h[ax+1])<0)continue;const q=clamp(at,h[o]+.4,h[o+1]-.4),e=Math.abs(q-at)+(ax&&Math.abs(q)>this.M.W/2+.45?9:0);if(!B||e<B.e)B={e,q,h}}
+    const{q,h}=B,f=s>0?h[ax]:h[ax+1],t=clamp((y-7)/2.2,0,1),tall=h[4]>9.65;y=low?Math.min(y,tall?6.6:h[4]-.8):tall?9.45+t*.45:Math.min(6.9+t*.6,h[4]-.8);
+    const p=d=>ax?[q,y,f-s*d]:[f-s*d,y,q],b=p(.16),m=p(0),i=ax?.05:.02,j=ax?.02:.05;this.pipe([p(-.02),b],.013,'iron',FAR,6);const g=new THREE.CylinderGeometry(.028,.034,.09,8);g.translate(...b);this.geo('trim',g);this.block('iron',[m[0]-i,y-.07,m[2]-j],[m[0]+i,y+.07,m[2]+j],{s:.5},2);return b}
   // a slack cable
   cable(a,b,sag,r=.011){const A=new V3(...a),B=new V3(...b),P=[];for(let i=0;i<=14;i++){const t=i/14,p=A.clone().lerp(B,t);p.y-=sag*4*t*(1-t);P.push(p)}this.geo('wire',new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P),28,r,5))}
   tank(x,y,z,r,h,m){for(const[a,b,c,d]of[[r,r,h,.28],[r*1.03,r*1.03,.05,.28+h*.3],[r*1.03,r*1.03,.05,.28+h*.62],[r*.34,r*.98,.2,.28+h],[r*.3,r*.3,.08,.28+h+.2]]){const g=new THREE.CylinderGeometry(a,b,c,22);g.translate(x,y+d+c/2,z);this.geo(m,g)}for(const s of[-1,1])this.block('cap',[x+s*r*.6-.08,y,z-r*.8],[x+s*r*.6+.08,y+.28,z+r*.8],{s:.5},2);this.pipe([[x+r+.05,y,z],[x+r+.05,y+.28+h*.8,z],[x+r*.9,y+.28+h*.8,z]],.025,'zinc')}
@@ -123,19 +130,21 @@ class World{
       for(let r=0;r<N-1;r++)for(let i=0;i<S;i++){const u=B+r*S+i,v=B+r*S+(i+1)%S;ix.push(u,v,u+S,v,v+S,u+S)}if(!w)for(let i=1;i<S-1;i++)ix.push(B,B+i+1,B+i)}
     const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(p,3));h.setAttribute('color',new THREE.Float32BufferAttribute(c,4));h.setIndex(ix);const m=new THREE.Mesh(h,this.cm||(this.cm=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})));m.userData.own=1;m.renderOrder=1;this.g.add(m)}
   // the street around the arena: looks only, nothing here can be touched
-  dress(M){const{W,L}=M;Town.seed(77+W*10|0);const r=Town.r;let n=W|0;
+  dress(M){const{W,L}=M;this.homes=[];Town.seed(77+W*10|0);const r=Town.r;let n=W|0;
     for(const s of[1,-1])for(let z=-L/2-1;z<L/2+2;){const d=5.5+r()*3.5,h=[7.6,10.6,8.2,10.9][n%4]+r()*.6;this.hi=n%6;Town.house(this,s*(W/2+.5+3.1+r()*.3),z+d/2,6,d-.25,h,n++,[[-s,0],[0,1],[0,-1]]);z+=d}
+    this.homes.end=this.homes.length;
     for(const s of[1,-1])for(let x=-W/2-1;x<W/2+1;){const d=5+r()*3;this.hi=n%6;Town.house(this,x+d/2,s*(L/2+.5+3.2),d-.25,6,[8,11,7.7][n%3]+r()*.6,n++,[[0,-s],[1,0],[-1,0]]);x+=d}
     // a second row further off, lost in the haze
     for(let i=0;i<22;i++){const a=i/22*TAU+.1,R=Math.max(W,L)/2+20+r()*16,h=9+r()*8;this.hi=i%6;this.block('h'+i%6,[Math.cos(a)*R-4,0,Math.sin(a)*R-4],[Math.cos(a)*R+4+r()*3,h,Math.sin(a)*R+4+r()*3],{s:.4},2);if(i%3===0)this.aerial(Math.cos(a)*R,h,Math.sin(a)*R,2.4,a)}
     // wires over the street
-    for(let i=0;i<5;i++){const z=-L*.42+i*L*.21+(r()-.5)*2,y=7+r()*1.6;this.cable([-W/2-1.1,y,z],[W/2+1.1,y-.6+r()*1.2,z+(r()-.5)*5],.45+r()*.4,.012)}
-    this.cable([-W/2-.4,6.6,-L/2-1.2],[-W/2-.4,6.9,L/2+1.2],.5);this.cable([W/2+.4,6.8,-L/2-1.2],[W/2+.4,6.4,L/2+1.2],.6);
-    // closed shutters and pipes on the arena walls
-    for(const s of[1,-1]){const F={o:[s*W/2,0],u:[0,s],n:[-s,0]};for(const z of[-L*.28,L*.13]){Town.pane(this,F,'painted_metal_shutter',z-1.15,z+1.15,.02,2.5,.012,.5,0);for(const[a,b,c,d]of[[z-1.29,z-1.15,0,2.5],[z+1.15,z+1.29,0,2.5],[z-1.34,z+1.34,2.5,2.72]])Town.slab(this,F,'trim',a,b,c,d,0,.05,.5,1)}
-      this.pipe([[s*(W/2-.06),0,s*L*.36],[s*(W/2-.06),4.6,s*L*.36]],.05,'zinc',[.05,.045,.035,.6],12);for(const y of[.6,2.3,4])Town.slab(this,F,'iron',L*.36-.08,L*.36+.08,y,y+.04,0,.115);
-      this.put('box',F,L*.36-.45*s-.35,1.5);this.put('lamp',F,-L*.28,3.05);this.put('lamp',F,L*.13,3.05)}
+    for(let i=0;i<5;i++){const z=-L*.42+i*L*.21+(r()-.5)*2,y=7+r()*1.6;this.cable(this.hook(-1,0,z,y),this.hook(1,0,z+(r()-.5)*5,y-.6+r()*1.2),.45+r()*.4,.012)}
+    this.cable(this.hook(-1,2,-W/2-.4,6.6,1),this.hook(1,2,-W/2-.4,6.9,1),.5);this.cable(this.hook(-1,2,W/2+.4,6.8,1),this.hook(1,2,W/2+.4,6.4,1),.6);
+    // closed shutters and pipes on the arena walls. Passage has a cross wall where the second shutter would go, so there it sits nearer the middle
+    const up=M.name==='Passage'?.06:.13;
+    for(const s of[1,-1]){const F={o:[s*W/2,0],u:[0,s],n:[-s,0]};for(const z of[-L*.28,L*up]){Town.pane(this,F,'painted_metal_shutter',z-1.15,z+1.15,.02,2.5,.012,.5,0);for(const[a,b,c,d]of[[z-1.29,z-1.15,0,2.5],[z+1.15,z+1.29,0,2.5],[z-1.34,z+1.34,2.5,2.72]])Town.slab(this,F,'trim',a,b,c,d,0,.05,.5,1)}
+      this.spout([s*(W/2-.06),0,s*L*.36],[s*(W/2-.06),4.2,s*L*.36],[s*(W/2+.1),4.4,s*L*.36],.05,[.05,.045,.035,.6],12);for(const y of[.6,2.3,4])Town.slab(this,F,'iron',L*.36-.08,L*.36+.08,y,y+.04,0,.115);
+      this.put('box',F,L*.36-.45*s-.35,1.5);this.put('lamp',F,-L*.28,3.05);this.put('lamp',F,L*up,3.05)}
     // washing across the street, above anything that matters
-    this.laundry([-W/2-1.1,6.6,-L*.4],[W/2+1.1,7,-L*.4+2],r);this.laundry([-W/2-1.1,6.9,L*.4],[W/2+1.1,6.5,L*.4-2],r);}
+    this.laundry(this.hook(-1,0,-L*.4,6.6,1),this.hook(1,0,-L*.4+2,7,1),r);this.laundry(this.hook(-1,0,L*.4,6.9,1),this.hook(1,0,L*.4-2,6.5,1),r);}
 }
 const _n=new V3(),FAR=[.05,.042,.03,.85],DEEP=[.05,.042,.03,.22];
