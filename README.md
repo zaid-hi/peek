@@ -28,7 +28,7 @@
 
 Online: the browsers connect directly, PeerJS's free public service only introduces them. Each player's own browser decides its hits, so a modified copy could cheat. Fine for friends.
 
-Live at https://zaid-hi.github.io/peek/ (public repo `zaid-hi/peek`, GitHub Pages). This folder is the main copy: copy its contents into a clone of that repo, commit with the noreply email and push. After changing any file, raise the `?v=` number in `index.html` or players keep the old one.
+Live at https://zaid-hi.github.io/peek/ (public repo `zaid-hi/peek`, GitHub Pages). This folder is the main copy: copy its contents into a clone of that repo, commit with the noreply email and push. After changing any file, run `python tools/stamp.py .` or players keep the old one. It gives each file its own version, so they download only what changed.
 
 Credits (keep on the menu): Microsoft Rocketbox (MIT), Poly Haven (CC0), OpenGameArt sounds (all CC0, links at the top of `tools/pack_snd.py`), three.js and PeerJS (MIT). Knife damage and hop rules from the Valve Developer wiki, gun numbers checked against CS:GO's own items_game file, crosshair code layout from akiver/csgo-sharecode (MIT). Recoil numbers checked against akiver's published CS:GO spray data. The pistol and bolt rifle bases are Poly Haven; the other guns and the knives were modelled for this game.
 
