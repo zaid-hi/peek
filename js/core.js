@@ -8,7 +8,7 @@ const DEF={sens:1.2,zoom:1,fov:90,vol:60,q:1,enemy:'#ff5a1f',raw:1,vm:1,knife:'f
   bh:1,ch:0,wj:0,sp:1,dn:1,kc:1,xv:1};
 const S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem('peek')||'{}'))}catch(e){}
 // the gap used to be counted differently
-if(localStorage.getItem('peek')&&!/"xv"/.test(localStorage.getItem('peek')))S.cg=clamp(Math.round(((+S.cg+1)*1.2-4)*2)/2,-4,20);
+try{const o=localStorage.getItem('peek');if(o&&!/"xv"/.test(o))S.cg=clamp(Math.round(((+S.cg+1)*1.2-4)*2)/2,-4,20)}catch(e){}
 if(!['own','pistol','snipe','mix'].includes(S.mode))S.mode='own';
 const save=()=>{try{localStorage.setItem('peek',JSON.stringify(S))}catch(e){}};
 const bytes=n=>{const s=atob(ASSETS[n]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b};

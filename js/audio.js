@@ -69,8 +69,9 @@ class Audio3{
   swing(k,at){if(!this.c)return;const t=this.t,d=this.dst(at,.08,2.5),j=.92+Math.random()*.16;if(k>2){this.air(d,t+.05,.2,380*j,1700*j,500,1.5);this.air(d,t+.07,.14,2600,5200*j,3000,.35,3)}else{this.air(d,t,.2,600*j,2500*j,700,1.5);this.air(d,t+.02,.13,3200,6800*j,3600,.4,3)}}
   // flip: a handle clicks over. snap: it locks. spin: air. toss and catch: leaving and landing in the hand. draw: blade out
   knife(k,at){if(!this.c)return;if(!this.b.ksnap1)return this.knife0(k,at);const v=at?1.5:1,o={rate:.96+Math.random()*.08,rev:.06,far:2},d=()=>{const g=this.dst(at,.04,2);g.gain.value=.4*v;return g};
-    if(k==='snap')this.play(this.pick('ksnap',3),.95*v,at,o);else if(k==='flip'){this.play(this.pick('kflip',3),.95*v,at,o);this.air(d(),this.t,.15,900,2100,900,.35)}else if(k==='catch')this.play(this.pick('kcatch',3),v,at,o);else if(k==='draw')this.play('kdraw',.9*v,at,o);
+    if(k==='snap')this.play(this.pick('ksnap',3),.95*v,at,o);else if(k==='flip'){this.play(this.pick('kflip',3),.95*v,at,o);this.air(d(),this.t,.15,900,2100,900,.35)}else if(k==='catch')this.play(this.pick('kcatch',3),v,at,o);else if(k==='draw')this.play('kdraw',.9*v,at,o);else if(k==='light')this.play(this.pick('kflip',3),.6*v,at,{...o,rate:1.5});else if(k==='slosh')this.play(this.pick('cloth',2),.6*v,at,{...o,rate:1.25});
     else if(k==='toss'){this.play(this.pick('kflip',3),.5*v,at,o);this.air(d(),this.t,.42,500,1500,600,.6)}else{this.air(d(),this.t,.26,600,2000,750,.8);this.air(d(),this.t+.03,.16,2800,5200,3000,.16,3)}}
+  clink(at){this.play(this.pick('clang',3),.35,at,{rate:1.35,far:2.5,rev:.1})}
   cut(back){if(!this.play(this.pick('cut',3),back?1.25:1,null,{rate:back?.9:1,rev:.08}))return this.cut0(back);if(back)this.play('kill',.45,null,{rate:1.15})}
   clang(at){if(!this.play(this.pick('clang',3),1.1,at,{far:2,rev:.2}))this.clang0(at)}
   step(at,v){if(!this.play(this.pick('step',4),v*(at?1.7:1.5),at,{rate:.94+Math.random()*.12,far:3.2,rev:.1}))this.step0(at,v)}
