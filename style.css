@@ -67,6 +67,9 @@ body.mob .panel>div,body.mob #set>div,body.mob #xset>div{max-height:calc(100dvh 
 body.mob #xset #xp{top:-18px}
 body.mob th,body.mob td{padding:5px 0;font-size:14px}
 @media(orientation:landscape){body.mob #pause>div{grid-template-columns:1fr 1fr}body.mob #pause>div>:is(h2,p,#resume,#pfree){grid-column:1/3}}
+/* the start button stays in reach while the menu scrolls under it */
+@media(orientation:landscape){body.mob #play{position:fixed;right:calc(20px + var(--sr));bottom:calc(20px + var(--sb));z-index:2;padding:0 34px;min-height:56px}}
+@media(orientation:portrait){body.mob #bot{position:sticky;bottom:0;z-index:2;padding:8px 0;background:var(--ink)}body.mob #play{width:100%}}
 /* the usual HUD, moved out from under the thumbs */
 body.mob #score{top:calc(6px + var(--st));grid-template-columns:1fr 60px 1fr;padding:5px 12px 4px}body.mob #score span{font-size:22px;gap:8px}body.mob #score em{font-size:12px;max-width:92px;overflow:hidden;text-overflow:ellipsis}body.mob #clock{font-size:15px}
 body.mob #hp,body.mob #am{bottom:calc(8px + var(--bo));gap:8px}body.mob #hp{left:auto;right:calc(50% + 10px)}body.mob #am{right:auto;left:calc(50% + 10px)}body.mob #hp b,body.mob #am b{font-size:28px}body.mob #hp i{width:56px}body.mob #am span{font-size:13px}
@@ -92,9 +95,9 @@ body.mob .pill{left:calc(84px + var(--sl));top:calc(14px + var(--st));height:48p
 body.mob [data-b=fire2]{left:calc(12px + var(--sl));top:calc(10px + var(--st));width:60px;height:60px}
 body.mob [data-b=pause]{right:calc(12px + var(--sr));top:calc(8px + var(--st));width:48px;height:48px}body.mob [data-b=pause] svg{stroke-width:3}
 body.mob [data-b=insp]{right:calc(68px + var(--sr));top:calc(8px + var(--st));width:48px;height:48px;font-size:10px}
-body.mob [data-b=fire]{right:calc(80px + var(--sr));bottom:calc(70px + var(--bo));width:84px;height:84px;border-color:var(--och);background:#f3b53a38;font-size:14px}body.mob [data-b=fire] svg{width:36px;height:36px}
-body.mob [data-b=ads]{right:calc(92px + var(--sr));bottom:calc(162px + var(--bo));width:58px;height:58px}
-body.mob [data-b=rel]{right:calc(172px + var(--sr));bottom:calc(74px + var(--bo));width:52px;height:52px}
+body.mob [data-b=fire]{right:calc(98px + var(--sr));bottom:calc(70px + var(--bo));width:84px;height:84px;border-color:var(--och);background:#f3b53a38;font-size:14px}body.mob [data-b=fire] svg{width:36px;height:36px}
+body.mob [data-b=ads]{right:calc(111px + var(--sr));bottom:calc(162px + var(--bo));width:58px;height:58px}
+body.mob [data-b=rel]{right:calc(192px + var(--sr));bottom:calc(74px + var(--bo));width:52px;height:52px}
 body.mob [data-b=jump]{right:calc(12px + var(--sr));bottom:calc(16px + var(--bo));width:56px;height:56px}
 body.mob [data-b=duck]{right:calc(76px + var(--sr));bottom:calc(10px + var(--bo));width:52px;height:52px}
 body.mob #tst{display:none;position:absolute;left:0;top:0;width:116px;height:116px;border-radius:50%;border:1.5px solid #f1e8d84d;background:#14211f40}
@@ -102,6 +105,6 @@ body.mob #tst i{position:absolute;left:34px;top:34px;width:48px;height:48px;bord
 /* very short screens (a phone browser that keeps its address bar): everything a size down */
 @media(max-height:340px){body.mob #sl{top:calc(54px + var(--st));gap:2px}body.mob #sl li{height:40px}
  body.mob [data-b=duck]{bottom:calc(6px + var(--bo))}body.mob [data-b=jump]{bottom:calc(10px + var(--bo));width:52px;height:52px}
- body.mob [data-b=fire]{bottom:calc(62px + var(--bo));width:76px;height:76px}body.mob [data-b=ads]{right:calc(90px + var(--sr));bottom:calc(144px + var(--bo));width:52px;height:52px}body.mob [data-b=rel]{right:calc(164px + var(--sr));bottom:calc(64px + var(--bo))}}
+ body.mob [data-b=fire]{bottom:calc(62px + var(--bo));width:76px;height:76px}body.mob [data-b=ads]{right:calc(110px + var(--sr));bottom:calc(144px + var(--bo));width:52px;height:52px}body.mob [data-b=rel]{right:calc(184px + var(--sr));bottom:calc(64px + var(--bo))}}
 /* upright during a duel */
 body.mob #turn{display:none;position:fixed;inset:0;z-index:30;background:var(--ink);place-content:center;justify-items:center;text-align:center;gap:10px;padding:24px}body.mob.tport #turn{display:grid}body.mob #turn p{color:var(--dim)}
