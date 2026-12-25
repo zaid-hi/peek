@@ -37,7 +37,7 @@ class World{
     m.concrete_pavers_02=Skin.floor(T.concrete_pavers_02,{lum:.124,dust:'#a98f6c',amt:.55,tint:new THREE.Color(1.5,1.62,1.75)});
     m.asphalt_04=Skin.floor(T.asphalt_04,{lum:.226,dust:'#9a8462',amt:.5,stain:.4,tint:new THREE.Color(1.02,.94,.8)});
     m.rock_tile_floor=Skin.floor(T.rock_tile_floor,{lum:.278,dust:'#ab916c',amt:.6,stain:.3,tint:new THREE.Color(.92,.86,.78)});
-    m.trim=v('concrete_wall_008',[1.9,1.85,2.05]);m.cap=v('concrete_wall_008',[1.35,1.3,1.4],{},.5);m.boxr=pl('#c9c0a8',{roughness:.62,metalness:.15},.4);m.boxrd=pl('#8d8570',{roughness:.7,metalness:.1},.45);m.boxbd=pl('#294a4f',{roughness:.7,metalness:.1},.45);m.boxb=pl('#3f6a70',{roughness:.6,metalness:.15},.4);
+    m.trim=v('concrete_wall_008',[1.9,1.85,2.05]);m.cap=v('concrete_wall_008',[1.35,1.3,1.4],{},.5);m.boxr=pl('#c9c0a8',{roughness:.62,metalness:.15},.25);m.boxrd=pl('#b8af99',{roughness:.7,metalness:.1},.25);m.boxbd=pl('#30565c',{roughness:.7,metalness:.1},.45);m.boxb=pl('#3f6a70',{roughness:.6,metalness:.15},.4);
     m.wood=v('weathered_brown_planks',[3.1,3.5,3.9]);m.woodd=v('weathered_brown_planks',[2.1,2.35,2.6]);m.tile=v('clay_roof_tiles_02',[1.25,2.1,3.4],{},.6);m.painted_metal_shutter=v('painted_metal_shutter',[1.5,1.42,1.3],{},.5);
     ['#4f6d58','#5b7d8c','#7a5236'].forEach((c,i)=>{const q=v('painted_metal_shutter','#fff');q.color.set(c).multiplyScalar(2.6);m['shut'+i]=q});
     m.frame=pl('#d8d0be',{roughness:.7});m.framew=pl('#6b4a33',{roughness:.8});m.iron=pl('#2b2a29',{roughness:.6,metalness:.6});m.zinc=pl('#8d8f8d',{roughness:.5,metalness:.55},.6);m.glass=pl('#12181b',{roughness:.12,metalness:.1},.1);m.glassl=pl('#5d5a50',{roughness:.25},.5);

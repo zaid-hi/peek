@@ -13,7 +13,7 @@ J={'surf':{},'models':{},'sky':{}}
 for t in ['blue_plaster_weathered','red_plaster_weathered','concrete_wall_008','worn_plaster_wall','yellow_plaster','concrete_pavers_02','hangar_concrete_floor','box_profile_metal_sheet','painted_metal_shutter','rosewood_veneer1','wood_plank_wall']:
     J['surf'][t+'_d']=(f'tx/{t}_d.jpg',1024,80);J['surf'][t+'_n']=(f'tx/{t}_n.jpg',1024,80);J['surf'][t+'_a']=(f'tx/{t}_a.jpg',512,75)
 M=J['models']
-for g in ['service_pistol','bolt_action_rifle_7_62','rifle','soldier','wooden_military_crate','Barrel_01','concrete_road_barrier_02']:M[g+'.glb']=f'out/{g}.glb'
+for g in ['service_pistol','bolt_action_rifle_7_62','soldier','wooden_military_crate','Barrel_01','concrete_road_barrier_02']:M[g+'.glb']=f'out/{g}.glb'
 p='ph/service_pistol/textures/service_pistol_';b='ph/bolt_action_rifle_7_62/textures/bolt_action_rifle_7_62_'
 for k,n in(('diff','d'),('nor_gl','n'),('arm','a')):
     M['pistol_'+n]=(p+k+'_1k.jpg',1024,82);M['bolt_'+n]=(b+k+'_1k.jpg',1024,82);M['boltx_'+n]=(b+'accesories_'+k+'_1k.jpg',512,80)

@@ -13,7 +13,7 @@ const FIN_GLSL=`uniform int uF;uniform sampler2D uN;uniform vec4 uA,uB;uniform f
 float fb(vec3 p){return texture2D(uN,(p.zy+p.x*vec2(.37,.61))/12.).r;}
 // Use and handling. uW: how worn, 1 metal or 0 plastic, dust, how much of all this
 void wear(inout vec3 c,inout float me,inout float ro){vec2 a=vO.zy+vO.x*vec2(.37,.61);float n1=texture(uN,a*6.3).r,n2=texture(uN,a*47.+.3).r,n3=texture(uN,vec2(a.x*7.,a.y*150.)).r,n4=texture(uN,vec2(a.x*70.+a.y*110.,a.y*5.-a.x*3.)).r;
- float sc=max(smoothstep(.63,.70,n3),smoothstep(.70,.76,n4)*.5)*smoothstep(.50,.64,n1),w=uW.x*(.16+.5*smoothstep(.42,.66,n1*.8+n2*.2)+.34*smoothstep(.52,.66,n2)*smoothstep(.4,.6,n1)),k=uW.w;
+ float sc=max(smoothstep(.63,.70,n3),smoothstep(.70,.76,n4)*.5)*smoothstep(.50,.64,n1),w=uW.x*(.17+.2*smoothstep(.36,.72,n1)+.2*smoothstep(.56,.68,n2)*smoothstep(.5,.66,n1)),k=uW.w;
  if(uW.y>.5){c*=mix(1.,mix(.92,1.08,n1),k);w=clamp(w+sc*.1,0.,1.)*k;c=mix(c,vec3(.25,.242,.228),w);me=mix(me,1.,w);ro=mix(ro*mix(1.,mix(.86,1.14,n1*.5+n2*.5),k),.34,w*.8);}
  else{w=clamp(w*.55+sc*.3,0.,1.)*k;c=mix(c*mix(1.,mix(.8,1.2,n2),k),vec3(.13,.125,.115),w);ro=clamp(ro*mix(1.,mix(.8,1.25,n2),k),.1,1.);}
  float d=uW.z*smoothstep(.3,.8,n1*.8+n2*.2)*k;c=mix(c,vec3(.27,.22,.15),d);me*=1.-d;ro=mix(ro,.95,d);}
