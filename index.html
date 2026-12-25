@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><script>
 /* Phones and tablets get a light page. The game needs a mouse, and loading it there runs the browser out of memory. */
-(function(){var n=navigator,m=window.matchMedia;if(/[?&]t=1/.test(location.search))return;if(/iPhone|iPod|Android.+Mobile/.test(n.userAgent)||n.maxTouchPoints>0&&m&&!m('(any-pointer:fine)').matches)location.replace('phone.html'+location.search+location.hash)})()
+(function(){var n=navigator,m=window.matchMedia;if(/[?&](t|touch)=1/.test(location.search))return;if(/iPhone|iPod|Android.+Mobile/.test(n.userAgent)||n.maxTouchPoints>0&&m&&!m('(any-pointer:fine)').matches)location.replace('phone.html'+location.search+location.hash)})()
 </script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Peek</title>
 <meta name="description" content="1v1 aim duels in the browser. Eleven guns, nine knives, against the computer or a friend.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23161a1d'/%3E%3Cpath d='M16 5v8M16 19v8M5 16h8M19 16h8' stroke='%2346f08a' stroke-width='3'/%3E%3C/svg%3E"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"><link rel="stylesheet" href="style.css?v=5662e40d"></head>
