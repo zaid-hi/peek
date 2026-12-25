@@ -8,9 +8,9 @@ body{background:#14211f;color:#f1e8d8;font:500 17px/1.5 Archivo,system-ui,sans-s
 .pic{flex:1 1 40dvh;min-height:300px;background:url(phone.jpg) 50% 28%/cover;-webkit-mask-image:linear-gradient(#000 72%,#0000);mask-image:linear-gradient(#000 72%,#0000)}
 main{padding:0 24px max(28px,env(safe-area-inset-bottom));max-width:560px}
 h1{font-size:72px;font-stretch:125%;font-weight:800;line-height:1;letter-spacing:-.02em;margin-top:-44px;position:relative}
-p{margin-top:12px;text-wrap:pretty}.dim{color:#b9b6a6}
+p{margin-top:12px;text-wrap:pretty}.dim{color:#b9b6a6}.sm{font-size:15px}input{font-size:16px}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-button,a.b{font:inherit;font-weight:700;border-radius:4px;border:1px solid #f1e8d84d;background:none;color:inherit;padding:12px 22px;min-height:50px;cursor:pointer;text-decoration:none}
+button,a.b{display:inline-flex;align-items:center;font:inherit;font-weight:700;border-radius:4px;border:1px solid #f1e8d84d;background:none;color:inherit;padding:12px 22px;min-height:50px;cursor:pointer;text-decoration:none}
 .big{background:#f3b53a;border-color:#f3b53a;color:#211805}
 :focus-visible{outline:2px solid #f3b53a;outline-offset:2px}[hidden]{display:none!important}
 @media(orientation:landscape){body{flex-direction:row}.pic{flex:0 0 42%;min-height:100dvh;-webkit-mask-image:none;mask-image:none}main{padding:28px 32px;align-self:center}h1{margin-top:0}}
@@ -18,10 +18,13 @@ button,a.b{font:inherit;font-weight:700;border-radius:4px;border:1px solid #f1e8
 <body><div class="pic" role="img" aria-label="An opponent aiming a rifle over a concrete barrier in a sunny courtyard"></div>
 <main><h1>Peek</h1><p>1v1 aim duels. Two players, one bullet to the head.</p>
 <p class="dim" id="t">You aim with a mouse and move with a keyboard, so Peek runs on a computer. Send yourself the link and open it there.</p>
-<div class="acts"><button class="big" id="share" hidden>Send the link</button><button id="copy">Copy the link</button></div></main>
+<div class="acts"><button class="big" id="share" hidden>Send the link</button><button id="copy">Copy the link</button><a class="b" id="try" href="index.html?touch=1">Try it on this phone</a></div>
+<p class="dim sm">Trying it here is a trial. It may be slow, or close itself, on older phones.</p></main>
 <script>
 var u=location.protocol.indexOf('http')?location.href:location.origin+location.pathname.replace('phone.html','')+location.search,c=document.getElementById('copy'),s=document.getElementById('share'),j=/[?&]join=([A-Za-z]{5})/.exec(location.search);
 if(j)document.getElementById('t').textContent='Your friend is waiting with code '+j[1].toUpperCase()+'. Peek needs a mouse and keyboard, so open this link on a computer to join.';
+/* the trial keeps whatever came with the link, such as join=CODE */
+(function(){var q=location.search.replace(/^\?/,'').split('&').filter(function(p){return p&&!/^(touch|t)=/.test(p)});q.push('touch=1');document.getElementById('try').href='index.html?'+q.join('&')})();
 if(navigator.share){s.hidden=false;s.onclick=function(){navigator.share({title:'Peek',url:u}).catch(function(){})}}else c.className='big';
 c.onclick=function(){var ok=function(){c.textContent='Link copied'},no=function(){c.textContent=u.replace(/^https?:\/\//,'')};navigator.clipboard?navigator.clipboard.writeText(u).then(ok,no):no()};
 </script></body></html>
