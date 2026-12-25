@@ -9,8 +9,14 @@ const FINU={kme:{value:0},gme:{value:0},kfoe:{value:0},gfoe:{value:0}};
 const NOISE=(()=>{const N=256,d=new Uint8Array(N*N*4),r=(i=>()=>(i=(i*16807)%2147483647)/2147483647)(91),L=[[12,.5],[24,.27],[48,.15],[96,.08]].map(([n,w])=>[n,w,Float32Array.from({length:n*n},r)]);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=0;for(const[n,w,g]of L){const X=x/N*n,Y=y/N*n,i=Math.floor(X),j=Math.floor(Y),f=X-i,h=Y-j,u=f*f*(3-2*f),k=h*h*(3-2*h),q=(a,b)=>g[(b%n)*n+a%n];v+=w*lerp(lerp(q(i,j),q(i+1,j),u),lerp(q(i,j+1),q(i+1,j+1),u),k)}const o=(y*N+x)*4;d[o]=d[o+1]=d[o+2]=v*255;d[o+3]=255}
   const t=new THREE.DataTexture(d,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return{value:t}})();
-const FIN_GLSL=`uniform int uF;uniform sampler2D uN;uniform vec4 uA,uB;uniform float uZ;varying vec3 vO;
+const FIN_GLSL=`uniform int uF;uniform sampler2D uN;uniform vec4 uA,uB;uniform float uZ;uniform vec4 uW;varying vec3 vO;
 float fb(vec3 p){return texture2D(uN,(p.zy+p.x*vec2(.37,.61))/12.).r;}
+// Use and handling. uW: how worn, 1 metal or 0 plastic, dust, how much of all this
+void wear(inout vec3 c,inout float me,inout float ro){vec2 a=vO.zy+vO.x*vec2(.37,.61);float n1=texture(uN,a*6.3).r,n2=texture(uN,a*47.+.3).r,n3=texture(uN,vec2(a.x*7.,a.y*150.)).r,n4=texture(uN,vec2(a.x*70.+a.y*110.,a.y*5.-a.x*3.)).r;
+ float sc=max(smoothstep(.63,.70,n3),smoothstep(.70,.76,n4)*.5)*smoothstep(.50,.64,n1),w=uW.x*(.16+.5*smoothstep(.42,.66,n1*.8+n2*.2)+.34*smoothstep(.52,.66,n2)*smoothstep(.4,.6,n1)),k=uW.w;
+ if(uW.y>.5){c*=mix(1.,mix(.72,1.3,n1),k);w=clamp(w+sc*.34,0.,1.)*k;c=mix(c,vec3(.25,.242,.228),w);me=mix(me,1.,w);ro=mix(ro*mix(1.,mix(.72,1.35,n2),k),.34,w*.8);}
+ else{w=clamp(w*.55+sc*.3,0.,1.)*k;c=mix(c*mix(1.,mix(.8,1.2,n2),k),vec3(.13,.125,.115),w);ro=clamp(ro*mix(1.,mix(.8,1.25,n2),k),.1,1.);}
+ float d=uW.z*smoothstep(.44,.72,n1*.7+n2*.3)*k;c=mix(c,vec3(.27,.22,.15),d);me*=1.-d;ro=mix(ro,.95,d);}
 vec3 ff(vec3 p,float l){if(uF==1){vec3 a=vec3(.95,.52,.05),b=vec3(.86,.05,.26),c=vec3(.32,.04,.74),d=vec3(.04,.24,.8);return l<.38?mix(a,b,smoothstep(.0,.38,l)):l<.72?mix(b,c,smoothstep(.38,.72,l)):mix(c,d,smoothstep(.72,1.05,l));}
  vec3 w=p+vec3(0.,fb(p*.45)-.5,fb(p*.45+5.)-.5)*7.;
  if(uF==2){float n=fb(w*.42),m=fb(w*.36+4.);vec3 c=mix(vec3(.006,.008,.03),vec3(.02,.07,.62),smoothstep(.36,.64,n));return mix(c,vec3(.72,.03,.34),smoothstep(.5,.72,m)*smoothstep(.3,.6,n)*.9);}
@@ -20,9 +26,11 @@ vec3 ff(vec3 p,float l){if(uF==1){vec3 a=vec3(.95,.52,.05),b=vec3(.86,.05,.26),c
  vec3 g=uF==5?vec3(.0,.46,.15):vec3(.62,.004,.03);return g*mix(.3,1.25,smoothstep(.28,.72,fb(w*.4)));}
 `;
 // sc: how big the pattern is. l: which way it runs, as [per metre along y, per metre along z, start]
-function coat(m,U,sc,l,o={}){const A=new THREE.Vector4(l[0],l[1],l[2],sc),B=new THREE.Vector4(o.met??1,o.rg??.2,o.k??1,o.lum??0),Z={value:o.mz??0};m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uF:U,uN:NOISE,uA:{value:A},uB:{value:B},uZ:Z});s.vertexShader='varying vec3 vO;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');
+const NOF={value:0};
+function coat(m,U,sc,l,o={}){const A=new THREE.Vector4(l[0],l[1],l[2],sc),B=new THREE.Vector4(o.met??1,o.rg??.2,o.k??1,o.lum??0),Z={value:o.mz??0},W={value:new THREE.Vector4(...(o.w||[0,1,0,0]))};m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uF:U,uN:NOISE,uA:{value:A},uB:{value:B},uZ:Z,uW:W});s.vertexShader='varying vec3 vO;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');
     s.fragmentShader=FIN_GLSL+s.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
-     if(uF>0){float fz=mix(1.,smoothstep(-.42,-.26,vO.z),uZ);float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb,ff(vO*uA.w,clamp(uA.z+vO.y*uA.x+vO.z*uA.y,0.,1.))*uB.z*mix(1.,clamp(lm*3.,.35,1.5),uB.w),fz);metalnessFactor=mix(metalnessFactor,uB.x,fz);roughnessFactor=mix(roughnessFactor,min(roughnessFactor,uB.y),fz);}`)};
+     if(uF>0){float fz=mix(1.,smoothstep(-.42,-.26,vO.z),uZ);float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb,ff(vO*uA.w,clamp(uA.z+vO.y*uA.x+vO.z*uA.y,0.,1.))*uB.z*mix(1.,clamp(lm*3.,.35,1.5),uB.w),fz);metalnessFactor=mix(metalnessFactor,uB.x,fz);roughnessFactor=mix(roughnessFactor,min(roughnessFactor,uB.y),fz);}
+     if(uW.w>0.)wear(diffuseColor.rgb,metalnessFactor,roughnessFactor);`)};
   m.customProgramCacheKey=()=>'fin';return m}
 
 const Knife={

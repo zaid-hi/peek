@@ -21,10 +21,10 @@ const Skin={n:{value:null},
      float sun=A.g*.65+B.g*.35;paint*=mix(vec3(.80,.78,.77),vec3(1.12,1.12,1.10),smoothstep(.25,.75,sun));
      paint=mix(paint,vec3(dot(paint,vec3(.33)))*vec3(1.12,1.04,.92),.22*smoothstep(.45,.8,A.r));
      // older coat showing through in thin scuffs
-     float scuff=smoothstep(.60,.70,C.a*.62+C.b*.2+B.r*.22+(1.-abs(line)*7.)*.05*step(0.,uW.x));paint=mix(paint,vec3(.56,.50,.41)*(.75+.4*B.g),scuff*.55);
+     float scuff=smoothstep(.70,.82,C.a*.42+C.b*.12+B.r*.24+A.r*.26+(1.-abs(line)*7.)*.05*step(0.,uW.x));paint=mix(paint,vec3(.56,.50,.41)*(.75+.4*B.g),scuff*.55);
      vec4 dm=texture2D(uD,gUv2);
      // whole patches of plaster gone, mostly near the ground
-     float h=B.a*.52+A.r*.30+C.a*.18+.13*exp(-max(vP.y,0.)*1.5)*step(-.5,uW.x+9.),t=1.02-uW.y*.42,e=smoothstep(t,t+.012,h);gChip=e*(1.-vNw.y);
+     float h=B.a*.40+A.r*.46+C.a*.14+.13*exp(-max(vP.y,0.)*1.5)*step(-.5,uW.x+9.),t=.94-uW.y*.34,e=smoothstep(t,t+.012,h);gChip=e*(1.-vNw.y);
      float rim=smoothstep(t-.05,t,h)*(1.-e);
      vec3 col=paint*mix(vec3(1.),pl,.9)*(1.-.18*rim);
      col=mix(col,dm.rgb*1.35,gChip);

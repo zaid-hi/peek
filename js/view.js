@@ -9,9 +9,10 @@ class View{
     // kick: ks where each part of the motion was when the shot went off, kp where it is thrown to, kc where it is now: back, up, pitch, yaw, roll, camera pitch, yaw, roll, back
     this.ks=new Float32Array(9);this.kp=new Float32Array(9);this.kc=new Float32Array(9);this.kt=9;this.ej=0;this.punch={p:0,y:0,r:0,z:0};this.k6=new Float32Array(6);this.d6=new Float32Array(6)}
   build(){gunParts();const r=this.rig=new Soldier(true);r.gun.visible=false;r.root.position.y=-1.62;this.root.add(r.root);
-    for(const m of r.mesh){const g=m.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,n=g.attributes.position.count,ok=new Uint8Array(n),bn=m.skeleton.bones.map(b=>/Bip01_[LR]_(UpperArm|Forearm|Hand|Finger)/.test(b.name));
+    for(const m of r.mesh){const g=m.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,n=g.attributes.position.count,ok=new Uint8Array(n),bn=m.skeleton.bones.map(b=>/Bip01_[LR]_UpperArm/.test(b.name));
       for(let i=0;i<n;i++){let w=0;for(let j=0;j<4;j++)if(bn[si.getComponent(i,j)])w+=sw.getComponent(i,j);ok[i]=w>.55?1:0}
       const ix=g.index.array,out=[];for(let i=0;i<ix.length;i+=3)if(ok[ix[i]]&&ok[ix[i+1]]&&ok[ix[i+2]])out.push(ix[i],ix[i+1],ix[i+2]);m.visible=out.length>0;const h=new THREE.BufferGeometry();for(const a in g.attributes)h.setAttribute(a,g.attributes[a]);h.setIndex(out);m.geometry=h;m.castShadow=m.receiveShadow=true}
+    this.hd={L:new Hand('L',this.root),R:new Hand('R',this.root)};
     for(const k in HOLD){const H=HOLD[k],G=new THREE.Group(),gun=Kit.gun(k);gun.position.set(...H.at);G.add(gun);const P={};gun.children.forEach(c=>P[c.name]=c);G.userData={P,gun,H};G.visible=false;this.root.add(G);this.k[k]=G}
     this.gh={};for(const k in CLIPS){const G=Knife.make(k);G.visible=false;this.root.add(G);this.k[k]=G;
       // faint copies drawn a few thousandths of a second behind: motion blur for fast spins
@@ -77,7 +78,9 @@ class View{
     const mix=(A,B,m,C,q)=>A.map((v,i)=>{v=m&&B?lerp(v,B[i],m):v;return q?lerp(v,C[i],q):v}),B=BOLT[g],sq=kt<.14?.22*(1-kt/.14):0,flat=q>0&&RELO[g].sl&&a.relT>0?1-q*.75:1;
     // elbows give with the kick
     this.arms(...gunInspect.hands(this,gi,{hand:pt(H.R,Ro),gF:d(mix(H.Rf,0,0,B&&B.f,bo)),gA:d(mix(H.Ra,0,0,B&&B.a,bo)),trig:1,fc:bo>.01?[lerp(.45,.95,bo),1,1,1,1]:sq?[.45+sq,1,1,1,1]:null,elbow:new V3(.8+k[0]*3,-1,.2+k[0]*2)},{hand:pt(H.L,Lo),gF:d(mix(H.Lf,H.MLf,mL,Q.f,q)),gA:d(mix(H.La,H.MLa,mL,Q.a,q)),fc:flat<1?[flat,flat,flat,flat,flat]:null,elbow:new V3(-.55-k[0]*3,-1,.1+k[0]*2)},G,w))}
-  arms(R,L){this.root.updateMatrixWorld(true);this.rig.arm('R',R,this.qc);this.rig.arm('L',L,this.qc)}
+  arms(R,L){this.root.updateMatrixWorld(true);this.rig.arm('R',R,this.qc);this.rig.arm('L',L,this.qc);this.glove('R',R);this.glove('L',L)}
+  // the glove takes the wrist and forearm the rig solved, then closes its own fingers
+  glove(s,h){const r=this.rig,M=r.LM[s],w=this.root.worldToLocal(r.wp(s+'_Hand')),q=qF(h.gF,h.gA),fq=M.fq.clone().multiply(M.hi),fc=h.fc,c=h.curl||1;_gc[0]=(fc?fc[0]:h.trig?.45:1)*c;for(let i=1;i<4;i++)_gc[i]=(fc?fc[i]:1)*c;this.hd[s].set(w,q,fq,_gc,THUMB[s])}
   // puts a knife where a pose says: turned about its own balance point, then moved off the hand if it is in the air
   place(G,p,P,Q){const u=G.userData,e=p[17],r=p[18];Knife.set(G,p);_q.setFromAxisAngle(_X,e).multiply(_r.setFromAxisAngle(_Y,r));_a.copy(u.at.position);_b.copy(_a).applyQuaternion(_q);const K=KAT[this.name];
     G.position.set(K[0]+p[14]+_a.x-_b.x,K[1]+p[15]+_a.y-_b.y,K[2]+p[16]+_a.z-_b.z).applyQuaternion(Q).add(P);G.quaternion.copy(Q).multiply(_q)}
@@ -107,4 +110,4 @@ class View{
   muzzle(o=new V3()){const G=this.cur;G.updateWorldMatrix(true,true);return G.userData.gun?G.userData.gun.localToWorld(o.set(...G.userData.H.muzzle)):o.set(0,0,0)}
   port(){const G=this.cur;G.updateWorldMatrix(true,true);return G.userData.gun.localToWorld(new V3(...G.userData.H.port))}
 }
-const _X=new V3(1,0,0),_Y=new V3(0,1,0),_a=new V3(),_b=new V3(),_o=new V3(),_p=new V3(),_p2=new V3(),_q=new Q4(),_r=new Q4(),_h=new Q4(),_q2=new Q4();
+const _gc=[1,1,1,1],_X=new V3(1,0,0),_Y=new V3(0,1,0),_a=new V3(),_b=new V3(),_o=new V3(),_p=new V3(),_p2=new V3(),_q=new Q4(),_r=new Q4(),_h=new Q4(),_q2=new Q4();

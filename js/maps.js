@@ -1,13 +1,13 @@
 // Arenas. Every layout is written for one half and turned 180 degrees for the other, so both sides are identical.
 // solid: [x, z, width, depth, height, look, bottom]
 const MAPS=[
- {name:'Courtyard',sky:'sky0',sun:[.42,.8,.36],sunC:'#fff0d8',sunI:3.5,exp:.92,W:16,L:26,floor:'concrete_pavers_02',fs:.32,paint:{c1:'#d3c19c',c2:'#7fa39b',band:1.15,wear:.45},spawn:[1.2,11.4],
+ {name:'Courtyard',sky:'sky0',sun:[.42,.8,.36],sunC:'#fff0d8',sunI:3.5,exp:.92,W:16,L:26,floor:'concrete_pavers_02',fs:.32,paint:{c1:'#cdbfa3',c2:'#86988f',band:1.15,wear:.45},spawn:[1.2,11.4],
   mid:[[0,0,3.4,.7,3.1,'plaster']],
   half:[[-5.3,4.1,1.3,1.3,1.3,'crate'],[-5.25,4.15,1.05,1.05,1.05,'crate',1.3],[-3.95,4.35,1.2,1.2,1.2,'crate'],[4.7,5.4,.6,3,3.1,'plaster'],[.8,7.6,1.55,.45,1.1,'barrier'],[7.2,2.1,.56,.56,.88,'barrel'],[7.25,2.8,.56,.56,.88,'barrel'],[-2.6,9.2,1.24,.52,.46,'mcrate'],[-7.4,8.6,1.2,1.2,1.2,'crate']]},
- {name:'Depot',sky:'sky1',sun:[-.62,.42,.5],sunC:'#ffd9a8',sunI:4,exp:1,W:15,L:34,floor:'asphalt_04',fs:.3,paint:{c1:'#c3b8a2',c2:'#b08d4a',band:1.15,wear:.7},spawn:[3.4,15.4],
+ {name:'Depot',sky:'sky1',sun:[-.62,.42,.5],sunC:'#ffd9a8',sunI:4,exp:1,W:15,L:34,floor:'asphalt_04',fs:.3,paint:{c1:'#bfb6a4',c2:'#a88e5e',band:1.15,wear:.7},spawn:[3.4,15.4],
   mid:[],
   half:[[2.3,3.6,2.44,6.06,2.6,'boxr'],[-5.9,5.2,2.44,6.06,2.6,'boxb'],[-.1,9.4,1.55,.45,1.1,'barrier'],[6.6,8.4,1.3,1.3,1.3,'crate'],[-2.6,7.4,1.24,.52,.46,'mcrate'],[-2.6,7.4,1.24,.52,.46,'mcrate',.46],[5.2,2.3,.56,.56,.88,'barrel'],[2.6,11.6,1.2,1.2,1.2,'crate'],[-6.6,12.6,1.55,.45,1.1,'barrier']]},
- {name:'Passage',sky:'sky0',sun:[.5,.86,-.28],sunC:'#fff0d8',sunI:3.5,exp:.92,W:10.4,L:30,floor:'rock_tile_floor',fs:.36,paint:{c1:'#bd7a58',c2:'#cbbd9f',band:1.15,wear:.5},spawn:[-3.2,13.4],
+ {name:'Passage',sky:'sky0',sun:[.5,.86,-.28],sunC:'#fff0d8',sunI:3.5,exp:.92,W:10.4,L:30,floor:'rock_tile_floor',fs:.36,paint:{c1:'#b98468',c2:'#c9bda4',band:1.15,wear:.5},spawn:[-3.2,13.4],
   mid:[[0,0,1.3,1.3,1.3,'crate']],
   half:[[-4.55,4.6,1.3,.5,3.2,'plaster'],[-3.1,4.6,1.6,.5,1.05,'plaster'],[-3.1,4.6,1.6,.5,1.25,'plaster',1.95],[-.65,4.6,3.3,.5,3.2,'plaster'],[1.8,4.6,1.6,.5,.95,'plaster',2.25],[3.9,4.6,2.6,.5,3.2,'plaster'],[-4.1,1.3,1.2,1.2,1.2,'crate'],[2.7,9.4,1.55,.45,1.1,'barrier'],[-1.6,8.6,1.3,1.3,1.3,'crate'],[4.6,7.6,.56,.56,.88,'barrel']]}
 ];
@@ -33,13 +33,13 @@ class World{
     const T={};await Promise.all(['plastered_wall','damaged_plaster','concrete_pavers_02','asphalt_04','rock_tile_floor','concrete_wall_008','box_profile_metal_sheet','painted_metal_shutter','weathered_brown_planks','clay_roof_tiles_02'].map(async n=>{T[n]=await pbr(n,true)}));
     const P0=T.plastered_wall,D0=T.damaged_plaster,m=this.mt={},v=(t,c,o={},dirt=.35)=>{const q=Skin.plain(T[t].clone(),dirt);if(Array.isArray(c))q.color.setRGB(...c);else q.color.set(c);Object.assign(q,o);return q},pl=(c,o,dirt)=>{const q=Skin.plain(new THREE.MeshStandardMaterial({color:c,...o}),dirt);return q};
     MAPS.forEach((M,i)=>{m['w'+i]=Skin.wall(P0,D0,M.paint)});
-    [['#dccdab',.35],['#c78f62',.5],['#e4ddcc',.45],['#b9694a',.4],['#8fa7a3',.45],['#cda75e',.4]].forEach(([c,w],i)=>{m['h'+i]=Skin.wall(P0,D0,{c1:c,wear:w,top:99})});
+    [['#d6cab0',.35],['#c29a78',.5],['#dfd9cb',.45],['#ad7560',.4],['#98a6a2',.45],['#c8ae7c',.4]].forEach(([c,w],i)=>{m['h'+i]=Skin.wall(P0,D0,{c1:c,wear:w,top:99})});
     m.concrete_pavers_02=Skin.floor(T.concrete_pavers_02,{lum:.124,dust:'#a98f6c',amt:.55,tint:new THREE.Color(1.5,1.62,1.75)});
     m.asphalt_04=Skin.floor(T.asphalt_04,{lum:.226,dust:'#8f7a5c',amt:.42,stain:.5,tint:new THREE.Color(.62,.6,.57)});
     m.rock_tile_floor=Skin.floor(T.rock_tile_floor,{lum:.278,dust:'#ab916c',amt:.6,stain:.3,tint:new THREE.Color(.92,.86,.78)});
-    m.trim=v('concrete_wall_008',[1.9,1.85,2.05]);m.cap=v('concrete_wall_008',[1.35,1.3,1.4],{},.5);m.boxr=v('box_profile_metal_sheet','#a83a28',{},.5);m.boxb=v('box_profile_metal_sheet','#33718a',{},.5);m.boxr.map=m.boxb.map=await this.grey('box_profile_metal_sheet_d');
+    m.trim=v('concrete_wall_008',[1.9,1.85,2.05]);m.cap=v('concrete_wall_008',[1.35,1.3,1.4],{},.5);m.boxr=v('box_profile_metal_sheet',[1.5,.36,.24],{},.5);m.boxb=v('box_profile_metal_sheet',[.24,.62,.8],{},.5);m.boxr.map=m.boxb.map=await this.grey('box_profile_metal_sheet_d');
     m.wood=v('weathered_brown_planks',[3.1,3.5,3.9]);m.woodd=v('weathered_brown_planks',[2.1,2.35,2.6]);m.tile=v('clay_roof_tiles_02',[1.25,2.1,3.4],{},.6);m.painted_metal_shutter=v('painted_metal_shutter',[1.5,1.42,1.3],{},.5);
-    ['#4f6d58','#5b7d8c','#7a5236'].forEach((c,i)=>{const q=v('painted_metal_shutter','#fff');q.color.set(c).multiplyScalar(3.4);m['shut'+i]=q});
+    ['#4f6d58','#5b7d8c','#7a5236'].forEach((c,i)=>{const q=v('painted_metal_shutter','#fff');q.color.set(c).multiplyScalar(2.6);m['shut'+i]=q});
     m.frame=pl('#d8d0be',{roughness:.7});m.framew=pl('#6b4a33',{roughness:.8});m.iron=pl('#2b2a29',{roughness:.6,metalness:.6});m.zinc=pl('#8d8f8d',{roughness:.5,metalness:.55},.6);m.glass=pl('#12181b',{roughness:.12,metalness:.1},.1);m.glassl=pl('#5d5a50',{roughness:.25},.5);
     m.tankb=pl('#2d3236',{roughness:.6},.5);m.tankw=pl('#c9c6bb',{roughness:.65},.6);m.wire=pl('#1b1a19',{roughness:.9},0);
     this.pm=new THREE.PMREMGenerator(this.R);this.sky={};for(const k of['sky0','sky1'])this.sky[k]=await this.mkSky(k)}
