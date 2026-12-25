@@ -181,4 +181,92 @@ def pistol(k):
     for s in(1,-1): box(-.05,-.043,s*.0062-.003,s*.0062+.003,t,t+h,'sight',.0006);box(-.0505,-.0495,s*.0062-.0012,s*.0062+.0012,t+h*.45,t+h*.45+.0024,'dot',0)
     x=L-.012;z=t if not D else .062;box(x,x+.006,-.0018,.0018,z,z+h-(.005 if D else 0),'sight',.0005);box(x-.0004,x+.0002,-.0012,.0012,z+(h*.45 if not D else .0002),z+(h*.45+.0024 if not D else .0022),'dot',0);join('slide')
     poly([(-.049,-.05),(-.016,-.05),(-.03,-gz-.002),(-.07,-gz+.004)],w*.72,'mag',.0015);poly([(-.026,-gz-.001),(-.077,-gz+.005),(-.078,-gz-.003),(-.027,-gz-.0095)],w,'mag',.002);join('mag');save(k)
-m4(0);m4(1);awp();mp9();p90();pistol('glock');pistol('usp');pistol('deagle')
+# ---- AK-47. A pressed-steel receiver, so the panels, rivets and rolled edges matter most: this is the gun people look at longest
+def loft(secs,m,bev=0,close=True,crease=40):
+    """secs: [(x,[(y,z)...])], every ring with the same number of points, joined one after another"""
+    n=len(secs[0][1]);v=[(x,y,z) for x,r in secs for y,z in r];f=[]
+    for i in range(len(secs)-1):
+        for j in range(n if close else n-1):a,b=i*n+j,i*n+(j+1)%n;f.append((a,b,b+n,a+n))
+    f+=[list(range(n))[::-1],[len(v)-n+j for j in range(n)]];me=bpy.data.meshes.new('l');me.from_pydata(v,[],f);me.update();me.validate()
+    o=bpy.data.objects.new('l',me);bpy.context.collection.objects.link(o);bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.normals_make_consistent(inside=False);bpy.ops.object.mode_set(mode='OBJECT');o.select_set(False)
+    e=o.modifiers.new('e','EDGE_SPLIT');e.split_angle=math.radians(crease);return fin(o,m,bev)
+def arch(w,z0,z1,n=12,a0=0,a1=180,sq=2.6):
+    """half-round cover outline: right foot, over the top, left foot"""
+    r=[]
+    for i in range(n+1):
+        a=math.radians(a0+(a1-a0)*i/n);c,s=math.cos(a),math.sin(a);r.append((-w/2*math.copysign(abs(c)**(2/sq),c),z0+(z1-z0)*abs(s)**(2/sq)))
+    return r
+def oval(w,z0,z1,n=20,sq=3):
+    c=(z0+z1)/2;h=(z1-z0)/2;return[(w/2*math.copysign(abs(math.cos(t))**(2/sq),math.cos(t)),c+h*math.copysign(abs(math.sin(t))**(2/sq),math.sin(t))) for t in[2*math.pi*i/n for i in range(n)]]
+def rivet(x,z,r=.0026,t=.0144,sides=(1,-1)):
+    for s in sides:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10,ring_count=6,radius=r,location=(x,s*t,z),scale=(1,.42,1));fin(bpy.context.object,'steel',0)
+def ak():
+    clear();Z=.026;T=.0286
+    # receiver: folded sheet, open lip along the top
+    poly([(-.092,.022),(-.092,-.010),(-.086,-.0165),(.052,-.0165),(.056,-.0195),(.138,-.0195),(.142,-.0165),(.168,-.0165),(.172,-.012),(.172,.022)],T,'steel',.0018)
+    for k in(1,-1): box(-.09,.155,k*T/2-.0004,k*T/2+.0011,.0188,.0228,'steel',.0006)
+    # trunnion, its rivets, and the pressed guide over the magazine
+    for x,z in((.151,.013),(.163,.013),(.151,-.009),(.163,-.009),(-.082,.012),(-.082,-.006),(.049,-.011),(.049,.004)):rivet(x,z)
+    for k in(1,-1):
+        poly([(.066,-.013),(.066,.0),(.07,.0045),(.118,.0045),(.122,.0),(.122,-.013),(.118,-.0165),(.07,-.0165)],.0016,'steel',.0008,k*(T/2+.0002));poly([(.071,-.0105),(.071,-.001),(.074,.001),(.114,.001),(.117,-.001),(.117,-.0105),(.114,-.013),(.074,-.013)],.0012,'dark',.0005,k*(T/2+.0009))
+    for x,z,r in((.006,.002,.0036),(.028,.004,.0036),(-.018,.006,.0042)):pin(x,z,r,T+.0022,'dark');pin(x,z,r*.45,T+.003,'sight')
+    # side plate for optics, left
+    poly([(-.066,.0135),(-.066,.002),(-.058,-.0055),(.002,-.0055),(.008,.0),(.008,.0135)],.0032,'dark',.0009,T/2+.0014);poly([(-.062,.0125),(.004,.0125),(.004,.0072),(-.062,.0072)],.0042,'dark',.0011,T/2+.0046)
+    for x in(-.054,-.026,.0):rivet(x,-.0005,.0023,T/2+.003,(1,))
+    # selector, right: long stamped arm with a finger tab
+    poly([(-.022,.010),(-.014,.014),(.055,.0195),(.079,.0195),(.083,.0165),(.083,.0125),(.058,.0125),(-.012,.002),(-.02,.003)],.0016,'dark',.0005,-T/2-.0016);box(.074,.083,-T/2-.0085,-T/2-.0015,.0125,.0155,'dark',.0006)
+    # dust cover: low arch, three shallow pressed ribs, step at the front, cut away over the port on the right
+    W=.0306;z0=.0215;zt=.0478
+    def ring(x,g,cut):return(x,[(y*(1+g*1.6) if abs(y)>.003 else y,z+(g*.028 if z>z0+.004 else 0)) for y,z in arch(W,z0,zt,16)] if not cut else [(max(y,-.0098) if z<.0405 else y,max(z,.0405) if y<-.0098 else z) for y,z in arch(W,z0,zt,16)])
+    xs=[(-.0955,-.10),(-.0945,-.045),(-.092,-.012),(-.088,0)]
+    for c in(-.062,-.036,-.010,.016):xs+=[(c-.0062,0),(c-.0044,.03),(c+.0044,.03),(c+.0062,0)]
+    xs+=[(.0305,0)];loft([ring(x,g,0) for x,g in xs],'dark',0,True,32)
+    loft([ring(x,g,1) for x,g in((.0305,0),(.06,0),(.0618,.0),(.112,0),(.1185,0))],'dark',0,True,32);loft([ring(x,g,0) for x,g in((.1185,0),(.139,0),(.1405,.03),(.1545,.03),(.156,0))],'dark',0,True,32)
+    box(-.101,-.094,-.0052,.0052,.031,.0405,'steel',.0012)
+    # rear sight block and leaf
+    poly([(.153,.018),(.153,.047),(.158,.052),(.176,.054),(.21,.0475),(.226,.0425),(.226,.012),(.168,.012)],.0252,'steel',.0022)
+    poly([(.160,.0528),(.212,.0486),(.213,.0512),(.160,.0566)],.0125,'dark',.0007);box(.186,.193,-.0095,.0095,.0505,.0555,'dark',.0012)
+    for k in(1,-1):poly([(.1575,.0535),(.1625,.0535),(.1625,.0618),(.1575,.0618)],.0046,'dark',.0006,k*.0040)
+    poly([(.1575,.0535),(.1625,.0535),(.1625,.0572),(.1575,.0572)],.006,'dark',.0004);cyl(.150,.158,.0375,.0052,'steel',y=.0135,n=14);box(.150,.156,.012,.0235,.036,.039,'steel',.0008)
+    # wood: lower guard with palm swells, upper guard over the gas tube
+    lo=[(.2265,.030,-.0105),(.229,.0345,-.0135),(.25,.0375,-.0158),(.285,.0405,-.0175),(.325,.0385,-.0168),(.36,.034,-.0142),(.3705,.0305,-.0118)]
+    loft([(x,oval(w,b,.0305,24,3)) for x,w,b in lo],'wood',0,True,50)
+    loft([(x,oval(w,.0345,t,22,2.5)) for x,w,t in((.2285,.026,.0545),(.231,.0288,.0578),(.262,.0298,.0592),(.33,.0282,.0582),(.352,.0262,.0565),(.3545,.0235,.0545))],'wood',0,True,50)
+    for x in(.25,.268,.286):
+        for k in(1,-1):poly([(x,.0312),(x+.011,.0312),(x+.011,.0342),(x,.0342)],.002,'sight',.0004,k*.0128)
+    poly([(.3705,-.0125),(.379,-.0125),(.379,.0365),(.3705,.0365)],.0325,'steel',.0025);poly([(.3545,.0355),(.362,.0355),(.362,.057),(.3545,.057)],.0272,'steel',.0028);box(.362,.368,.0145,.018,.02,.034,'steel',.0008)
+    # barrel, gas block, front sight, slant brake, cleaning rod
+    cyl(.2,.592,Z,.0077,'steel');cyl(.35,.432,.0478,.0074,'steel');cyl(.374,.41,.0478,.0081,'steel')
+    poly([(.418,.0165),(.446,.0165),(.449,.03),(.444,.0535),(.436,.0572),(.418,.0572),(.414,.05),(.414,.022)],.0172,'steel',.0024);cyl(.41,.418,.0478,.0102,'steel');poly([(.434,.012),(.446,.012),(.446,.018),(.434,.018)],.008,'steel',.001)
+    poly([(.516,.0155),(.549,.0155),(.549,.0365),(.543,.0385),(.540,.052),(.524,.052),(.520,.0385),(.516,.0365)],.0158,'steel',.0018);cyl(.548,.557,Z,.0098,'steel')
+    for k in(1,-1):poly([(.5245,.05),(.5395,.05),(.5375,.0745),(.5345,.0785),(.5290,.0785),(.5265,.0745)],.0026,'steel',.0008,k*.0082)
+    post(.532,0,.05,.0728,.00145,'dark');cyl(.592,.615,Z,.0108,'dark',n=22);cyl(.588,.593,Z,.0118,'steel',n=22);cyl(.6145,.6158,Z-.0008,.0052,'sight');cyl(.36,.578,.0118,.0024,'steel',n=8)
+    # trigger, guard, grip, stock
+    poly([(-.012,-.0165),(.064,-.0165),(.064,-.0205),(.0575,-.024),(.0555,-.0385),(.0505,-.0435),(.004,-.0435),(-.012,-.032),(-.012,-.0275),(.006,-.0395),(.048,-.0395),(.0515,-.0365),(.0525,-.0195),(-.012,-.0195)],.0105,'steel',.0009)
+    poly([(.058,-.0195),(.0645,-.0195),(.0665,-.037),(.0625,-.041),(.0585,-.036)],.013,'steel',.0011)
+    poly([(.013,-.0165),(.023,-.0165),(.0205,-.025),(.0245,-.0335),(.0205,-.0365),(.0135,-.0295)],.0072,'steel',.0012)
+    gr=[(0,.0245,-.0035,-.0415),(.02,.0262,-.0115,-.0475),(.045,.0282,-.0185,-.0565),(.07,.0290,-.0255,-.0655),(.088,.0290,-.0315,-.0725),(.0935,.026,-.0345,-.0715)]
+    v=[(d,w,a,b) for d,w,a,b in gr];o=loft([(d,[(y,x) for y,x in oval(w,b,a,20,3.2)]) for d,w,a,b in v],'wood',0,True,50)
+    for q in o.data.vertices:q.co=(q.co.z,q.co.y,-.0165-q.co.x)
+    poly([(-.092,.0215),(-.092,-.0125),(-.108,-.0155),(-.108,.0225)],.0292,'steel',.0014);cyl(-.1005,-.0995,.004,.003,'dark',y=0)
+    st=[(-.104,.0268,.0195,-.0125),(-.125,.0278,.0165,-.0165),(-.16,.0302,.0125,-.0275),(-.22,.0345,.0085,-.0525),(-.29,.0378,.0052,-.0795),(-.324,.0385,.0035,-.0925)]
+    loft([(x,oval(w,b,t,22,3.4)) for x,w,t,b in st],'wood',0,True,50);loft([(-.324,oval(.0375,-.092,.003,22,3.4)),(-.3275,oval(.037,-.0915,.0025,22,3.4))],'steel',0,True,40)
+    join('body')
+    # bolt carrier and handle, seen through the port and pulled by the left hand
+    box(.0315,.158,-.0118,.004,.0235,.0392,'steel',.0028);cyl(.032,.118,.0322,.0072,'steel',y=-.0072,n=18)
+    o=loft([(t,[(a*math.cos(k)*(1.0+.25*(i>4)),a*math.sin(k)) for k in[2*math.pi*j/12 for j in range(12)]]) for i,(t,a) in enumerate([(0,.0046),(.008,.0042),(.018,.004),(.026,.0043),(.0335,.0054),(.0385,.0053),(.0415,.0032)])],'steel',0,True,50)
+    for q in o.data.vertices:
+        x,y,z=q.co;q.co=(.121+y+x*.18,-.011-x,.0315+z+x*x*4.2)
+    join('slide')
+    # magazine: curved, ribbed, with the floor plate
+    R=.235;cx,cz=.0955+R,-.006;pts=[]
+    def mp(u,h):a=math.pi+u;return(cx+(R+h)*math.cos(a),cz+(R+h)*math.sin(a))
+    n=14;U=.80;fr=[mp(U*i/n,-.0285) for i in range(n+1)];bk=[mp(U*i/n,.0285) for i in range(n+1)];poly(fr+bk[::-1],.0232,'mag',.0024)
+    for h in(-.0172,.0004,.0180):
+        a=[mp(.10+(U-.17)*i/n,h-.0036) for i in range(n+1)];b=[mp(.10+(U-.17)*i/n,h+.0036) for i in range(n+1)]
+        for k in(1,-1):poly(a+b[::-1],.0022,'mag',.0009,k*.0118)
+    poly([mp(U-.012,-.031),mp(U-.012,.031),mp(U+.02,.031),mp(U+.02,-.031)],.0262,'mag',.0014);poly([mp(.02,.028),mp(.075,.028),mp(.075,.0325),mp(.02,.0325)],.017,'mag',.001)
+    join('mag');save('ak')
+A=sys.argv[sys.argv.index('--')+2:] or['m4','m4s','awp','mp9','p90','glock','usp','deagle','ak']
+for n in A:{'m4':lambda:m4(0),'m4s':lambda:m4(1),'awp':awp,'mp9':mp9,'p90':p90,'ak':ak}.get(n,lambda:pistol(n))()

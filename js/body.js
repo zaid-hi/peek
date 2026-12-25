@@ -20,7 +20,7 @@ const Kit={
  async load(){
   const S=(c,m,r)=>({c,m,r}),wood=await pbr('rosewood_veneer1',true,{color:new THREE.Color(.56,.6,.34)}),pm=await pbr('pistol'),bm=await pbr('bolt'),bx=await pbr('boltx');
   // colour, metalness, roughness. Edges get a lighter, shinier version so they look worn
-  const T={steel:S('#4b4c4e',.86,.44),dark:S('#323336',.8,.46),poly:S('#1c1d1f',.0,.56),mag:S('#3e3f42',.8,.5),sight:S('#0d0e0f',.4,.6),rub:S('#17181a',0,.88),grn:S('#76844e',0,.5),amb:S('#6b5230',.05,.22),brass:S('#c9973a',.9,.3),chrome:S('#a4a8ab',1,.27)},PAINT={steel:.66,dark:.62,grn:.6,chrome:.8};
+  const T={steel:S('#4c4a47',.86,.44),dark:S('#353331',.8,.47),poly:S('#1c1d1f',.0,.56),mag:S('#3e3f42',.8,.5),sight:S('#0d0e0f',.4,.6),rub:S('#17181a',0,.88),grn:S('#76844e',0,.5),amb:S('#6b5230',.05,.22),brass:S('#c9973a',.9,.3),chrome:S('#a4a8ab',1,.27)},PAINT={steel:.66,dark:.62,grn:.6,chrome:.8};
   this.mc={};this.mat=(n,u)=>{if(/^(glass|dot|wood)_e$/.test(n))n=n.slice(0,-2);const id=n+u;if(this.mc[id])return this.mc[id];const F=FINU['g'+u],L=[0,-1.6,.2];let m;
     if(n==='wood'){m=wood.clone();m.roughnessMap=m.metalnessMap=null;m.metalness=0;m.roughness=.58;m.envMapIntensity=.55}else if(n==='glass')m=new THREE.MeshPhysicalMaterial({color:'#24344a',metalness:1,roughness:.04,emissive:'#0b1420'});else if(n==='dot')m=new THREE.MeshBasicMaterial({color:new THREE.Color('#7dff9a').multiplyScalar(1.4)});
     else if(n==='pm'||n==='bm'||n==='bx')m=coat((n==='pm'?pm:n==='bm'?bm:bx).clone(),F,16,L,{met:.92,rg:.26,lum:.8,w:[0,1,.12,.7]});
@@ -28,11 +28,10 @@ const Kit={
     return this.mc[id]=m};
   const flat=(g,f)=>{g.updateMatrixWorld(true);const o={};g.traverse(m=>{if(!m.isMesh)return;const h=m.geometry.clone().applyMatrix4(m.matrixWorld);h.rotateY(Math.PI/2);const k=new THREE.Mesh(h);k.userData.mt=f(m.material.name);k.castShadow=k.receiveShadow=true;let n=m.name,p=m.parent;if(p&&p!==g)n=p.name;(o[n]=o[n]||new THREE.Group()).add(k)});return o};
   const mk=l=>{const g=new THREE.Group();for(const[n,o,p]of l){const q=new THREE.Group();q.name=n;if(p)q.position.set(...p);q.add(o);g.add(q)}return g};
-  const all=o=>mk(Object.keys(o).map(k=>[k,o[k]])),R=flat((await glb('rifle.glb')).scene,n=>n),P=flat((await glb('service_pistol.glb')).scene,()=>'pm'),B=flat((await glb('bolt_action_rifle_7_62.glb')).scene,n=>n.includes('glass')?'glass':n.includes('acces')?'bx':'bm');
-  this.guns={ak:mk(Object.keys(R).map(k=>[k,R[k],k==='mag'?[0,.012,.002]:null])),
-   p250:mk([['frame',P.service_pistol_pistol_a],['slide',P.service_pistol_slide_a],['ham',P.service_pistol_hammer_a],['trig',P.service_pistol_trigger_a],['mag',P.service_pistol_magazine_loaded,MAGP]]),
+  const all=o=>mk(Object.keys(o).map(k=>[k,o[k]])),P=flat((await glb('service_pistol.glb')).scene,()=>'pm'),B=flat((await glb('bolt_action_rifle_7_62.glb')).scene,n=>n.includes('glass')?'glass':n.includes('acces')?'bx':'bm');
+  this.guns={p250:mk([['frame',P.service_pistol_pistol_a],['slide',P.service_pistol_slide_a],['ham',P.service_pistol_hammer_a],['trig',P.service_pistol_trigger_a],['mag',P.service_pistol_magazine_loaded,MAGP]]),
    scout:mk([['frame',B.bolt_action_rifle_7_62],['slide',B.bolt_action_rifle_7_62_bolt_a],['b2',B.bolt_action_rifle_7_62_bolt_b],['scope',B.bolt_action_rifle_7_62_scope],['trig',B.bolt_action_rifle_7_62_trigger],['wrap',B.bolt_action_rifle_7_62_wrap]])};
-  await Promise.all(['m4','m4s','awp','mp9','p90','glock','usp','deagle'].map(async k=>{this.guns[k]=all(flat((await glb(k+'.glb')).scene,n=>n))}));
+  await Promise.all(['ak','m4','m4s','awp','mp9','p90','glock','usp','deagle'].map(async k=>{this.guns[k]=all(flat((await glb(k+'.glb')).scene,n=>n))}));
   await Hands.load();this.sol=await glb('soldier.glb');
   const mt=async(n,o={})=>new THREE.MeshStandardMaterial({map:await tex('sol_'+n+'_d',true),normalMap:ASSETS['sol_'+n+'_n']?await tex('sol_'+n+'_n',false):null,roughness:.88,...o});
   this.sm={body:await mt('body'),head:await mt('head',{roughness:.62}),helmet:await mt('helmet'),equipment:await mt('equip')}},

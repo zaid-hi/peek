@@ -17,9 +17,9 @@ const GA={
  awp:{k:{z:.15,y:.016,p:.13,r:.07,w:.02,a:.05,bw:10.5,bd:.82,rw:10,rd:.7,L:.12,sh:.005},s:[.085,0,0,0],b:[.18,1.05],c:[1.25,.25,.8,.03],f:{s:.42,p:2,j:.36,t:.3,l:.05,n:5,o:.24},e:{r:.0072,l:.066,v:[.9,1.1,.35],b:1}},
  scout:{k:{z:.105,y:.012,p:.1,r:.05,w:.015,a:.038,bw:13,bd:.85,rw:13,rd:.72,L:.12,sh:.003},s:[.085,0,0,0],b:[.15,.9],c:[.75,.2,.5,.018],f:{s:.3,p:1,j:.05,t:.26,l:.042,n:3,o:.18},e:{r:.006,l:.05,v:[.95,1.2,.3],b:1}}};
 // Left hand on the slide or loading handle. at, fingers, knuckles, and which part follows it how far
-const RK=(at,part,go,f=[.8,.22,-.56],a=[-.5,.1,-.86])=>({at,part,go,f,a}),RKS={
- deagle:RK([-.002,.066,.028],'slide',.043),glock:RK([-.002,.056,.03],'slide',.032),p250:RK([-.002,.082,.03],'slide',.03),usp:RK([-.002,.058,.03],'slide',.031),
- ak:RK([.022,.052,-.1],'slide',.07,[.74,.46,-.5]),m4:RK([-.004,.068,.06],'ch',.055),m4s:RK([-.004,.068,.06],'ch',.055),mp9:RK([-.02,.05,-.075],'ch',.045,[.74,.46,-.5]),p90:RK([-.034,.018,-.055],'ch',.045,[.75,-.1,-.65],[.2,-.95,.2])};
+const RK=(at,part,go,f=[.9,-.14,-.42],a=[-.42,.0,-.9])=>({at,part,go,f,a}),RKS={
+ deagle:RK([-.012,.084,.028],'slide',.043),glock:RK([-.012,.073,.03],'slide',.032),p250:RK([-.012,.099,.03],'slide',.03),usp:RK([-.012,.074,.03],'slide',.031),
+ ak:RK([.010,.076,-.114],'slide',.07,[.93,-.12,-.34],[-.34,0,-.94]),m4:RK([-.012,.089,.06],'ch',.055),m4s:RK([-.012,.089,.06],'ch',.055),mp9:RK([-.03,.074,-.075],'ch',.045,[.74,.46,-.5]),p90:RK([-.034,.018,-.055],'ch',.045,[.75,-.1,-.65],[.2,-.95,.2])};
 const NORK=RK([0,0,0],'',0);
 // One row per moment: fraction, then turn (muzzle up, sideways, roll) and move (right, up, back). In between the gun flows through them.
 // Draw, over the gun's draw time. c: hand lets go of its start, fully back, let go, hand home. l: the left hand joins between these two. b: bolt from, to
@@ -69,7 +69,6 @@ function gunParts(){const G=Kit.guns;
   // moves the triangles that pass the test into a part of their own
   const cut=(k,from,name,ok)=>{const src=G[k].children.find(c=>c.name===from),out=new THREE.Group();src.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,p=g.attributes.position,ix=g.index?g.index.array:null,n=ix?ix.length:p.count,a=[],b=[];for(let i=0;i<n;i+=3){let y=1;for(let j=0;j<3&&y;j++){const v=ix?ix[i+j]:i+j;y=ok(p.getX(v),p.getY(v),p.getZ(v),m.userData.mt)}const t=y?a:b;for(let j=0;j<3;j++)t.push(ix?ix[i+j]:i+j)}if(!a.length)return;const h=g.clone();h.setIndex(a);const q=new THREE.Mesh(h);q.userData.mt=m.userData.mt;q.castShadow=q.receiveShadow=true;out.add(q);m.geometry=g.clone();m.geometry.setIndex(b)});let w=G[k].children.find(c=>c.name===name);if(!w){w=new THREE.Group();w.name=name;G[k].add(w)}w.add(out);return out.children.length};
   const put=(k,name,geo,mt,x,y,z,rx=0)=>{let w=G[k].children.find(c=>c.name===name);if(!w){w=new THREE.Group();w.name=name;G[k].add(w)}const m=new THREE.Mesh(geo);m.geometry.rotateX(rx);m.geometry.translate(x,y,z);m.userData.mt=mt;m.castShadow=m.receiveShadow=true;w.add(m)},cyl=(r,l)=>new THREE.CylinderGeometry(r,r,l,16),box=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
-  cut('ak','body','slide',(x,y,z)=>x>.0215&&y>.02&&z<.02&&z>-.2);
   for(const k of['m4','m4s'])cut(k,'body','ch',(x,y,z,m)=>/^steel/.test(m)&&z>.069&&z<.093&&y>.052&&y<.067);
   cut('awp','body','mag',(x,y,z,m)=>/^dark/.test(m)&&y<-.029&&z<-.0655&&z>-.131&&y>-.085);
   put('scout','mag',box(.022,.05,.075),'mag',0,-.035,.155);
