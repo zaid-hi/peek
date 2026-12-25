@@ -90,7 +90,7 @@ const _up=new V3(0,1,0);
 // what somebody brings this round, from the rules and their own picks
 const loadout=(r,prim,sec)=>{const m=G.cfg.mode;if(m==='pistol')return[null,sec];if(m==='snipe')return[GUNS[prim].c==='sniper'?prim:'awp',sec];if(m==='mix'){let x=(G.cfg.seed||1)+Math.floor(r/2)*7919;const n=()=>x=(x*48271)%2147483647;n();return[PRIM[n()%PRIM.length],SEC[n()%SEC.length]]}return[prim,sec]};
 let buyT=0;
-const KORD=[...Object.keys(LUX),...Object.keys(KNAME).filter(k=>!LUX[k])];
+const KORD=[...Object.keys(LUX),...Object.keys(KNAME).filter(k=>!LUX[k])],PALL=[...PRIM,...SEC,...KORD];
 const buyList=()=>{const m=G.cfg.mode;if(buyT===1)return[m==='own'||m==='snipe'?['Main gun',()=>buy(2),0,m==='snipe'&&GUNS[S.prim].c!=='sniper'?'awp':S.prim]:null,m!=='mix'?['Pistol',()=>buy(3),0,S.sec]:null,['Knife',()=>buy(4),0,S.knife]].filter(Boolean);
   if(buyT===2)return PRIM.filter(k=>m!=='snipe'||GUNS[k].c==='sniper').map(k=>[GUNS[k].n,()=>pickG('prim',k),S.prim===k,k]);if(buyT===3)return SEC.map(k=>[GUNS[k].n,()=>pickG('sec',k),S.sec===k,k]);const L=KORD.map(k=>[KNAME[k],()=>pickG('knife',k),S.knife===k,k]),i=buyT-4,n=Math.ceil(L.length/8);return[...L.slice(i*8,i*8+8),[i+1<n?'More knives':'First knives',()=>buy(i+1<n?buyT+1:4)]]};
 function buy(t){buyT=G.on&&!me.dead&&G.st!=='end'?t:0;const e=$('#buy');e.hidden=!buyT;if(!buyT)return;$('#bh').textContent=['','Change loadout','Main gun','Pistol'][buyT]||'Knife '+(buyT-3)+' of '+Math.ceil(KORD.length/8);e.className=buyT===1?'few':'';$('#tip').textContent='';$('#bl').replaceChildren(...buyList().map(([n,,on,pk],i)=>{const l=document.createElement('li'),s=document.createElement('span');s.textContent=n;if(pk)l.append(PIC.el(pk));else l.classList.add('txt');l.append(s);if(on)l.classList.add('on');l.dataset.n=i+1;return l}));$('#bp').textContent=(MOB?'Tap one. ':'Press a number. ')+(G.st==='count'||G.cfg.range?'':'Guns change next round. ')+(MOB?'Guns closes this.':'B closes this.')}
@@ -190,7 +190,7 @@ function simTick(dt){const freeze=G.st==='count',I=me.in;if(G.st==='end')return;
     if(G.st==='live'&&foe.G.scope&&foe.zoom&&!bot.see)foe.zoom=0}}
   else if(net.live){foe.relT=Math.max(0,foe.relT-dt);if(foe.ground)foe.step+=foe.speed*dt}
   if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15)}if(foe.step<stepF)stepF=0}
-function loop(t){requestAnimationFrame(loop);if(PIC.q.length)PIC.tick();prevTick();const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;run(dt)}
+function loop(t){requestAnimationFrame(loop);if(PIC.q.length)PIC.tick();else if(!G.on&&!document.body.classList.contains('loading'))PIC.warm(PALL);prevTick();const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;run(dt)}
 function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
   if(G.on&&!idle){acc+=dt;while(acc>=TICK){simTick(TICK);acc-=TICK}G.t-=dt;clock(dt)}
   if(MOB)TOUCH.frame();

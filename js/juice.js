@@ -45,6 +45,8 @@ const PIC={w:288,h:108,c:{},q:[],g:{},
   // finish or effect colour changed: redraw what is on the page
   again(root){for(const e of root.querySelectorAll('canvas.pic')){const c=this.c[this.key(e.dataset.k)];if(c){const x=e.getContext('2d');x.clearRect(0,0,this.w,this.h);x.drawImage(c,0,0)}else this.q.push([e.dataset.k,e])}},
   tick(){let n;const t=performance.now();while((n=this.q.shift())){const[k,e]=n;if(!e.isConnected)continue;const id=this.key(k),c=this.c[id]||(this.c[id]=this.draw(k)),x=e.getContext('2d');x.clearRect(0,0,this.w,this.h);x.drawImage(c,0,0);if(performance.now()-t>5)return}},
+  // in the menu, draw the rest ahead of time, a few a second, so the loadout opens complete
+  warm(all){const t=performance.now();if(t<(this.wt||0))return;this.wt=t+120;for(const k of all){const id=this.key(k);if(!this.c[id]){this.c[id]=this.draw(k);return}}this.wt=t+1500},
   draw(k){const W=this.w,H=this.h,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
     if(!this.rt){this.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4});this.out=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false});this.px=new Uint8Array(W*H*4);this.cam=new THREE.OrthographicCamera(-1,1,1,-1,.01,4);this.sc=new THREE.Scene();
       this.m=new THREE.ShaderMaterial({vertexShader:VS_FULL,fragmentShader:'varying vec2 u;uniform sampler2D t;void main(){vec4 q=texture2D(t,u);vec3 c=q.rgb/max(q.a,.004)*1.5;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.4545)),q.a);}',uniforms:{t:{value:this.rt.texture}},depthTest:false,depthWrite:false,toneMapped:false});const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.m);q.frustumCulled=false;this.sc.add(q)}
