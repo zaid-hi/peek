@@ -104,16 +104,16 @@ for d in(3,7,14,24):k=1/d**.6;ao+=k*np.clip(sdf(P+N*d)/d,0,1);w+=k
 ao/=w
 # what each spot is made of: 0 cloth, 1 leather, 2 hard rubber, 3 strap, 4 sleeve
 b,g,c,st,tb,sv=parts(P);reg=np.argmin(np.stack([b,g,c,st,tb,sv]),0);mat=np.choose(reg,[0,2,0,3,3,4]);t,_,_=fore(P)
-pal=(mat==0)&(N[:,0]>-.05)&(P[:,2]>4);mat[pal]=1
+NS=grad(P,9);lw=np.clip(.5+(NS[:,0]+.12)*1.6,0,1);lw=np.minimum(lw,np.clip(.5+(P[:,2]-6)/14,0,1));lw=np.where(mat==0,lw,0)
 for f in range(4):
     for j,wd in((0,(4.2,7.6,13)),(1,(3.4,6.6,8.5))):
-        cc=J[f][j]*.42+J[f][j+1]*.58+A(-RAD[f][j]*.82,0,0);mat[(np.linalg.norm((P-cc)/np.array(wd)/1.1,axis=1)<1.02)&(N[:,0]<-.3)&(mat==0)]=1
+        cc=J[f][j]*.42+J[f][j+1]*.58+A(-RAD[f][j]*.82,0,0);lw=np.where((N[:,0]<-.2)&(mat==0),np.maximum(lw,np.clip(.5+(1.05-np.linalg.norm((P-cc)/np.array(wd)/1.1,axis=1))*1.5,0,1)),lw)
 # bones: 0 hand, 1 forearm, 2.. fingers three each, 14.. thumb
 W=np.zeros((len(P),17));sm=lambda x:np.clip(x,0,1)**2*(3-2*np.clip(x,0,1))
 df=np.stack([np.minimum.reduce([cap(P,J[f][j],J[f][j+1],RAD[f][j],RAD[f][j+1]) for j in range(3)]) for f in range(4)]);who=np.argmin(df,0)
 hd=np.ones(len(P))
 for f in range(4):
-    m=who==f;dr=J[f][3]-J[f][0];dr/=np.linalg.norm(dr);z=(P-J[f][0])@dr;a=[sm((z+7)/16),sm((z-LEN[f][0]+6)/12),sm((z-LEN[f][0]-LEN[f][1]+5)/10)];a[0]=np.where(reg==1,0,a[0])
+    m=who==f;dr=J[f][3]-J[f][0];dr/=np.linalg.norm(dr);z=(P-J[f][0])@dr;a=[sm((z+10)/21),sm((z-LEN[f][0]+10)/20),sm((z-LEN[f][0]-LEN[f][1]+8)/16)];a[0]=np.where(reg==1,0,a[0])
     for j in range(3):W[m,2+3*f+j]=(a[j]-(a[j+1] if j<2 else 0))[m]
     hd[m]=1-a[0][m]
 dt=np.minimum.reduce([cap(P,TH[j],TH[j+1],TR[j],TR[j+1]) for j in range(3)])
@@ -125,7 +125,7 @@ W*=(1-tw)[:,None];hd=hd*(1-tw)
 for j in range(3):W[:,14+j]=tw*(a[j]-(a[j+1] if j<2 else 0))
 hd=hd+tw*(1-a[0]);fw=sm((t+4)/34);W[:,0]=hd*(1-fw);W*=(1-0*fw)[:,None];W[:,1]=fw;W/=W.sum(1)[:,None]
 o=np.argsort(-W,1)[:,:4];ww=np.take_along_axis(W,o,1);ww/=ww.sum(1)[:,None];wq=np.round(ww*255).astype(int);wq[:,0]+=255-wq.sum(1)
-raw=np.round(P*100).astype('<i2').tobytes()+T.astype('<u2').tobytes()+np.round(N*127).astype('i1').tobytes()+np.stack([mat*60,np.round(ao*255)],1).astype('u1').tobytes()+o.astype('u1').tobytes()+wq.astype('u1').tobytes()
+raw=np.round(P*100).astype('<i2').tobytes()+T.astype('<u2').tobytes()+np.round(N*127).astype('i1').tobytes()+np.stack([mat*60,np.round(ao*255),np.round(lw*255)],1).astype('u1').tobytes()+o.astype('u1').tobytes()+wq.astype('u1').tobytes()
 z=zlib.compressobj(9,zlib.DEFLATED,-15);d=z.compress(raw)+z.flush();r2=lambda v:[round(float(x),2) for x in v]
 meta={'n':len(P),'t':len(T),'sp':SP,'j':[[r2(q) for q in f[:3]] for f in J]+[[r2(q) for q in TH[:3]]],'f':r2(A(0,0,-6))}
 (R/'data/hand.js').write_text('// First-person glove, made by tools/make_hands.py\nconst HANDM='+json.dumps(meta,separators=(',',':'))+',HANDZ="'+base64.b64encode(d).decode()+'";\n')

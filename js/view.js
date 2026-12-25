@@ -80,7 +80,7 @@ class View{
     this.arms(...gunInspect.hands(this,gi,{hand:pt(H.R,Ro),gF:d(mix(H.Rf,0,0,B&&B.f,bo)),gA:d(mix(H.Ra,0,0,B&&B.a,bo)),trig:1,fc:bo>.01?[lerp(.45,.95,bo),1,1,1,1]:sq?[.45+sq,1,1,1,1]:null,elbow:new V3(.8+k[0]*3,-1,.2+k[0]*2)},{hand:pt(H.L,Lo),gF:d(mix(H.Lf,H.MLf,mL,Q.f,q)),gA:d(mix(H.La,H.MLa,mL,Q.a,q)),fc:flat<1?[flat,flat,flat,flat,flat]:null,elbow:new V3(-.55-k[0]*3,-1,.1+k[0]*2)},G,w))}
   arms(R,L){this.root.updateMatrixWorld(true);this.rig.arm('R',R,this.qc);this.rig.arm('L',L,this.qc);this.glove('R',R);this.glove('L',L)}
   // the glove takes the wrist and forearm the rig solved, then closes its own fingers
-  glove(s,h){const r=this.rig,M=r.LM[s],w=this.root.worldToLocal(r.wp(s+'_Hand')),q=qF(h.gF,h.gA),fq=M.fq.clone().multiply(M.hi),fc=h.fc,c=h.curl||1;_gc[0]=(fc?fc[0]:h.trig?.45:1)*c;for(let i=1;i<4;i++)_gc[i]=(fc?fc[i]:1)*c;this.hd[s].set(w,q,fq,_gc,THUMB[s])}
+  glove(s,h){const r=this.rig,M=r.LM[s],w=this.root.worldToLocal(r.wp(s+'_Hand')),q=qF(h.gF,h.gA),fq=M.fq.clone().multiply(M.hi),fc=h.fc,c=h.curl||1;_gc[0]=(fc?fc[0]:h.trig?.45:1)*c;for(let i=1;i<4;i++)_gc[i]=(fc?fc[i]:1)*c;if(h.k){const t=fc[4];for(let j=0;j<3;j++)for(let i=0;i<2;i++)_gt[j][i]=THUMB.K[j][i]*t}this.hd[s].set(w,q,fq,_gc,h.k?_gt:THUMB[s],h.k?FIST:CURL)}
   // puts a knife where a pose says: turned about its own balance point, then moved off the hand if it is in the air
   place(G,p,P,Q){const u=G.userData,e=p[17],r=p[18];Knife.set(G,p);_q.setFromAxisAngle(_X,e).multiply(_r.setFromAxisAngle(_Y,r));_a.copy(u.at.position);_b.copy(_a).applyQuaternion(_q);const K=KAT[this.name];
     G.position.set(K[0]+p[14]+_a.x-_b.x,K[1]+p[15]+_a.y-_b.y,K[2]+p[16]+_a.z-_b.z).applyQuaternion(Q).add(P);G.quaternion.copy(Q).multiply(_q)}
@@ -102,7 +102,7 @@ class View{
     const x=(X,Y,Z)=>new V3(X,Y,Z).applyQuaternion(Q),fc=[p[9]+Math.sin(ph)*rl*loose,p[10]+Math.sin(ph-.7)*rl*loose,p[11]+Math.sin(ph-1.4)*rl*loose,p[12]+Math.sin(ph-2.1)*rl*loose,p[13]+Math.cos(ph)*rl*.6*loose];
     // the free hand drifts after the other one, balances the swing and pumps while running
     const hx=this.hx.to(p[19]-(p[0]-.13)*.12,dt),hy=this.hy.to(p[20]+(p[1]+.12)*.16,dt),hz=this.hz.to(p[21],dt),lf=clamp(Math.hypot(this.hx.v,this.hy.v,this.hz.v)*.5,0,.25);
-    this.arms({hand:P.clone(),gF:x(0,0,-1),gA:x(0,-1,0),fc,elbow:new V3(.9,-1,.35)},{hand:new V3(-.23+hx-Math.max(0,-w.ln)*.01-w.bx*.014+w.sx*.6,-.31+hy+w.jy*1.6+w.by*.007+w.sy+w.br*.002,-.34+hz+w.bx*.05),gF:new V3(.35+hx*2,.25+hy*3,-.9).normalize(),gA:new V3(.25,-.95,-.15+hx).normalize(),fc:[.82-lf+w.br*.02,.92-lf*.8+w.br*.03,1-lf*.5+w.br*.02,1.02-lf*.3,.95-lf],elbow:new V3(-.7,-1,.2)});
+    this.arms({hand:P.clone(),gF:x(0,0,-1),gA:x(0,-1,0),fc,k:1,elbow:new V3(.9,-1,.35)},{hand:new V3(-.23+hx-Math.max(0,-w.ln)*.01-w.bx*.014+w.sx*.6,-.31+hy+w.jy*1.6+w.by*.007+w.sy+w.br*.002,-.34+hz+w.bx*.05),gF:new V3(.35+hx*2,.25+hy*3,-.9).normalize(),gA:new V3(.25,-.95,-.15+hx).normalize(),fc:[.82-lf+w.br*.02,.92-lf*.8+w.br*.03,1-lf*.5+w.br*.02,1.02-lf*.3,.95-lf],elbow:new V3(-.7,-1,.2)});
     // blur
     const gh=this.gh[this.name],fast=c&&dt>0?clamp((rate-9)/12,0,1):0;for(let i=0;i<GHOSTS;i++){const g=gh[i];g.visible=fast>.02&&+S.q>0;if(!g.visible){if(g.parent)this.root.remove(g);continue}if(!g.parent)this.root.add(g);const q=this.gq||(this.gq=new Float32Array(PN));sample(c,Math.max(0,this.ct-(i+1)*.0024),q);if(bl){for(let j=0;j<PN;j++)q[j]+=p[j]-n[j]}put(q,_p2,_q2);this.place(g,q,_p2,_q2);const mm=Knife.mc['me'+(i+1)],op=fast*.3*(1-i/(GHOSTS+.5));for(const k in mm)mm[k].opacity=op}
     // streak: the same swing, sampled a few moments back
@@ -110,4 +110,4 @@ class View{
   muzzle(o=new V3()){const G=this.cur;G.updateWorldMatrix(true,true);return G.userData.gun?G.userData.gun.localToWorld(o.set(...G.userData.H.muzzle)):o.set(0,0,0)}
   port(){const G=this.cur;G.updateWorldMatrix(true,true);return G.userData.gun.localToWorld(new V3(...G.userData.H.port))}
 }
-const _gc=[1,1,1,1],_X=new V3(1,0,0),_Y=new V3(0,1,0),_a=new V3(),_b=new V3(),_o=new V3(),_p=new V3(),_p2=new V3(),_q=new Q4(),_r=new Q4(),_h=new Q4(),_q2=new Q4();
+const _gc=[1,1,1,1],_gt=[[0,0,0],[0,0,0],[0,0,0]],_X=new V3(1,0,0),_Y=new V3(0,1,0),_a=new V3(),_b=new V3(),_o=new V3(),_p=new V3(),_p2=new V3(),_q=new Q4(),_r=new Q4(),_h=new Q4(),_q2=new Q4();

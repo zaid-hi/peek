@@ -85,8 +85,9 @@ const Town={
   const rows=[...new Set(cut.map(c=>c.row))];let yb=0;for(const y of rows){const R=cut.filter(c=>c.row===y),a=Math.min(...R.map(c=>c.y0)),b=R[0].y1;this.pane(T,F,wall,0,len,yb,a,0);let u=0;for(const c of R){this.pane(T,F,wall,u,c.u0,a,b,0);if(c.y0>a)this.pane(T,F,wall,c.u0,c.u1,a,c.y0,0);u=c.u1}this.pane(T,F,wall,u,len,a,b,0);yb=b}
   this.pane(T,F,wall,0,len,yb,h,0);
   for(const c of cut){const q=r(),s={...st,closed:!c.door&&q<.28,open:q>=.28&&q<.8&&!c.door,bars:!c.door&&q>=.8};this.hole(T,F,c.u0,c.u1,c.y0,c.y1,wall,s);
-   if(c.door){const a=c.u0-.55,b=c.u1+.55;this.slab(T,F,'trim',a,b,c.y0-.2,c.y0-.04,0,.95,.5);for(const u of[a+.15,b-.27])this.slab(T,F,'trim',u,u+.12,c.y0-.42,c.y0-.2,0,.6,.5);this.rail(T,F,a+.02,b-.02,c.y0-.04,.93);if(r()<.7)T.put('pot',F,a+.3,c.y0-.04,.6,0,1)}
-   else if(r()<.24)T.put('ac',F,(c.u0+c.u1)/2+(r()-.5)*.2,c.y0-.98,0,0,1)}
+   if(c.door){const a=c.u0-.55,b=c.u1+.55;this.slab(T,F,'trim',a,b,c.y0-.2,c.y0-.04,0,.95,.5);for(const u of[a+.15,b-.27])this.slab(T,F,'trim',u,u+.12,c.y0-.42,c.y0-.2,0,.6,.5);this.rail(T,F,a+.02,b-.02,c.y0-.04,.93);for(let u=a+.22;u<b-.15;u+=.3+r()*.4)if(r()<.62){const z=1+r()*.35,f=r()<.5?'bush':'flower';T.put('pot',F,u,c.y0-.04,.74,0,z);T.put(f,F,u,c.y0-.04,.74,.01+r()*6,z*1.1)}}
+   else if(r()<.26)T.put('ac',F,(c.u0+c.u1)/2+(r()-.5)*.2,c.y0-1.16)
+   else if(r()<.3)for(const u of[.2,.5,.8])if(r()<.8){T.put('pot',F,c.u0+(c.u1-c.u0)*u,c.y0,.09,0,.5);T.put(r()<.6?'flower':'bush',F,c.u0+(c.u1-c.u0)*u,c.y0,.09,.01+r()*6,.72)}}
   // a string course and a drainpipe
   this.slab(T,F,'trim',0,len,4.28,4.42,-.02,.06,.5);if(len>4&&r()<.75){const u=r()<.5?.22:len-.22;T.pipe([[F.o[0]+F.u[0]*u+n[0]*.1,.2,F.o[1]+F.u[1]*u+n[1]*.1],[F.o[0]+F.u[0]*u+n[0]*.1,h-.1,F.o[1]+F.u[1]*u+n[1]*.1]],.05,'zinc');for(let y=4.6;y<h;y+=1.9)this.slab(T,F,'iron',u-.075,u+.075,y,y+.035,0,.16)}},
  // sides: which faces can be seen, as [nx,nz]

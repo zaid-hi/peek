@@ -42,7 +42,10 @@ class World{
     ['#4f6d58','#5b7d8c','#7a5236'].forEach((c,i)=>{const q=v('painted_metal_shutter','#fff');q.color.set(c).multiplyScalar(2.6);m['shut'+i]=q});
     m.frame=pl('#d8d0be',{roughness:.7});m.framew=pl('#6b4a33',{roughness:.8});m.iron=pl('#2b2a29',{roughness:.6,metalness:.6});m.zinc=pl('#8d8f8d',{roughness:.5,metalness:.55},.6);m.glass=pl('#12181b',{roughness:.12,metalness:.1},.1);m.glassl=pl('#5d5a50',{roughness:.25},.5);
     m.tankb=pl('#2d3236',{roughness:.6},.5);m.tankw=pl('#c9c6bb',{roughness:.65},.6);m.wire=pl('#1b1a19',{roughness:.9},0);
+    ['#d9d5cb','#6f8494','#a35646','#c7b48a'].forEach((c,i)=>{m['cloth'+i]=pl(c,{roughness:.95,side:2},.3)});m.kit=Skin.plain(await pbr('kit',false,{roughness:.75,metalness:0}),.3);await this.fit();
     this.pm=new THREE.PMREMGenerator(this.R);this.sky={};for(const k of['sky0','sky1'])this.sky[k]=await this.mkSky(k)}
+  async fit(){const a=atob(KITZ),z=new Uint8Array(a.length);for(let i=0;i<a.length;i++)z[i]=a.charCodeAt(i);const b=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();let o=0;this.kit={};
+    for(const k in KITM){const[n,m]=KITM[k],v=new Int16Array(b,o,n*8),i=new Uint16Array(b,o+n*16,m),p=[],q=[],u=[];o+=n*16+m*2;let z0=9,z1=-9;for(let j=0;j<n;j++){for(let c=0;c<3;c++){p.push(v[c*n+j]/8000);q.push(v[(c+3)*n+j]/30000)}u.push(v[6*n+j]/32767,v[7*n+j]/32767);z0=Math.min(z0,p[j*3+2]);z1=Math.max(z1,p[j*3+2])}this.kit[k]={p,n:q,u,i:[...i],z0,z1}}}
   async grey(n){const t=await tex(n,true,true),c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');x.filter='grayscale(1) brightness(2.1)';x.drawImage(t.image,0,0);const r=t.clone();r.image=c;r.needsUpdate=true;return r}
   // the sky photo, a little paler, with haze near the horizon
   async mkSky(k){const t=await tex(k,true),c=document.createElement('canvas');c.width=4096;c.height=2048;const x=c.getContext('2d');x.filter=k==='sky0'?'saturate(.62) brightness(1.12)':'saturate(.8) brightness(1.05)';x.drawImage(t.image,0,0,4096,1100);x.filter='none';
@@ -77,7 +80,14 @@ class World{
   cable(a,b,sag,r=.011){const A=new V3(...a),B=new V3(...b),P=[];for(let i=0;i<=14;i++){const t=i/14,p=A.clone().lerp(B,t);p.y-=sag*4*t*(1-t);P.push(p)}this.geo('wire',new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P),28,r,5))}
   tank(x,y,z,r,h,m){for(const[a,b,c,d]of[[r,r,h,.28],[r*1.03,r*1.03,.05,.28+h*.3],[r*1.03,r*1.03,.05,.28+h*.62],[r*.34,r*.98,.2,.28+h],[r*.3,r*.3,.08,.28+h+.2]]){const g=new THREE.CylinderGeometry(a,b,c,22);g.translate(x,y+d+c/2,z);this.geo(m,g)}for(const s of[-1,1])this.block('cap',[x+s*r*.6-.08,y,z-r*.8],[x+s*r*.6+.08,y+.28,z+r*.8],{s:.5},2);this.pipe([[x+r+.05,y,z],[x+r+.05,y+.28+h*.8,z],[x+r*.9,y+.28+h*.8,z]],.025,'zinc')}
   aerial(x,y,z,h,a){const c=Math.cos(a),s=Math.sin(a),P=(u,v)=>[x+c*u,v,z+s*u];this.pipe([[x,y,z],[x,y+h,z]],.016,'iron',FAR,5);this.pipe([P(-.55,y+h-.1),P(.6,y+h-.1)],.01,'iron',FAR,4);for(let i=0;i<7;i++){const u=-.5+i*.17,l=.3-.022*i;this.pipe([[x+c*u-s*l,y+h-.1,z+s*u+c*l],[x+c*u+s*l,y+h-.1,z+s*u-c*l]],.006,'iron',FAR,3)}}
-  put(k,F,u,y,d,a,s){const K=this.kit&&this.kit[k];if(!K)return;const o=K.clone();o.position.set(F.o[0]+F.u[0]*u+F.n[0]*d,y,F.o[1]+F.u[1]*u+F.n[1]*d);o.rotation.y=Math.atan2(F.n[0],F.n[1])+a;o.scale.setScalar(s);this.g.add(o)}
+  // a ready-made fitting from data/kit.js, its back against the wall. a: turn, s: size
+  put(k,F,u,y,d=0,a=0,s=1){const K=this.kit[k],q=this.bat.kit||(this.bat.kit={p:[],n:[],u:[],s:[],i:[]}),B=q.p.length/3,A=Math.atan2(F.n[0],F.n[1])+a,c=Math.cos(A),e=Math.sin(A),D=d-(a||d?0:K.z0*s),x=F.o[0]+F.u[0]*u+F.n[0]*D,z=F.o[1]+F.u[1]*u+F.n[1]*D,h=this.shade(x+F.n[0]*(K.z1*s+.05),y+.1,z+F.n[1]*(K.z1*s+.05),[F.n[0],0,F.n[1]]);
+    for(let i=0;i<K.p.length;i+=3){const X=K.p[i]*s,Z=K.p[i+2]*s,m=K.n[i],o=K.n[i+2];q.p.push(x+X*c+Z*e,y+K.p[i+1]*s,z-X*e+Z*c);q.n.push(m*c+o*e,K.n[i+1],-m*e+o*c);q.s.push(...h)}for(const v of K.u)q.u.push(v);for(const v of K.i)q.i.push(B+v)}
+  // washing hung on a line between two walls
+  laundry(a,b,r){const A=new V3(...a),D=new V3(...b).sub(A),L=D.length(),sag=.05*L;this.cable(a,b,sag,.006);D.divideScalar(L);const n=[-D.z,0,D.x],at=t=>[A.x+D.x*t,A.y+D.y*t-sag*4*(t/L)*(1-t/L),A.z+D.z*t];
+    for(let t=.7;t<L-1.2;){const w=.38+r()*.55,h=.5+r()*.5,c='cloth'+(r()*4|0),q=this.bat[c]||(this.bat[c]={p:[],n:[],u:[],s:[],i:[]}),B=q.p.length/3,f=r()*6,NX=8,NY=6,sh=this.shade(...at(t+w/2),[0,1,0]);
+      for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const u=i/NX,v=j/NY,p=at(t+u*w),k=Math.sin(u*9+f)*.035*v+Math.sin(u*4+f*2+v*2)*.03*v+.05*v*v,pin=.02*Math.sin(u*PI)*(1-v),sl=Math.cos(u*9+f)*.3*v+Math.cos(u*4+f*2+v*2)*.14*v;q.p.push(p[0]+n[0]*k,p[1]-v*h-pin,p[2]+n[2]*k);const g=new V3(n[0]-D.x*sl,.05,n[2]-D.z*sl).normalize();q.n.push(g.x,g.y,g.z);q.u.push(u*w,v*h);q.s.push(...sh)}
+      for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=B+j*(NX+1)+i;q.i.push(k,k+NX+1,k+1,k+1,k+NX+1,k+NX+2)}t+=w+.06+r()*.35}}
   block(mat,a,b,sc={s:.5},flat,skip=''){const[x,y,z]=a,w=b[0]-x,h=b[1]-y,d=b[2]-z,X=b[0],Y=b[1],Z=b[2];
     skip.includes('f')||this.face(mat,[x,y,Z],[w,0,0],[0,h,0],[0,0,1],sc,flat);skip.includes('b')||this.face(mat,[X,y,z],[-w,0,0],[0,h,0],[0,0,-1],sc,flat);
     skip.includes('r')||this.face(mat,[X,y,Z],[0,0,-d],[0,h,0],[1,0,0],sc,flat);skip.includes('l')||this.face(mat,[x,y,z],[0,0,d],[0,h,0],[-1,0,0],sc,flat);
@@ -105,6 +115,9 @@ class World{
     this.cable([-W/2-.4,6.6,-L*.45],[-W/2-.4,6.9,L*.45],.5);this.cable([W/2+.4,6.8,-L*.45],[W/2+.4,6.4,L*.45],.6);
     // closed shutters and pipes on the arena walls
     for(const s of[1,-1]){const F={o:[s*W/2,0],u:[0,s],n:[-s,0]};for(const z of[-L*.28,L*.13]){Town.pane(this,F,'painted_metal_shutter',z-1.15,z+1.15,.02,2.5,.012,.5,0);for(const[a,b,c,d]of[[z-1.29,z-1.15,0,2.5],[z+1.15,z+1.29,0,2.5],[z-1.34,z+1.34,2.5,2.72]])Town.slab(this,F,'trim',a,b,c,d,0,.05,.5,1)}
-      this.pipe([[s*(W/2-.06),0,s*L*.36],[s*(W/2-.06),4.6,s*L*.36]],.05,'zinc',[.05,.045,.035,.6],12);for(const y of[.6,2.3,4])Town.slab(this,F,'iron',L*.36-.08,L*.36+.08,y,y+.04,0,.115)}}
+      this.pipe([[s*(W/2-.06),0,s*L*.36],[s*(W/2-.06),4.6,s*L*.36]],.05,'zinc',[.05,.045,.035,.6],12);for(const y of[.6,2.3,4])Town.slab(this,F,'iron',L*.36-.08,L*.36+.08,y,y+.04,0,.115);
+      this.put('box',F,L*.36-.45*s-.35,1.5);this.put('lamp',F,-L*.28,3.05);this.put('lamp',F,L*.13,3.05)}
+    // washing across the street, above anything that matters
+    for(const z of[-L*.3,L*.06,L*.34])this.laundry([-W/2-.45,6+r()*.5,z],[W/2+.45,6.2+r()*.5,z+(r()-.5)*3],r)}
 }
 const _n=new V3(),FAR=[.05,.042,.03,.85],DEEP=[.05,.042,.03,.22];
