@@ -9,10 +9,16 @@ const BOLTS=[[.25,'boltup'],[.42,'boltback'],[.72,'boltfwd'],[.84,'boltdown']],R
 class Audio3{
   constructor(){this.b={};this.last={};this.vo=[[],[]];this.fires={};this.ex=0;this.ez=0;this.ey=0;this.lag=0;this.ready=typeof ASSETS==='undefined'?Promise.resolve():this.load()}
   // decoding needs no click from the player, so it runs while the menu loads. Guns first, the browser decodes on its own thread
-  async load(){let c;try{c=new(window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,48000)}catch(e){return}const L=Object.keys(ASSETS).filter(k=>k.endsWith('.snd'));
+  async load(){let c;try{c=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,48000)}catch(e){return}const L=Object.keys(ASSETS).filter(k=>k.endsWith('.snd'));
     for(let i=0;i<L.length;i+=6){await Promise.all(L.slice(i,i+6).map(async k=>{try{this.b[k.slice(0,-4)]=await c.decodeAudioData(bytes(k).buffer);delete ASSETS[k]}catch(e){}}));await new Promise(r=>setTimeout(r))}}
   // ctx: another context to draw into, for tests
-  init(ctx){if(this.c){this.c.resume();return}const c=this.c=ctx||new(window.AudioContext||webkitAudioContext)({latencyHint:'interactive'});this.out=c.createGain();
+  // Audio is optional. Some WebKit builds omit it, and a device may refuse a new context.
+  init(ctx){
+    if(this.c){this.c.resume().catch(()=>{});return}
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!ctx&&!Audio)return;
+    try{this.c=ctx||new Audio({latencyHint:'interactive'})}catch(e){return}
+    const c=this.c;this.out=c.createGain();
     // no compressor: it would dip and swell under a spray. Peaks above .7 are rounded off instead, one sample at a time
     this.out.gain.value=.25;const l=c.createWaveShaper(),k=new Float32Array(4097);for(let i=0;i<4097;i++){const x=(i/2048-1)*4,a=Math.abs(x);k[i]=Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))}l.curve=k;this.mv=c.createGain();this.out.connect(l).connect(this.mv).connect(c.destination);this.vol();
     // guns have their own channel, so a hit can push them down for a moment

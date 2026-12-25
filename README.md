@@ -2,7 +2,7 @@
 
 1v1 aim duel shooter for the browser, Counter-Strike style. Built 25-12-2026. Side project.
 
-**Play:** https://zaid-hi.github.io/peek/ or double-click `index.html`, in Chrome or Edge. Mouse and keyboard only. Needs internet for the font and for online duels.
+**Play:** https://zaid-hi.github.io/peek/ or double-click `index.html`, in Chrome or Edge. Use a mouse and keyboard on desktop. On phones and tablets, tap **Try it on this phone** and turn the device sideways. Touch controls are experimental and older devices may run out of memory. Needs internet for the font and for online duels.
 
 - Against the computer (Easy, Medium, Hard, Brutal) or one friend with a 5-letter code. Never more than two players.
 - Four slots: 1 main gun, 2 pistol, 3 knife, 4 molotov (one a round). Q goes to the last one, the mouse wheel cycles.
@@ -23,7 +23,8 @@
 
 ## Files
 - `js/sim.js` gun table, recoil, movement, damage. `js/bot.js` computer opponent. `js/maps.js` arenas, `js/town.js` the houses and rooftops around them. `js/body.js` soldier, gun holds and materials. `js/view.js` first-person view, reloads, blur. `js/hand.js` gloved hands and sleeves: grips and finger poses. `js/knife.js` knives, finishes and every knife animation as timed poses. `js/post.js` glow, colour, dust. `js/net.js` online. `js/audio.js` sound: recorded shots, reloads, hits and fire from `data/snd.js` (built by `tools/pack_snd.py`), the rest generated. `js/fx.js` effects. `js/gunanim.js` shot, draw, reload and bolt timing for each gun. `js/inspect.js` inspects. `js/fire.js` molotov. `js/juice.js` blood, helmet, damage numbers, kill card and feed. `js/cross.js` crosshair and share codes. `js/main.js` rounds, controls, menus.
-- `phone.html` what phones and tablets get instead of the game (sent there by the first lines of `index.html`): the full game runs an iPhone tab out of memory.
+- `phone.html` opens first on phones and tablets. It keeps invite codes and loads no 3D assets. The trial opens `index.html?touch=1` with smaller textures, lower drawing resolution and `js/touch.js` controls.
+- Touch controls use a left stick for movement, right drag to aim and buttons to fire, scope, reload, jump or crouch. Tap the weapon list to switch. Aim sensitivity is adjustable. Dragging slows by up to 35% over a visible opponent, with no automatic movement or changes to bullet paths. The game can run silently if the browser has no Web Audio support.
 - `js/hand.js` gloves. `DODGE` in there opens each finger just enough for a moving blade or loose handle to pass, and leaves still grips alone.
 - `data/*.js` packed models, guns, surfaces, skies (9 MB). Rebuild with `tools/convert_models.py` then `tools/pack.py`; guns with `tools/make_guns.py` then `tools/pack_guns.py`, hands with `tools/make_hands.py`, street fittings (air-con, lamps, pots, power boxes, bushes) with `tools/make_kit.py` (all Blender).
 - `index.html?t=1` turns on the test hooks (`window.__g`) and skips mouse capture.
