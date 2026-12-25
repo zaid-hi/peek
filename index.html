@@ -68,6 +68,8 @@
  <button class="big" id="done">Done</button></div></section>
 <section id="xset" class="panel" role="dialog" aria-modal="true" aria-labelledby="xh" hidden><div><h2 id="xh">Crosshair</h2><canvas id="xp" width="960" height="240"></canvas>
  <div class="seg" id="xpre" role="group" aria-label="Ready-made crosshairs"></div>
+ <div class="f"><span>Movement</span><div class="seg" data-key="cx"><button data-v="0">Static</button><button data-v="1">Dynamic</button><button data-v="2">When shooting</button></div></div>
+ <p class="hint" id="cxh"></p>
  <div class="f"><span>Shape</span><div class="seg" data-key="xs"><button data-v="0">Cross</button><button data-v="1">T</button><button data-v="2">Circle</button><button data-v="3">Square</button><button data-v="4">Dot</button></div></div>
  <div class="f" id="f-cs"><label for="s-cs">Size</label><input type="range" id="s-cs" min="0" max="12" step=".5"><output></output></div>
  <div class="f" id="f-cg"><label for="s-cg">Gap</label><input type="range" id="s-cg" min="-4" max="12" step=".5"><output></output></div>
@@ -78,7 +80,6 @@
  <div class="f"><label for="s-ca">Visibility</label><input type="range" id="s-ca" min="10" max="100" step="5"><output></output></div>
  <div class="f"><span>Outline</span><div class="seg" data-key="co"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
  <div class="f" id="f-cot"><label for="s-cot">Outline size</label><input type="range" id="s-cot" min=".5" max="3" step=".5"><output></output></div>
- <div class="f"><span>Open when inaccurate</span><div class="seg" data-key="cx"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
  <div class="f"><span>Follow recoil</span><div class="seg" data-key="cr"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
  <h3>Counter-Strike crosshair code</h3><div class="xcd"><input id="xcode" placeholder="CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx" aria-label="Crosshair code" spellcheck="false" autocomplete="off"><button id="xread">Load</button><button id="xcopy">Copy mine</button></div><p class="hint" id="xmsg" role="status">Paste a code from Counter-Strike, or copy yours for a friend.</p>
  <button class="big" id="xdone">Done</button></div></section>

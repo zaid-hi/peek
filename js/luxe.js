@@ -10,7 +10,7 @@ for(const k in LUX){const b=LUX[k].base;CLIPS[k]=CLIPS[b];KAT[k]=KAT[b];KNAME[k]
 const GLOWC=GLOW.map(g=>g&&g.map(c=>new THREE.Color(c)));
 const luxCol=(k,g)=>GLOWC[g|0]||(LUX[k]||LUX.mon).c;
 // one set of colours and one 'how alive is it' number for each player's knives
-const LUXU={};for(const u of['me','foe'])LUXU[u]={a:{value:new THREE.Color()},b:{value:new THREE.Color()},p:{value:0}};
+const LUXU={};for(const u of['me','foe','pic'])LUXU[u]={a:{value:new THREE.Color()},b:{value:new THREE.Color()},p:{value:0}};
 const luxPaint=(u,k,g)=>{const c=luxCol(k,g);LUXU[u].a.value.copy(c[0]);LUXU[u].b.value.copy(c[1])};
 const LUXM={
  // colour, metal, rough, then what the shader adds. d: paint, e: light. a, b: effect colours, fr: how edge-on, act: 0 still to 1 spinning, y: height in metres

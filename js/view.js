@@ -36,8 +36,8 @@ class View{
   get busy(){return this.kn?!!this.clip&&!this.kn.look.includes(this.clip):this.shT<GUNS[this.name].draw*.85}
   landed(v){this.jy.v-=clamp(v*.09,0,.75)}
   // one shot: every part of the kick starts from wherever it is now, so a spray thumps instead of jumping
-  fire(){const c=GUNS[this.name].c,A=GA[this.name],K=A.k,C=A.c,p=this.kp,j=.93+Math.random()*.14,sg=Math.random()<.5?-1:1,q=Math.random()*2-1;this.lookT=9;gunInspect.snap(this);this.heat=Math.min(1.6,this.heat+(c==='sniper'?1:.14));
-    this.ks.set(this.kc);this.kt=0;this.ej=1;p[0]=K.z*j;p[1]=K.y*j;p[2]=K.p*j;p[3]=K.w*q;p[4]=K.r*(c==='pistol'?.55+Math.random()*.6:sg*(.5+Math.random()*.6));p[5]=C[0]*j;p[6]=C[1]*q;p[7]=C[2]*sg*(.6+Math.random()*.4);p[8]=C[3];
+  fire(){const c=GUNS[this.name].c,A=GA[this.name],K=A.k,C=A.c,p=this.kp,ps=c==='pistol',j=ps?1:.93+Math.random()*.14,sg=ps||Math.random()<.5?1:-1,q=ps?1:Math.random()*2-1;this.lookT=9;gunInspect.snap(this);this.heat=Math.min(1.6,this.heat+(c==='sniper'?1:.14));
+    this.ks.set(this.kc);this.kt=0;this.ej=1;p[0]=K.z*j;p[1]=K.y*j;p[2]=K.p*j;p[3]=K.w*q;p[4]=K.r*(ps?1:sg*(.5+Math.random()*.6));p[5]=C[0]*j;p[6]=C[1]*q;p[7]=C[2]*sg*(ps?1:.6+Math.random()*.4);p[8]=C[3];
     // most of the camera kick is there on the very frame of the shot, the rest a few ms later
     const P=this.punch,h=(i)=>lerp(this.ks[i],p[i],.65);P.p=h(5);P.y=h(6);P.r=h(7);P.z=h(8)}
   // where the kick is now. The camera part never touches where bullets go: main.js adds V.punch to the picture only
@@ -56,7 +56,7 @@ class View{
   gun(a,dt,G,w){const{P,gun,H}=G.userData,T=this.tr,g=this.name,A=GA[g],c0=a.G.c,ps=c0==='pistol',sn=c0==='sniper',k=this.kc,kt=this.kt,tv=A.s[0];T.visible=false;
     // a shiver runs through the gun while the kick dies away, and the slide bumps it as it shuts
     const sh=kt<.3?A.k.sh*Math.exp(-kt*16)*Math.sin(kt*210):0,bu=!sn&&kt<.16?Math.sin(clamp((kt-A.s[3])/.045,0,1)*PI):0;
-    let x=w.sx+w.bx*.0065-w.ln*.007+sh*.6,y=w.sy-w.by*.0042+w.br*.0012+w.jy-w.cr*.006+k[1]-Math.sin(k[2])*A.k.L+sh*.5,z=k[0]+w.fb*.012-bu*(ps?.0045:.0015),rx=k[2]-w.sy*.9+w.jy*1.4-bu*(ps?.03:.004),ry=w.sx*1.3+w.bx*.006+k[3],rz=w.sx*1.5+k[4]-w.ln*.055+w.bx*.012+sh*3;
+    let x=w.sx+w.bx*.0065-w.ln*.007+sh*.6,y=w.sy-w.by*.0042+w.br*.0012+w.jy-w.cr*.006+k[1]-Math.sin(k[2])*A.k.L+sh*.5,z=k[0]+w.fb*.012-bu*(ps?.002:.0015),rx=k[2]-w.sy*.9+w.jy*1.4-bu*(ps?.006:.004),ry=w.sx*1.3+w.bx*.006+k[3],rz=w.sx*1.5+k[4]-w.ln*.055+w.bx*.012+sh*3;
     let mL=0;const Lo=[0,0,0],Ro=[0,0,0];for(const n in P){P[n].position.copy(P[n].userData.home);P[n].rotation.set(0,0,0);P[n].visible=true}
     // q: left hand on the slide or handle. bo: right hand on the bolt. pl: how far the left hand has pulled
     let q=0,bo=0,pl=0;const o=this.k6,D=DRAW[g],du=this.shT/a.G.draw,Q=RKS[g]||NORK,lock=ps&&a.ammo===0;let sl=!sn&&tv?cycle(A.s,kt):0;if(lock&&kt>A.s[1])sl=1;

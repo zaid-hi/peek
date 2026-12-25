@@ -51,6 +51,14 @@ body.free,body.free #c{cursor:none}
 @media(max-height:620px){#kc{bottom:31%;scale:.75}}
 @media(max-width:700px){.xcd{grid-template-columns:1fr 1fr}.xcd input{grid-column:1/3}#hp{left:14px}#am{right:14px}#hp b,#am b{font-size:30px}#hp i{width:64px}#sl .gi{display:none}#tip{top:96px;bottom:auto;max-width:90vw}#kc{bottom:33%}#spd{bottom:200px}}
 
+/* the mouse belongs to the game */
+body.held,body.held *{cursor:none!important}
+/* pictures of the weapons: buying and loadout */
+.pic{display:block;width:100%;height:auto;aspect-ratio:8/3;pointer-events:none}
+#buy{width:min(560px,46vw);min-width:300px;top:16%}#buy.few{width:210px;min-width:0}#buy ol{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#buy.few ol{grid-template-columns:1fr}
+#buy li{position:relative;padding:8px 8px 6px;border-radius:4px;background:#f1e8d814;border:2px solid transparent;text-align:center;font-size:14px;line-height:1.25}#buy li::before{position:absolute;left:8px;top:4px;margin:0;font-size:15px}#buy .on{border-color:var(--och)}#buy .on::after{content:none}#buy .txt{display:grid;place-items:center}#buy p{max-width:none}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.cards button{padding:5px 4px 4px;font-size:12px;line-height:1.2;min-width:0}.cards[data-key=knife]{grid-template-columns:repeat(5,1fr)}.cards[data-key=knife] button{padding:4px 1px 3px;font-size:11.5px;letter-spacing:-.01em}#kit .seg:not(.cards) button{padding:7px 9px;font-size:14px}
+
 /* ===== PHONES: on-screen controls (js/touch.js) =====
    Every rule from here to the end of the file needs body.mob, which only ?touch=1 sets. A computer never matches any of it.
    --sl --sr --st --sb are the notch and home-bar margins. tplay: a duel is on. tport: a duel is on and the phone is upright. */
@@ -82,9 +90,9 @@ body.mob #net,body.mob #net.bad{top:calc(48px + var(--st));right:auto;left:50%;t
 body.mob #tip{top:auto;bottom:calc(50px + var(--bo));left:46%;max-width:38vw;font-size:14px;padding:5px 12px 6px}
 body.mob #spd{bottom:118px;font-size:18px}
 body.mob #ban{top:17%}body.mob #ban h2{font-size:28px}body.mob #ban p{font-size:15px;margin-top:4px}
-body.mob #buy{left:50%;top:calc(56px + var(--st));transform:translateX(-50%);z-index:2;min-width:0;width:max-content;max-width:calc(100vw - 24px);padding:12px 14px;background:#14211ff7}
-body.mob #buy ol{display:grid;grid-template-columns:repeat(3,auto);gap:6px}
-body.mob #buy li{min-height:44px;display:grid;place-items:center;text-align:center;padding:4px 14px;border-radius:4px;background:#f1e8d814}
+body.mob #buy{left:50%;top:calc(56px + var(--st));transform:translateX(-50%);z-index:2;min-width:0;width:min(640px,calc(100vw - 24px));padding:12px 14px;background:#14211ff7}
+body.mob #buy ol{grid-template-columns:repeat(5,1fr)}body.mob #buy.few{width:min(480px,calc(100vw - 24px))}body.mob #buy.few ol{grid-template-columns:repeat(3,1fr)}@media(orientation:portrait){body.mob #buy ol{grid-template-columns:repeat(3,1fr)}}
+body.mob #buy li{min-height:44px;padding:4px 6px 6px}
 body.mob #buy li::before,body.mob #buy .on::after{content:none}body.mob #buy .on{background:var(--pl);color:var(--ink)}body.mob #buy p{max-width:none}
 /* the buttons and the stick */
 body.mob #tc{display:none;position:fixed;inset:0;pointer-events:none}body.mob.tplay #tc{display:block}

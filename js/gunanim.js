@@ -3,12 +3,13 @@
 // k: how far one shot throws the gun: z back, y up, p muzzle up, r roll, w sideways, a seconds to the peak,
 //    bw/bd how fast and how bouncy the push back settles, rw/rd the same for the muzzle, L metres in front of the grip that stay put (negative: behind it), sh shiver
 // s: slide or bolt: travel, seconds to fully back, starts forward, closed. c: camera kick in degrees: up, side, roll, z in metres, and how fast it settles
+// Pistols kick the same way every shot, as in CS:GO: r, w and the camera's side and roll are used as written, with no dice. They are home again in about a tenth of a second
 // f: flash: s size, p petals, j side jets, u jet pointing up, t tongue length, l seconds, n smoke puffs, o how thick. e: spent case: radius, length, right, up, back speed, b bottleneck
 const GA={
- deagle:{k:{z:.088,y:.004,p:.66,r:.1,w:.05,a:.013,bw:21,bd:.86,rw:17.5,rd:.8,L:-.05,sh:.004},s:[.043,.011,.04,.072],c:[1.2,.2,1,.018,15],f:{s:.3,p:2,j:.1,t:.2,l:.046,n:3,o:.2},e:{r:.0066,l:.031,v:[.75,1.75,.25]}},
- glock:{k:{z:.032,y:.002,p:.23,r:.05,w:.025,a:.012,bw:30,bd:.9,rw:25,rd:.75,L:-.05,sh:.0015},s:[.032,.009,.024,.05],c:[.32,.1,.25,.006,22],f:{s:.16,p:0,j:0,t:.12,l:.034,n:1,o:.13},e:{r:.0049,l:.019,v:[.8,1.35,.1]}},
- p250:{k:{z:.046,y:.003,p:.34,r:.07,w:.035,a:.012,bw:27,bd:.86,rw:22,rd:.74,L:-.05,sh:.002},s:[.03,.009,.026,.054],c:[.48,.12,.38,.008,20],f:{s:.2,p:0,j:0,t:.14,l:.038,n:2,o:.14},e:{r:.005,l:.021,v:[.85,1.45,.15]}},
- usp:{k:{z:.036,y:.002,p:.22,r:.045,w:.015,a:.016,bw:24,bd:.95,rw:19,rd:.9,L:-.06,sh:.001},s:[.031,.012,.034,.066],c:[.26,.06,.2,.005,20],f:{s:.06,p:0,j:0,t:.05,l:.024,n:2,o:.12,q:1},e:{r:.0058,l:.022,v:[.6,1.3,.2]}},
+ deagle:{k:{z:.088,y:.004,p:.45,r:.04,w:.015,a:.014,bw:33,bd:1,rw:29,rd:.92,L:-.05,sh:0},s:[.043,.011,.042,.082],c:[1.2,0,0,.018,15],f:{s:.3,p:2,j:.1,t:.2,l:.046,n:3,o:.2},e:{r:.0066,l:.031,v:[.75,1.75,.25]}},
+ glock:{k:{z:.032,y:.002,p:.19,r:.02,w:.008,a:.012,bw:44,bd:1,rw:40,rd:1,L:-.05,sh:0},s:[.032,.009,.03,.068],c:[.32,0,0,.006,22],f:{s:.16,p:0,j:0,t:.12,l:.034,n:1,o:.13},e:{r:.0049,l:.019,v:[.8,1.35,.1]}},
+ p250:{k:{z:.046,y:.003,p:.27,r:.03,w:.01,a:.012,bw:40,bd:1,rw:36,rd:1,L:-.05,sh:0},s:[.03,.009,.031,.07],c:[.48,0,0,.008,20],f:{s:.2,p:0,j:0,t:.14,l:.038,n:2,o:.14},e:{r:.005,l:.021,v:[.85,1.45,.15]}},
+ usp:{k:{z:.036,y:.002,p:.17,r:.02,w:.006,a:.014,bw:44,bd:1,rw:40,rd:1,L:-.06,sh:0},s:[.031,.011,.034,.072],c:[.26,0,0,.005,20],f:{s:.06,p:0,j:0,t:.05,l:.024,n:2,o:.12,q:1},e:{r:.0058,l:.022,v:[.6,1.3,.2]}},
  ak:{k:{z:.064,y:.003,p:.03,r:.045,w:.012,a:.014,bw:31,bd:.8,rw:27,rd:.62,L:.2,sh:.0022},s:[.07,.018,.03,.07],c:[.34,.12,.5,.012,22],f:{s:.21,p:1,j:.13,u:.12,t:.2,l:.034,n:1,o:.1},e:{r:.0056,l:.038,v:[1.7,1.0,.2],b:1}},
  m4:{k:{z:.034,y:.002,p:.018,r:.022,w:.008,a:.011,bw:37,bd:.85,rw:34,rd:.66,L:.2,sh:.0013},s:[0,.01,.02,.05],c:[.22,.08,.3,.008,24],f:{s:.19,p:1,j:.06,u:.09,t:.16,l:.03,n:1,o:.08},e:{r:.0048,l:.044,v:[1.5,.8,.7],b:1}},
  m4s:{k:{z:.026,y:.0015,p:.014,r:.014,w:.005,a:.018,bw:27,bd:1,rw:26,rd:.9,L:.2,sh:.0006},s:[0,.01,.02,.05],c:[.15,.05,.16,.005,20],f:{s:.07,p:0,j:0,t:.05,l:.022,n:1,o:.1,q:1},e:{r:.0048,l:.044,v:[1.4,.75,.6],b:1}},

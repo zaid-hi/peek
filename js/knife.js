@@ -4,7 +4,7 @@
 
 // Painted finishes, drawn by the graphics card from the object's own shape, so they need no pictures. One shared number switches them.
 const FINS=['plain','fade','doppler','tiger','marble','emerald','ruby','blaze'];
-const FINU={kme:{value:0},gme:{value:0},kfoe:{value:0},gfoe:{value:0}};
+const FINU={kpic:{value:0},gpic:{value:0},kme:{value:0},gme:{value:0},kfoe:{value:0},gfoe:{value:0}};
 // cloudy noise that tiles, worked out once
 const NOISE=(()=>{const N=256,d=new Uint8Array(N*N*4),r=(i=>()=>(i=(i*16807)%2147483647)/2147483647)(91),L=[[12,.5],[24,.27],[48,.15],[96,.08]].map(([n,w])=>[n,w,Float32Array.from({length:n*n},r)]);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=0;for(const[n,w,g]of L){const X=x/N*n,Y=y/N*n,i=Math.floor(X),j=Math.floor(Y),f=X-i,h=Y-j,u=f*f*(3-2*f),k=h*h*(3-2*h),q=(a,b)=>g[(b%n)*n+a%n];v+=w*lerp(lerp(q(i,j),q(i+1,j),u),lerp(q(i,j+1),q(i+1,j+1),u),k)}const o=(y*N+x)*4;d[o]=d[o+1]=d[o+2]=v*255;d[o+3]=255}

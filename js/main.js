@@ -17,7 +17,7 @@ function size(){const w=innerWidth,h=innerHeight,p=Math.min(devicePixelRatio,2)*
 addEventListener('resize',()=>{size();cross()});
 // drawX lives in cross.js
 let mk=0,mkL=.24,mkH=false,mkK=false;const mark=(head,kill)=>{mk=mkL=kill?.5:head?.36:.24;mkH=head;mkK=kill};
-let xop=0;function cross(){const c=X.canvas,d=devicePixelRatio,cx=Math.floor(c.width/2),cy=Math.floor(c.height/2);X.clearRect(cx-260*d,cy-330*d,520*d,490*d);if(!G.on||me.dead||G.st==='end')return;if(!me.zoom&&(me.kn||!me.G.scope)){let y=0,x=0,op=0;if(+S.cx&&!me.kn){op=Math.max(0,me.spread()-me.G.acc[me.cr>.6?1:0]-.002)*c.height/2/Math.tan(cam.fov*D2R/2);xop+=(Math.min(op,70*d)-xop)*.35}else xop=0;if(+S.cr&&!me.kn){const f=c.height/2/Math.tan(cam.fov*D2R/2);x=Math.tan((me.px*2-me.kx)*D2R)*f;y=Math.tan((me.py*2-me.ky)*D2R)*f}drawX(X,Math.round(cx+x),Math.round(cy-y),d,xop,innerHeight)}
+let xop=0;function cross(){const c=X.canvas,d=devicePixelRatio,cx=Math.floor(c.width/2),cy=Math.floor(c.height/2);X.clearRect(cx-260*d,cy-330*d,520*d,490*d);if(!G.on||me.dead||G.st==='end')return;if(!me.zoom&&(me.kn||!me.G.scope)){let y=0,x=0,op=0;if(+S.cx&&!me.kn){op=Math.max(0,+S.cx===2?me.pen-.002:me.spread()-me.G.acc[me.cr>.6?1:0]-.002)*c.height/2/Math.tan(cam.fov*D2R/2);xop+=(Math.min(op,70*d)-xop)*.35}else xop=0;if(+S.cr&&!me.kn){const f=c.height/2/Math.tan(cam.fov*D2R/2);x=Math.tan((me.px*2-me.kx)*D2R)*f;y=Math.tan((me.py*2-me.ky)*D2R)*f}drawX(X,Math.round(cx+x),Math.round(cy-y),d,xop,innerHeight)}
   // hit marker: snaps in large, settles, fades. White body, gold head, enemy colour for a kill
   if(mk>0){const u=1-mk/mkL,z=1+(mkK?.9:mkH?.7:.35)*Math.exp(-u*14),w=(mkK?3:mkH?2.6:2)*d,a=(mkK?9:7)*d*z,b=(mkK?21:mkH?17:12)*d*z;X.globalAlpha=Math.min(1,mk*7);X.lineCap='round';for(const[c,l]of[['#0009',w+2*d],[mkK?S.enemy:mkH?'#ffd34d':'#fff',w]]){X.strokeStyle=c;X.lineWidth=l;X.beginPath();for(const[i,j]of[[1,1],[1,-1],[-1,1],[-1,-1]]){X.moveTo(cx+i*a,cy+j*a);X.lineTo(cx+i*b,cy+j*b)}X.stroke()}X.globalAlpha=1}}
 
@@ -25,13 +25,16 @@ let xop=0;function cross(){const c=X.canvas,d=devicePixelRatio,cx=Math.floor(c.w
 const K={};let locked=false,wantLock=false,buf=0,trig=false,trig2=false,mdx=0,mdy=0;
 // Some built-in browsers (app previews, embedded pages) never hand over the mouse. "free" plays without capture: moving the mouse turns you, holding it near an edge keeps turning.
 let free=false,everLock=false,why='',mX=null,mY=0;const wait=t=>new Promise(r=>setTimeout(r,t));
-async function lock(){if(TEST){locked=true;return}if(MOB){freeOn();return}wantLock=true;if(free){freeOn();return}const c=$('#c');why='';if(!c.requestPointerLock){why='none';return}
-  for(let n=0;n<3&&!document.pointerLockElement;n++){if(n)await wait(n*200);try{await c.requestPointerLock(+S.raw&&n===0?{unadjustedMovement:true}:undefined);why='';return}catch(e){why=e&&e.name||'error'}}}
+async function lock(){if(TEST){locked=true;return}if(MOB){freeOn();return}wantLock=true;const c=$('#c');why='';if(!c.requestPointerLock){why='none';return}
+  for(let n=0;n<3&&!document.pointerLockElement;n++){if(n)await wait(n*200);try{await c.requestPointerLock(+S.raw&&n===0?{unadjustedMovement:true}:undefined);why='';free=false;return}catch(e){why=e&&e.name||'error';if(free)break}}if(free&&!document.pointerLockElement)freeOn()}
 function freeOn(){mX=null;locked=true;document.body.classList.add('free');hide('#pause');G.pause=false;last=now()}
 function letGo(){locked=false;document.body.classList.remove('free');trig=trig2=false;for(const k in K)K[k]=0;if(rel&&rel.t>0){rel=null;me.knT=0;me.drawT=.45;V.held=false;V.show('mol')}if(G.on&&G.st!=='end')openPause()}
 function edge(dt){if(!free||!locked||!G.on||me.dead||mX===null)return;const f=(v,m)=>{const b=Math.min(110,m*.14);return v<b?-Math.min(1,(b-v)/b):v>m-b?Math.min(1,(v-m+b)/b):0},z=me.zoom?me.G.scope[me.zoom-1]/90:1,x=f(mX,innerWidth),y=f(mY,innerHeight);me.yaw=wrap(me.yaw-x*Math.abs(x)*2.8*z*dt);me.pitch=clamp(me.pitch-y*Math.abs(y)*1.1*z*dt,-1.55,1.55)}
 addEventListener('blur',()=>{if(V)V.lookHold=false;if(free&&locked)letGo()});
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===$('#c');if(locked){everLock=true;hide('#pause');G.pause=false;last=now()}else letGo()});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===$('#c');document.body.classList.toggle('held',locked);if(locked){everLock=true;hide('#pause');G.pause=false;last=now()}else{letGo();regrab()}});
+// Esc leaves full screen as well. If full screen is still there, the browser dropped the mouse by itself (it does that while changing the window): take it back
+let grabT=0;function regrab(){if(TEST||MOB||!everLock)return;clearTimeout(grabT);grabT=setTimeout(()=>{if(G.on&&G.st!=='end'&&!locked&&document.fullscreenElement&&document.hasFocus()&&$('#set').hidden&&$('#xset').hidden)lock()},180)}
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement&&G.on&&!locked)regrab()});
 document.addEventListener('mousemove',e=>{if(!locked||!G.on)return;if(free){const x=e.clientX,y=e.clientY;if(mX!==null&&!me.dead)turn(x-mX,y-mY);mX=x;mY=y}else if(!me.dead)turn(e.movementX,e.movementY)});
 function turn(x,y){if(Math.abs(x)>1500||Math.abs(y)>1500)return;const z=me.zoom?me.G.scope[me.zoom-1]/90*S.zoom:1,k=.022*S.sens*z*D2R;me.yaw=wrap(me.yaw-x*k);me.pitch=clamp(me.pitch-y*k,-1.55,1.55);mdx+=x;mdy+=y}
 document.addEventListener('mousedown',e=>{if(!locked||!G.on)return;e.preventDefault();if(e.button===0){if(buyT)buy(0);trig=true;buf=now();if(me.kn)stab(0);else tryFire()}else if(e.button===2){if(me.kn){trig2=true;buf2=now();stab(1)}else if(!me.dead&&me.setZoom()){SFX.zoom()}}});
@@ -88,9 +91,9 @@ const _up=new V3(0,1,0);
 const loadout=(r,prim,sec)=>{const m=G.cfg.mode;if(m==='pistol')return[null,sec];if(m==='snipe')return[GUNS[prim].c==='sniper'?prim:'awp',sec];if(m==='mix'){let x=(G.cfg.seed||1)+Math.floor(r/2)*7919;const n=()=>x=(x*48271)%2147483647;n();return[PRIM[n()%PRIM.length],SEC[n()%SEC.length]]}return[prim,sec]};
 let buyT=0;
 const KORD=[...Object.keys(LUX),...Object.keys(KNAME).filter(k=>!LUX[k])];
-const buyList=()=>{const m=G.cfg.mode;if(buyT===1)return[m==='own'||m==='snipe'?['Main gun',()=>buy(2)]:null,m!=='mix'?['Pistol',()=>buy(3)]:null,['Knife',()=>buy(4)]].filter(Boolean);
-  if(buyT===2)return PRIM.filter(k=>m!=='snipe'||GUNS[k].c==='sniper').map(k=>[GUNS[k].n,()=>pickG('prim',k),S.prim===k]);if(buyT===3)return SEC.map(k=>[GUNS[k].n,()=>pickG('sec',k),S.sec===k]);const L=KORD.map(k=>[KNAME[k],()=>pickG('knife',k),S.knife===k]);return buyT===4?[...L.slice(0,8),['More knives',()=>buy(5)]]:L.slice(8)};
-function buy(t){buyT=G.on&&!me.dead&&G.st!=='end'?t:0;const e=$('#buy');e.hidden=!buyT;if(!buyT)return;$('#bh').textContent=['','Change loadout','Main gun','Pistol','Knife','More knives'][buyT];$('#bl').replaceChildren(...buyList().map(([n,,on],i)=>{const l=document.createElement('li');l.textContent=n;if(on)l.className='on';l.dataset.n=i+1;return l}));$('#bp').textContent=(MOB?'Tap one. ':'Press a number. ')+(G.st==='count'||G.cfg.range?'':'Guns change next round. ')+(MOB?'Guns closes this.':'B closes this.')}
+const buyList=()=>{const m=G.cfg.mode;if(buyT===1)return[m==='own'||m==='snipe'?['Main gun',()=>buy(2),0,m==='snipe'&&GUNS[S.prim].c!=='sniper'?'awp':S.prim]:null,m!=='mix'?['Pistol',()=>buy(3),0,S.sec]:null,['Knife',()=>buy(4),0,S.knife]].filter(Boolean);
+  if(buyT===2)return PRIM.filter(k=>m!=='snipe'||GUNS[k].c==='sniper').map(k=>[GUNS[k].n,()=>pickG('prim',k),S.prim===k,k]);if(buyT===3)return SEC.map(k=>[GUNS[k].n,()=>pickG('sec',k),S.sec===k,k]);const L=KORD.map(k=>[KNAME[k],()=>pickG('knife',k),S.knife===k,k]),i=buyT-4,n=Math.ceil(L.length/8);return[...L.slice(i*8,i*8+8),[i+1<n?'More knives':'First knives',()=>buy(i+1<n?buyT+1:4)]]};
+function buy(t){buyT=G.on&&!me.dead&&G.st!=='end'?t:0;const e=$('#buy');e.hidden=!buyT;if(!buyT)return;$('#bh').textContent=['','Change loadout','Main gun','Pistol'][buyT]||'Knife '+(buyT-3)+' of '+Math.ceil(KORD.length/8);e.className=buyT===1?'few':'';$('#tip').textContent='';$('#bl').replaceChildren(...buyList().map(([n,,on,pk],i)=>{const l=document.createElement('li'),s=document.createElement('span');s.textContent=n;if(pk)l.append(PIC.el(pk));else l.classList.add('txt');l.append(s);if(on)l.classList.add('on');l.dataset.n=i+1;return l}));$('#bp').textContent=(MOB?'Tap one. ':'Press a number. ')+(G.st==='count'||G.cfg.range?'':'Guns change next round. ')+(MOB?'Guns closes this.':'B closes this.')}
 function buyPick(n){const l=buyList()[n-1];if(l)l[1]()}
 function pickG(k,v){S[k]=v;save();segs();buy(0);if(k!=='knife')sayLo();if(k==='knife'){if(me.kn===1)V.name=null;return}if(G.st==='count'||G.cfg.range){me.give(loadout(G.r,S.prim,S.sec));if(bot)foe.give(loadout(G.r,S.prim,S.sec))}else tipFor('Next round: '+GUNS[v].n)}
 let tipN=0;function tipFor(t){const n=++tipN;$('#tip').textContent=t;setTimeout(()=>{if(n===tipN)$('#tip').textContent=''},2600)}
@@ -187,7 +190,7 @@ function simTick(dt){const freeze=G.st==='count',I=me.in;if(G.st==='end')return;
     if(G.st==='live'&&foe.G.scope&&foe.zoom&&!bot.see)foe.zoom=0}}
   else if(net.live){foe.relT=Math.max(0,foe.relT-dt);if(foe.ground)foe.step+=foe.speed*dt}
   if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15)}if(foe.step<stepF)stepF=0}
-function loop(t){requestAnimationFrame(loop);const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;run(dt)}
+function loop(t){requestAnimationFrame(loop);if(PIC.q.length)PIC.tick();prevTick();const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;run(dt)}
 function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
   if(G.on&&!idle){acc+=dt;while(acc>=TICK){simTick(TICK);acc-=TICK}G.t-=dt;clock(dt)}
   if(MOB)TOUCH.frame();
@@ -239,23 +242,23 @@ function showcase(dt){const M=MAPS[G.mapI];pv.kk=showing==='knife'?S.knife:pv.kk
   V.update(pv,dt,0,0,1);showT-=dt;if(V.kn?!V.clip:V.lookT>2.6){if(showT<0){V.look();showT=V.kn?1.1:1.8}}}
 let showT=0;function startShow(k){const n=showing;showing=k;showT=.5;if(n!==k||k==='knife')V.name=null;foeS.root.visible=false}
 function stopShow(){if(!showing)return;showing=0;cam.clearViewOffset();vcam.clearViewOffset();foeS.root.visible=true;fx.calm()}
-function kit(on){$('#kit').hidden=!on;$('#mainm').hidden=on;document.querySelectorAll('#menu>.foot,#menu>dl,#menu>details').forEach(e=>e.hidden=on);if(on){startShow('prim');stats()}else{stopShow();stage();sayLo();$('#kopen').focus()}}
+function kit(on){$('#kit').hidden=!on;$('#mainm').hidden=on;document.querySelectorAll('#menu>.sub,#menu>.foot,#menu>dl,#menu>details').forEach(e=>e.hidden=on);if(on){for(const b of document.querySelectorAll('.cards button'))if(!b.querySelector('canvas'))b.prepend(PIC.el(b.dataset.v));PIC.again($('#kit'));startShow('prim');stats()}else{stopShow();stage();sayLo();$('#kopen').focus()}}
 const stats=()=>{const k=showing==='sec'?S.sec:S.prim,g=GUNS[k];$('#kst').textContent=showing==='knife'?KNAME[S.knife]+'. Left click slashes for 34, right click stabs for 55. A stab in the back kills. F inspects it, as often as you press.':g.n+'. '+g.mag+' rounds, '+Math.round(1/g.gap*60)+' a minute. One headshot '+(damage(k,'head',10)>=100?'kills':'does '+damage(k,'head',10))+(damage(k,'chest',10)>=100?', and so does one to the body':', '+Math.ceil(100/damage(k,'chest',10))+' to the body')+'. Speed '+g.ups+'.'};
 const kname=()=>{$('#kn').textContent=[GUNS[S.prim].n,GUNS[S.sec].n,KNAME[S.knife]].join(', ')};
 const show=s=>$(s).hidden=false;function hide(s){$(s).hidden=true}
 function openPause(){if(!G.on||G.st==='end'||!$('#set').hidden||!$('#xset').hidden)return;G.pause=true;const first=net.live&&G.r===0&&G.st==='count';$('#ph').textContent=first?'Duel starting':net.live?'Duel in progress':'Paused';$('#pp').textContent=first?MOB?'Tap Play to join in.':'Press Play so the game can use your mouse.':net.live?'The duel keeps running while this is open.':'';$('#resume').textContent=first?'Play':'Resume';$('#pfree').hidden=true;$('#resume').classList.add('big');show('#pause');$('#resume').focus()}
 let tab='bot';
-$('[data-key=knife]').replaceChildren(...KORD.map(k=>{const b=document.createElement('button');if(LUX[k])b.className='lux';b.dataset.v=k;b.textContent=KNAME[k];return b}));if(!KNAME[S.knife])S.knife='fly';
+$('[data-key=knife]').replaceChildren(...KORD.map(k=>{const b=document.createElement('button');if(LUX[k])b.className='lux';b.dataset.v=k;b.textContent=KNAME[k];return b}));document.querySelectorAll('[data-key=prim],[data-key=sec],[data-key=knife]').forEach(g=>g.classList.add('cards'));if(!KNAME[S.knife])S.knife='fly';
 function segs(){kname();$('#rfin').hidden=!!LUX[S.knife];$('#rglow').hidden=!LUX[S.knife];document.querySelectorAll('.seg').forEach(g=>{const k=g.dataset.key;g.querySelectorAll('button').forEach(b=>{const on=String(S[k])===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})})}
 document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.key,v=b.dataset.v;S[k]=typeof DEF[k]==='number'?+v:v;save();segs();if(k==='knife')$(LUX[v]?'#rglow':'#rfin').scrollIntoView({block:'nearest'});
-  if(k==='map'&&!G.on){loadMap(+v);stage()}if(['prim','sec','knife','kfin','kglow','gfin'].includes(k)){startShow(k==='kfin'||k==='kglow'?'knife':k==='gfin'?(showing==='sec'?'sec':'prim'):k);stats();if(k==='prim'||k==='sec')sayLo()}if(k==='enemy'){foeS.col.value.set(v);document.documentElement.style.setProperty('--foe',v)}if(k==='q')size();if(XK.includes(k))prev()}));
+  if(k==='map'&&!G.on){loadMap(+v);stage()}if(['prim','sec','knife','kfin','kglow','gfin'].includes(k)){startShow(k==='kfin'||k==='kglow'?'knife':k==='gfin'?(showing==='sec'?'sec':'prim'):k);stats();if(k==='kfin'||k==='kglow'||k==='gfin')PIC.again($('#kit'));if(k==='prim'||k==='sec')sayLo()}if(k==='enemy'){foeS.col.value.set(v);document.documentElement.style.setProperty('--foe',v)}if(k==='q')size();if(XK.includes(k))prev()}));
 document.querySelectorAll('.sw button').forEach(b=>b.style.setProperty('--c',b.dataset.v));
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;lobby()});
 function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)});$('#bot').hidden=tab!=='bot';$('#friend').hidden=tab!=='friend';$('#lvrow').hidden=tab!=='bot';const on=!!net.code;$('#enter').hidden=on;$('#lobby').hidden=!on;$('#setup').hidden=tab==='friend'&&on&&!net.isHost;
   $('#krow').hidden=false;if(on){$('#lt').textContent=net.live?(net.isHost?net.foe+' is here. Pick the rules and start.':'Connected to '+net.foe+'. They start the duel, then you press Play.'):'Send this code to your friend. Waiting for them to join.';$('#code').textContent=net.code;$('#code').hidden=net.live;$('#copy').hidden=net.live;$('#begin').hidden=!(net.live&&net.isHost)}}
 let keyLock=false;async function full(){if(TEST)return;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(navigator.keyboard&&navigator.keyboard.lock){await navigator.keyboard.lock(['ControlLeft','ControlRight','KeyW','KeyS','KeyD','KeyA','KeyR','KeyC','KeyF','KeyB','KeyQ','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Space','Tab','ShiftLeft']);keyLock=true}}catch(e){}}
 const cfg=()=>({mode:S.mode,map:+S.map,to:+S.to,hs:+S.hs,level:+S.level,bh:+S.bh,seed:1+Math.floor(Math.random()*1e8)});
-async function enter(f){SFX.init();const l=lock();f();if(free)freeOn();full();await l;need()}
+async function enter(f){SFX.init();const l=lock();f();full();await l;need()}
 // if the browser refuses to hand over the mouse, stop and say so instead of leaving the player stuck
 // never captured since the page opened, so this is not the short wait browsers impose after Esc
 const refused=()=>!!why&&!everLock;
@@ -267,6 +270,7 @@ $('#begin').onclick=()=>{if(net.live)enter(()=>{const c=cfg();net.tx({k:'go',c})
 $('#again').onclick=()=>enter(()=>{if(net.live){G.cfg.seed=1+Math.floor(Math.random()*1e8);net.tx({k:'go',c:G.cfg});startMatch(G.cfg)}else{G.cfg.seed=1+Math.floor(Math.random()*1e8);startMatch(G.cfg)}});
 $('#home').onclick=()=>{net.leave();toMenu()};$('#quit').onclick=()=>{net.leave();toMenu()};
 $('#resume').onclick=async()=>{SFX.init();const l=lock();full();await l;if(TEST){hide('#pause');G.pause=false}else need()};
+$('#pause').addEventListener('click',e=>{if(e.target===e.currentTarget)$('#resume').click()});
 $('#pfree').onclick=()=>{SFX.init();free=true;freeOn()};
 const nm=()=>{S.name=cleanName($('#nm').value,'');save();return S.name||'Player'};
 const busy=async(b,t,f)=>{const o=b.textContent;$('#err').textContent='';b.disabled=true;b.textContent=t;try{await f()}catch(e){$('#err').textContent=e.message||'Something went wrong. Try again.'}b.disabled=false;b.textContent=o;lobby()};
@@ -286,7 +290,10 @@ const OUT={zoom:v=>(+v).toFixed(2),fov:v=>v+'°',vol:v=>v+'%',cs:v=>v,cg:v=>v,ct
 for(const k of['sens','zoom','cs','cg','ct','cds','ca','cot','cc','fov','vol']){const i=$('#s-'+k),o=i.parentElement.querySelector('output'),f=()=>{if(o)o.textContent=OUT[k]?OUT[k](S[k]):S[k]};i.value=S[k];f();XF.push(()=>{i.value=S[k];f()});i.addEventListener('input',()=>{S[k]=k==='cc'?i.value:+i.value;if(k==='sens')$('#n-sens').value=S.sens;f();save();prev();if(k==='vol')SFX.vol()})}
 $('#n-sens').value=S.sens;$('#n-sens').addEventListener('input',e=>{const v=+e.target.value;if(v>=.05&&v<=20){S.sens=v;$('#s-sens').value=v;save();prev()}});
 // the crosshair on a bright wall, a dark wall, and next to a head about 15 metres away
-function prev(){const c=$('#xp'),x=c.getContext('2d'),w=c.width/3,h=c.height,k=c.width/(c.clientWidth||c.width);['#cbbfa8','#22302e','#8fa7b5'].forEach((q,i)=>{x.fillStyle=q;x.fillRect(w*i,0,w+1,h)});x.fillStyle='#6b5c49';x.fillRect(w*2,h*.62,w,h*.38);x.fillStyle=S.enemy;x.beginPath();x.arc(w*2.5,h/2,9*k,0,TAU);x.fill();x.fillRect(w*2.5-15*k,h/2+9*k,30*k,h/2);for(let i=0;i<3;i++)drawX(x,Math.round(w*(i+.5)),Math.round(h/2),k);
+// op: how far a dynamic one is open. While its page is up it opens and closes, as it would in a burst of shots
+let xpT=0;function prevX(op){const c=$('#xp'),x=c.getContext('2d'),w=c.width/3,h=c.height,k=c.width/(c.clientWidth||c.width);['#cbbfa8','#22302e','#8fa7b5'].forEach((q,i)=>{x.fillStyle=q;x.fillRect(w*i,0,w+1,h)});x.fillStyle='#6b5c49';x.fillRect(w*2,h*.62,w,h*.38);x.fillStyle=S.enemy;x.beginPath();x.arc(w*2.5,h/2,9*k,0,TAU);x.fill();x.fillRect(w*2.5-15*k,h/2+9*k,30*k,h/2);for(let i=0;i<3;i++)drawX(x,Math.round(w*(i+.5)),Math.round(h/2),k,op);}
+function prevTick(){if(!+S.cx||$('#xset').hidden||now()-xpT<30)return;xpT=now();const t=now()%1500,c=$('#xp');prevX((t<450?t/450:Math.max(0,1-(t-450)/500))*16*c.width/(c.clientWidth||c.width))}
+function prev(){prevX(0);$('#cxh').textContent=['Always stays the same size.','Opens when you move, jump or shoot, to show how far your shots can spread.','Stays still while you move, opens while you shoot.'][+S.cx]||'';
   const s=+S.xs;for(const[e,on]of[['#f-cs',s!==4],['#f-cg',s!==4],['#f-ct',s!==4],['#f-cds',+S.cd||s===4],['#f-cd',s!==4],['#f-cot',+S.co]])$(e).classList.toggle('off',!on);document.querySelectorAll('#xcol button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.cc));cross();$('#cm').textContent='At 800 DPI, a full turn takes '+(360/(.022*S.sens)/800*2.54).toFixed(0)+' cm.'}
 function syncX(){for(const f of XF)f();segs();prev()}
 $('#nm').value=S.name;
