@@ -8,7 +8,7 @@ function noiseTex(){const N=256,d=new Uint8Array(N*N*4);let sd=7;const rnd=()=>(
 const Skin={n:{value:null},
  // light worked out per corner: a = how much sky it sees, rgb = sunlight bounced off what is around it
  base(m,key,frag='',normal='',rough='',uni={}){m.vertexColors=false;m.onBeforeCompile=s=>{Object.assign(s.uniforms,uni,{uN:Skin.n});
-   s.vertexShader='attribute vec4 shade;varying vec4 vSh;varying vec3 vP;varying vec3 vNw;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSh=shade;vNw=abs(normal);vP=vec3(vNw.y>.5?position.xz:vec2(vNw.x>.5?position.z:position.x,position.y),position.y);');
+   s.vertexShader='attribute vec4 shade;varying vec4 vSh;varying vec3 vP;varying vec3 vNw;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSh=shade;vNw=abs(normal);vP=vec3(vNw.y>.5?position.xz:vec2(vNw.x>.5?position.z+position.x*7.31:position.x+position.z*5.17+11.,position.y),position.y);');
    s.fragmentShader='varying vec4 vSh;varying vec3 vP;varying vec3 vNw;uniform sampler2D uN;float gChip=0.;\n'+(uni.decl||'')+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+frag).replace('#include <normal_fragment_maps>',(normal||'#include <normal_fragment_maps>')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+rough)
     .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*vSh.a+diffuseColor.rgb*vSh.rgb;reflectedLight.indirectSpecular*=vSh.a*vSh.a;')};m.customProgramCacheKey=()=>key;return m},
  // paint over plaster. c1 above, c2 below the band height, wear 0 to 1, top: height of the ledge that drips

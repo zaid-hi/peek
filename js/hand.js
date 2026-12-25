@@ -42,3 +42,27 @@ class Hand{
 const CURL=[.62,1.35,1.9],FIST=[1.05,2.2,2.95],GRIPC=[.36,1.8,2.85],TRIG=[.12,.5,1.35],_hq=new Q4(),_hr=new Q4(),_hs=new Q4(),_hp=new V3(),_hv=new V3(),_he=new THREE.Euler();
 // thumb: three joints, each [towards the little finger, towards the palm, roll]. Wrapped round a handguard, and round a grip
 const THUMB={L:[[-.1,.1,0],[.05,.1,0],[.1,.1,0]],R:[[-.36,.02,0],[-.12,.06,0],[-.1,.08,0]],P:[[-.05,.5,0],[0,.4,0],[0,.35,0]],K:[[-.36,.4,0],[-.1,.75,0],[0,.75,0]]};
+// Keeps the fingers out of the way of a moving blade. Every frame it looks at the knife now and a few moments ahead,
+// and opens each finger (and the thumb) just far enough that nothing passes through it.
+const DODGE={on:1,c:{},AH:[0,.026,.054],R:[.0098,.0088,.0078],
+  // points spread over the knife, sorted by the part they turn with: 0 the rest, 1 blade, 2 loose handle
+  cloud(k){if(this.c[k])return this.c[k];const g=Knife.make(k,'me1'),u=g.userData,out=[];g.position.set(0,0,0);g.quaternion.identity();g.updateMatrixWorld(true);const a=new V3(),b=new V3(),c=new V3(),p=new V3();
+    for(const[part,root]of[[2,u.B],[1,u.bl||u.fo],[0,g]]){if(!root)continue;const inv=root.matrixWorld.clone().invert(),S=new Set();root.traverse(m=>{if(!m.isMesh)return;for(let q=m;q&&q!==root;q=q.parent)if(q===u.B||q===u.bl||q===u.fo)return;const A=m.geometry.attributes.position,I=m.geometry.index,n=I?I.count:A.count,M=inv.clone().multiply(m.matrixWorld),at=(v,i)=>v.fromBufferAttribute(A,I?I.getX(i):i).applyMatrix4(M);
+        for(let i=0;i<n;i+=3){at(a,i);at(b,i+1);at(c,i+2);const s=Math.min(40,Math.ceil(Math.max(a.distanceTo(b),b.distanceTo(c),c.distanceTo(a))/.004)||1);for(let x=0;x<=s;x++)for(let y=0;y<=s-x;y++){p.copy(a).multiplyScalar(1-(x+y)/s).addScaledVector(b,x/s).addScaledVector(c,y/s);const h=Math.round(p.x/.006)+','+Math.round(p.y/.006)+','+Math.round(p.z/.006);if(!S.has(h)){S.add(h);out.push([part,p.clone()])}}}})}
+    return this.c[k]={g,u,out,ring:k==='kar'||k==='tal'}},
+  // which parts are on the move in this pose
+  // spin: the whole knife is turning or in the air. Held still the other way up it is simply gripped
+  moving(c,t){const m=sample(c,t+.03,this.n3||(this.n3=new Float32Array(PN))),l=sample(c,t-.03,this.n4||(this.n4=new Float32Array(PN)));let s=0;for(const j of[7,17,18])s+=Math.abs(m[j]-l[j]);for(const j of[14,15,16])s+=Math.abs(m[j]-l[j])*12;return s>.12},
+  live(C,p,spin){const u=C.u,big=v=>Math.abs(wrap(v)),air=spin&&(Math.abs(p[14])+Math.abs(p[15])+Math.abs(p[16])>.004||big(p[17])>.08||big(p[18])>.08);if(air)return 7;if(u.bl){const a=big(p[7]);return(a>.1&&a<PI-.15?2:0)|(big(p[7]+p[8])>.2?4:0)}let l=spin&&big(p[7])>.1?7:0;if(u.fo&&p[8]<-.1&&p[8]>FOLD+.15)l|=2;return l},
+  // knife points as the hand sees them. rq, rt: knife frame to hand frame
+  pts(V,C,p,rq,rt,o,h,spin=1){const l=this.live(C,p,spin);if(!l)return;V.place(C.g,p,_dz,_dq);C.g.updateMatrixWorld(true);for(const[k,v]of C.out){const on=l>>k&1;if(!on&&(k||!h))continue;const w=_da.copy(v).applyMatrix4((k===2?C.u.B:k===1?C.u.bl||C.u.fo:C.g).matrixWorld).applyQuaternion(rq).add(rt);if(w.x>-.085&&w.x<.03&&w.z>.005&&w.z<.21&&Math.abs(w.y)<.09)(on?o:h).push(w.x,w.y,w.z)}},
+  bones(H,i,c){const f=H.f,o=_dj,Q=_hq,R=_hr,p=_hp.copy(H.J[i][0]);o[0].copy(p);if(i<4){const un=_hs.setFromAxisAngle(HX,HANDM.sp[i]*clamp(c*1.1,0,1));for(let j=0;j<3;j++){Q.setFromAxisAngle(HY,f*c*FIST[j]).multiply(un);p.add(j<2?_hv.copy(H.d[i][j]).applyQuaternion(Q):_hv.copy(H.d[i][1]).setLength(i===3?.018:.021).applyQuaternion(Q));o[j+1].copy(p)}}
+    else{Q.identity();for(let j=0;j<3;j++){const t=THUMB.K[j];Q.multiply(R.setFromEuler(_he.set(t[0]*c,f*t[1]*c,0)));p.add(_hv.copy(H.d[4][Math.min(j,1)]).applyQuaternion(Q));if(j===2)p.addScaledVector(_hv,-.25);o[j+1].copy(p)}}return o},
+  // how deep the worst point sits inside a finger held at curl c; 0 or less is clear
+  deep(H,i,c,o){const b=this.bones(H,i,c);let m=-1;for(let j=0;j<3;j++){const A=b[j],B=b[j+1],r=this.R[j]+(i===4?.0012:0),x=B.x-A.x,y=B.y-A.y,z=B.z-A.z,L=x*x+y*y+z*z;for(let n=0;n<o.length;n+=3){const u=o[n]-A.x,v=o[n+1]-A.y,w=o[n+2]-A.z,t=clamp((u*x+v*y+w*z)/L,i<4&&!j?.12:0,1),e=u-x*t,f=v-y*t,g=w-z*t,d=r-Math.sqrt(e*e+f*f+g*g);if(d>m)m=d}}return m},
+  free(H,i,c,o,h){if(!o.length)return 9;let best=c,bd=9;const lo=i===4?-1.1:-.12;for(let k=c;k>=lo;k-=.07){const d=this.deep(H,i,k,o);if(d<=.0004&&(k>=c||!h||!h.length||this.deep(H,i,k,h)<.002))return k>=c?9:k;if(d<bd-.0003){bd=d;best=k}}return best},
+  // fc: wanted curls, changed in place
+  run(V,H,p,P,Q,w,q,fc,dt,clip,ct){const C=this.cloud(V.name),cap=this.cap||(this.cap=[9,9,9,9,9]);const iq=_dr.copy(q).invert(),rt=_db.copy(P).sub(w).applyQuaternion(iq),rq=_ds.copy(iq).multiply(Q);const want=[9,9,9,9,9];
+    for(const a of clip?this.AH:[0]){const s=a?sample(clip,ct+a,this.n||(this.n=new Float32Array(PN))):p,o=[],h=[];this.pts(V,C,s,rq,rt,o,h,!clip||this.moving(clip,ct+a));if(!o.length)continue;for(let i=0;i<5;i++){if(C.ring&&i===0&&Math.abs(s[15])<.004)continue;const c=this.free(H,i,a?Math.min(fc[i],s[9+i]):fc[i],o,i===4?h:0);if(c<want[i])want[i]=c}}
+    for(let i=0;i<5;i++){const c=Math.min(cap[i],2);cap[i]=want[i]<c?Math.max(want[i],c-dt*55):Math.min(want[i],c+dt*(i===4?36:17));if(cap[i]<fc[i])fc[i]=cap[i]}}};
+const _dz=new V3(),_dq=new Q4(),_da=new V3(),_db=new V3(),_dr=new Q4(),_ds=new Q4(),_dj=[new V3(),new V3(),new V3(),new V3()];

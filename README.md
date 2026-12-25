@@ -23,6 +23,7 @@
 
 ## Files
 - `js/sim.js` gun table, recoil, movement, damage. `js/bot.js` computer opponent. `js/maps.js` arenas, `js/town.js` the houses and rooftops around them. `js/body.js` soldier, gun holds and materials. `js/view.js` first-person view, reloads, blur. `js/hand.js` gloved hands and sleeves: grips and finger poses. `js/knife.js` knives, finishes and every knife animation as timed poses. `js/post.js` glow, colour, dust. `js/net.js` online. `js/audio.js` sound: recorded shots, reloads, hits and fire from `data/snd.js` (built by `tools/pack_snd.py`), the rest generated. `js/fx.js` effects. `js/gunanim.js` shot, draw, reload and bolt timing for each gun. `js/inspect.js` inspects. `js/fire.js` molotov. `js/juice.js` blood, helmet, damage numbers, kill card and feed. `js/cross.js` crosshair and share codes. `js/main.js` rounds, controls, menus.
+- `js/hand.js` gloves. `DODGE` in there opens each finger just enough for a moving blade or loose handle to pass, and leaves still grips alone.
 - `data/*.js` packed models, guns, surfaces, skies (9 MB). Rebuild with `tools/convert_models.py` then `tools/pack.py`; guns with `tools/make_guns.py` then `tools/pack_guns.py`, hands with `tools/make_hands.py`, street fittings (air-con, lamps, pots, power boxes, bushes) with `tools/make_kit.py` (all Blender).
 - `index.html?t=1` turns on the test hooks (`window.__g`) and skips mouse capture.
 
