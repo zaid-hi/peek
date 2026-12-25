@@ -183,7 +183,7 @@ function simTick(dt){const freeze=G.st==='count',I=me.in;if(G.st==='end')return;
     if(me.kn===2){if(buf&&now()-buf<300)stab(0);else if(buf2&&now()-buf2<300)stab(1);tossTick(dt)}else if(me.kn){if(trig||buf&&now()-buf<200)stab(0);if(trig2||buf2&&now()-buf2<200)stab(1);if(kHit&&(kHit.t-=dt)<=0){const{h,first}=kHit;kHit=null;cutNow(h,first)}}
     else
     if(trig&&me.G.auto||buf&&now()-buf<110)tryFire();
-    if(me.G.scope&&me.rezoom&&me.gapT<=0&&me.relT<=0&&!me.dead){me.zoom=me.rezoom;me.zoomT=0;me.rezoom=0}
+    if(me.G.scope&&me.rezoom&&me.gapT<=0&&me.relT<=0&&!me.dead){me.zoom=me.rezoom;me.zoomT=0;me.rezoom=0;SFX.zoom()}
     if(me.step-stepM>1.85){stepM=me.step;if(me.speed>3.1&&me.ground){SFX.step(null,.2);if(bot&&me.p.distanceTo(foe.p)<15)bot.hear(me.p)}}if(me.step<stepM)stepM=0}
   if(fires)fires.tick(dt);fire(dt);
   if(bot){bot.tick(dt,me,G.st==='live');if(G.st==='live')botMol(dt);if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.land){SFX.land(foe.p);foe.land=0}
@@ -203,10 +203,10 @@ function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
     if(+S.cm&&!me.dead){const lat=me.v.x*Math.cos(me.yaw)-me.v.z*Math.sin(me.yaw);view.y+=camD.to(0,dt);roll=camR.to(me.zoom?0:-lat*.0018,dt);const u=V.punch;if(u&&!me.zoom){pitch+=(u.p||0)*D2R;yaw+=(u.y||0)*D2R;roll+=(u.r||0)*D2R}}
     const fa=+S.cm&&!me.zoom?fovP.to(clamp((me.speed-6.6)*1.7,0,8),dt):fovP.to(0,dt);
     if(me.dead){deadT+=dt;const u=1-Math.exp(-deadT*5);view.y=lerp(view.y,me.p.y+.35,u);roll=u*.32;vA.copy(foe.p);vA.y+=1.2;vA.sub(view);if(deadT>.25){const w=1-Math.exp(-dt*5);me.yaw=wrap(me.yaw+wrap(Math.atan2(-vA.x,-vA.z)-me.yaw)*w);me.pitch=lerp(me.pitch,Math.atan2(vA.y,Math.hypot(vA.x,vA.z)),w)}}
-    cam.position.copy(view);cam.rotation.set(pitch,yaw,roll,'YXZ');if(+S.cm&&!me.dead&&!me.zoom&&V.punch)cam.translateZ(V.punch.z||0);const tf=vfov(me.zoom?me.G.scope[me.zoom-1]:S.fov);cam.fov=me.zoom||Math.abs(cam.fov-tf)>25?lerp(cam.fov,tf,Math.min(1,dt*38)):tf+fa;cam.updateProjectionMatrix();
+    cam.position.copy(view);cam.rotation.set(pitch,yaw,roll,'YXZ');if(+S.cm&&!me.dead&&!me.zoom&&V.punch)cam.translateZ(V.punch.z||0);const tf=vfov(me.zoom?me.G.scope[me.zoom-1]:S.fov)+(me.zoom?0:fa);cam.fov=me.zoom||me.zoomT<.12?lerp(cam.fov,tf,1-Math.exp(-dt*55)):tf;cam.updateProjectionMatrix();
     SFX.ear(view,yaw,pitch);if(G.st==='live')sight(dt)}
   cam.updateMatrixWorld();fx.tick(idle?0:dt);kfx&&kfx.tick(idle?0:dt);ju.tick(idle?0:slowT>0?dt*.35:dt,post.rt.height*.5/Math.tan(cam.fov*D2R/2));if(fires){fires.draw(idle?0:dt,k);MOL.glow(V,fx.vl)}
-  const scoped=G.on&&me.zoom&&me.zoomT>.06;$('#scope').hidden=!scoped;if(scoped){const q=Math.min(5,Math.max(0,me.spread()-.004)*70);if(Math.abs(q-scB)>.15){scB=q;$('#scope').style.setProperty('--b',q.toFixed(1)+'px')}}const hands=G.on?!me.dead&&!scoped:showing;motes.tick(idle?0:dt,cam.position,post.rt.height);
+  const scoped=G.on&&!!me.zoom;$('#scope').hidden=!scoped;if(scoped){const q=Math.min(5,Math.max(0,me.spread()-.004)*70);if(Math.abs(q-scB)>.15){scB=q;$('#scope').style.setProperty('--b',q.toFixed(1)+'px')}}const hands=G.on?!me.dead&&!scoped:showing;motes.tick(idle?0:dt,cam.position,post.rt.height);
   if(hands){if(G.on)V.update(me,idle?0:dt,mdx/Math.max(dt,.004)*.0166,mdy/Math.max(dt,.004)*.0166,k);V.root.quaternion.copy(cam.quaternion);V.root.visible=!!+S.vm||!!showing;vcam.quaternion.copy(cam.quaternion);if(frame%6===0||me.pp.distanceToSquared(me.p)>0)vsunT=cast(cam.position,W.sd,40)<40?.05:1;vsun.intensity=lerp(vsun.intensity,W.sun.intensity*vsunT,Math.min(1,dt*12));vsun.position.copy(W.sd).multiplyScalar(2).add(_vc.set(.03,-.12,-.36).applyQuaternion(cam.quaternion));vsun.target.position.copy(_vc);if(!idle){V.root.updateMatrixWorld(true);fx.hands(V.kn?null:V.muzzle(_vm),V.kn?0:V.heat,dt)}}
   post.begin();R.render(W.scene,cam);if(hands){R.clearDepth();R.render(vs,vcam)}post.end(exp);
   mdx=mdy=0;
