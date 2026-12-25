@@ -150,7 +150,7 @@ const sample=(c,t,o)=>{const{T,K,M}=c,n=T.length-1;if(t<=T[0])t=T[0];if(t>=T[n])
 const PI=Math.PI;
 const FOLD=-3.05;// a folding blade fully shut (just short of half a turn, so it always swings out of the front)
 const CLIPS=(()=>{const loose=[.75,.35,.3,.35,.6],open=[.8,.15,.12,.2,.5],wide=[.35,.05,.05,.1,.15],wait=[.55,.3,.25,.3,.4],G3=[1.0,1.08,1.1,1.14,1.05];
- const f0=[.135,-.125,-.36],fu=[-.42,.85,-.34],ff=[-.35,-.25,-.9],FI=(a=0,b=0,c=1,e)=>kp(f0,fu,ff,a,b,c,e);
+ const f0=[.135,-.108,-.36],fu=[-.42,.85,-.34],ff=[-.35,-.25,-.9],FI=(a=0,b=0,c=1,e)=>kp(f0,fu,ff,a,b,c,e);
  const k0=[.15,-.052,-.38],ku=[.42,.85,.22],kf=[-.62,.12,-.8],KI=(a=0,c=1,e)=>kp(k0,ku,kf,a,0,c,e);
  const b0=[.135,-.135,-.365],bu=[-.46,.84,-.28],bf=[-.4,-.22,-.88],BI=(a=0,c=2,e)=>kp(b0,bu,bf,a,0,c,e);
  // slashes share their path; only how the blade leads differs
