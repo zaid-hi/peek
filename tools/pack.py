@@ -19,7 +19,7 @@ for k,n in(('diff','d'),('nor_gl','n'),('arm','a')):
     M['pistol_'+n]=(p+k+'_1k.jpg',1024,82);M['bolt_'+n]=(b+k+'_1k.jpg',1024,82);M['boltx_'+n]=(b+'accesories_'+k+'_1k.jpg',512,80)
     M['mcrate_'+n]=(f'ph/wooden_military_crate/textures/wooden_military_crate_{k}_1k.jpg',1024,78);M['barrel_'+n]=(f'ph/Barrel_01/textures/Barrel_01_explosive_{k}_1k.jpg',512,80);M['barrier_'+n]=(f'ph/concrete_road_barrier_02/textures/concrete_road_barrier_02_{k}_1k.jpg',1024,78)
 for n,f,s in[('body_d','body_color_acu',1024),('body_n','body_normal',1024),('equip_d','equipment_color_acu',512),('equip_n','equipment_normal',512),('head_d','head_color',512),('helmet_d','helmet_color_acu',512),('helmet_n','helmet_normal',512)]:M['sol_'+n]=(f'sol/sm005_{f}.tga',s,82)
-J['sky']={'sky0':('tx/kloofendal_48d_partly_cloudy_puresky.jpg',(4096,1100),84,.537),'sky1':('tx/qwantani_late_afternoon_puresky.jpg',(4096,1100),84,.537)}
+J['sky']={'sky0':('tx/kloofendal_48d_partly_cloudy_puresky.jpg',(4096,1100),96,.537),'sky1':('tx/qwantani_late_afternoon_puresky.jpg',(4096,1100),96,.537)}
 def one(v):return raw(v) if isinstance(v,str) else webp(*v)
 with ThreadPoolExecutor(8) as ex:
     for n,d in J.items():

@@ -101,14 +101,17 @@ const Town={
   if(w>4.5&&r()<.6){const s=r()<.5?1:-1,hx=x+s*w*.2;B([hx-1,h,z-1.1],[hx+1,h+2.1,z+1.1],'cap',.4);B([hx-1.12,h+2.1,z-1.22],[hx+1.12,h+2.22,z+1.22])}
   if(r()<.55)T.tank(x+(r()-.5)*w*.5,h,z+(r()-.5)*d*.5,.55+r()*.15,1.15+r()*.3,r()<.5?'tankb':'tankw');
   for(let i=0;i<1+r()*2;i++)T.aerial(x+(r()-.5)*w*.7,h+.1,z+(r()-.5)*d*.7,1.8+r()*1.5,r()*3)},
- // a shallow tiled roof with wide eaves
- tiles(T,x,z,w,d,h,ax){const e=.42,H=(ax?w:d)*.16+.25,X=w/2+e,Z=d/2+e,k=.5;this.box(T,'trim',[x-w/2-.05,h-.14,z-d/2-.05],[x+w/2+.05,h,z+d/2+.05]);
-  const rise=ax?[X,H,0]:[0,H,Z],sl=Math.hypot(ax?X:Z,H);
-  for(const s of[1,-1]){const o=ax?[x+s*X,h-.02,z+s*Z]:[x-s*X,h-.02,z+s*Z],U=ax?[0,0,-s*2*Z]:[s*2*X,0,0],V=ax?[-s*X,H,0]:[0,H,-s*Z],n=ax?[s*H/sl,X/sl,0]:[0,Z/sl,s*H/sl];this.q(T,'tile',o,U,V,n,k,2,ax);
-   // under the eaves, with rafter ends
-   const lo=ax?[[x+s*w/2,h-.03],[x+s*X,h-.03]]:0;if(ax){this.box(T,'wood',[Math.min(lo[0][0],lo[1][0]),h-.07,z-Z],[Math.max(lo[0][0],lo[1][0]),h-.03,z+Z]);for(let q=z-Z+.2;q<z+Z;q+=.55)this.box(T,'wood',[Math.min(x+s*w/2,x+s*(X-.06)),h-.16,q],[Math.max(x+s*w/2,x+s*(X-.06)),h-.07,q+.09])}
-   else{const a=z+s*d/2,b=z+s*Z;this.box(T,'wood',[x-X,h-.07,Math.min(a,b)],[x+X,h-.03,Math.max(a,b)]);for(let q=x-X+.2;q<x+X;q+=.55)this.box(T,'wood',[q,h-.16,Math.min(a,z+s*(Z-.06))],[q+.09,h-.07,Math.max(a,z+s*(Z-.06))])}
+ // a quad whose edges may come in either order
+ fq(T,m,o,U,V,n,s,sh,r){const c=(U[1]*V[2]-U[2]*V[1])*n[0]+(U[2]*V[0]-U[0]*V[2])*n[1]+(U[0]*V[1]-U[1]*V[0])*n[2];if(c<0){o=o.map((v,k)=>v+U[k]);U=U.map(v=>-v)}this.q(T,m,o,U,V,n,s,sh,r)},
+ // a shallow tiled roof on a stepped plaster cornice. ax: the slopes face x, else z
+ tiles(T,x,z,w,d,h,ax){const e=.34,g=.14,A=(ax?w:d)/2,Bn=(ax?d:w)/2+g,H=A*.32+.25,X=A+e,k=.5,th=.09,sl=Math.hypot(X,H),
+   P=(a,y,b)=>ax?[x+a,y,z+b]:[x+b,y,z+a],D=(a,y,b)=>ax?[a,y,b]:[b,y,a],bx=(m,a0,a1,y0,y1,b0,b1)=>{const p=P(a0,y0,b0),q=P(a1,y1,b1);this.box(T,m,[0,1,2].map(i=>Math.min(p[i],q[i])),[0,1,2].map(i=>Math.max(p[i],q[i])))};
+  for(const s of[1,-1]){const V=D(-s*X,H,0),n=D(s*H/sl,X/sl,0);this.fq(T,'tile',P(s*X,h,-Bn),D(0,0,2*Bn),V,n,k,2,ax);
+   this.fq(T,'tile',P(s*X,h-th,-Bn),D(0,0,2*Bn),[0,th,0],D(s,0,0),k,2);
+   bx('trim',s*(A-.02),s*(A+.12),h-.3,h-.18,-Bn+g-.02,Bn-g+.02);bx('trim',s*(A-.02),s*(A+.24),h-.18,h-th,-Bn+g-.06,Bn-g+.06);bx('trim',s*(A-.02),s*(X-.01),h-th-.012,h-th,-Bn+.01,Bn-.01);
+   // sloping edge over each gable: tile ends and the board under them
+   for(const t of[1,-1]){this.fq(T,'tile',P(s*X,h-th,t*Bn),V,[0,th,0],D(0,0,t),k,2,ax);this.fq(T,'trim',P(s*X,h-th,t*Bn),V,D(0,0,-t*(g+.02)),n.map(v=>-v),k,2);this.fq(T,'trim',P(s*(A+.02),h-th-.12+H*(e-.02)/X,t*(Bn-g+.04)),D(-s*(A+.02),H*(A+.02)/X,0),[0,.13,0],D(0,0,t),k,2)}
    // gable end
-   T.tri('h'+T.hi,ax?[[x-X+e,h,z+s*d/2],[x+X-e,h,z+s*d/2],[x,h+H*.93,z+s*d/2]]:[[x+s*w/2,h,z-Z+e],[x+s*w/2,h,z+Z-e],[x+s*w/2,h+H*.93,z]],ax?[0,0,s]:[s,0,0])}
+   const y0=h-.02,y1=h+H-th+.02;T.tri('h'+T.hi,[P(-A,y0,s*(Bn-g)),P(A,y0,s*(Bn-g)),P(0,y1,s*(Bn-g))],D(0,0,s));for(const t of[1,-1])T.tri('h'+T.hi,[P(t*A,y0,s*(Bn-g)),P(t*A,h+H*e/X-th+.02,s*(Bn-g)),P(0,y1,s*(Bn-g))],D(0,0,s))}
   const r=this.r;if(r()<.8){const cx=x+(r()-.5)*w*.4,cz=z+(r()-.5)*d*.4;this.box(T,'cap',[cx-.28,h,cz-.28],[cx+.28,h+H+.75,cz+.28],.4);this.box(T,'trim',[cx-.36,h+H+.75,cz-.36],[cx+.36,h+H+.84,cz+.36]);T.aerial(cx+.1,h+H+.8,cz,1.5+r(),r()*3)}}
 };
