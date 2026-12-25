@@ -155,10 +155,10 @@ const okDm=m=>{const d=clamp(+m.d,0,500),p=okP(m);if(Object.hasOwn(KNAME,m.g))re
 const okLo=l=>Array.isArray(l)&&PRIM.includes(l[0])&&SEC.includes(l[1])?[l[0],l[1]]:null;
 const net=new Net({ready(){sayLo();lobby()},state(d){if(remote.push(d))foe.hpSeen=d[10]},end(m){if(G.on)toMenu(m);else{$('#err').textContent=m;lobby()}},
   msg(m){const fin=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
-    if(m.k==='go'&&!net.isHost&&m.c){const c=m.c;startMatch({seed:clamp(c.seed|0,1,1e9),mode:['own','pistol','snipe','mix'].includes(c.mode)?c.mode:'own',map:clamp(c.map|0,0,2),to:clamp(c.to|0,1,30),bh:c.bh===0?0:1,hs:c.hs?1:0,level:0});if(!locked&&!TEST)openPause()}
+    if(m.k==='go'&&!net.isHost&&m.c){const c=m.c;startMatch({seed:clamp(c.seed|0,1,1e9),mode:['own','pistol','snipe','mix'].includes(c.mode)?c.mode:'own',map:clamp(c.map|0,0,2),to:clamp(c.to|0,1,30),bh:c.bh===0?0:1,hs:c.hs?1:0,level:0});early();if(!locked&&!TEST)openPause()}
     if(m.k==='lo'){net.foeLo=okLo(m.l)||net.foeLo;return}
     if(!G.on)return;
-    if(m.k==='round'&&!net.isHost)round(m.r|0);
+    if(m.k==='round'&&!net.isHost){round(m.r|0);early()}
     else if(m.k==='end'&&!net.isHost&&m.r===G.r&&Array.isArray(m.sc)){G.sc=[m.sc[0]|0,m.sc[1]|0];over(clamp(m.w|0,0,2),m.why)}
     else if(m.k==='h'&&m.r===G.r&&fin(m.v)&&isFinite(m.d)){const d=okDm(m);if(d)hurtMe(d,new V3(...m.v),okP(m),okG(m.g))}
     else if(m.k==='dead'&&G.st==='live'&&m.r===G.r&&!foe.dead&&fin(m.v)){foeDies(new V3(...m.v),okP(m));if(net.isHost)judge(0)}
@@ -166,6 +166,8 @@ const net=new Net({ready(){sayLo();lobby()},state(d){if(remote.push(d))foe.hpSee
     else if(m.k==='kn'){const a=clamp(m.a|0,0,4);if(foe.kn===2){if(a<4)foeS.slash(2);return}if(!foe.dead){if(a<4){foeS.slash(a);SFX.swing(a,foe.p)}else SFX.knife('flip',foe.p)}}
     else if(m.k==='mo'&&m.r===G.r&&fires&&fin(m.p)&&fin(m.v)&&!foe.nadeU&&!+G.cfg.hs&&Math.hypot(m.p[0]-foe.p.x,m.p[1]-foe.p.y-1.5,m.p[2]-foe.p.z)<4){foe.nadeU=1;fires.throwIt(new V3(...m.p),new V3(...m.v).clampLength(0,30),1,m.s|0,Math.min(.15,(net.ping||0)/2000));foeS.slash(2);SFX.throwIt&&SFX.throwIt(foe.p)}
     else if(m.k==='rl'){foe.relT=foe.G.rel;SFX.reload(foe.g,foe.p)}}});
+// the word to start took half a ping to get here, so count from when it was said: both can shoot at the same moment
+function early(){G.t-=Math.min(.3,(net.ping||0)/2000)}
 const sayLo=()=>{if(net.live)net.tx({k:'lo',l:[S.prim,S.sec]})};
 function sendState(){net.state([Math.round(now()*10)/10,me.p.x,me.p.y-me.up,me.p.z,me.yaw,me.pitch,me.cr,me.v.x,me.v.z,(me.ground?1:0)|(me.kn===1?2:0)|(me.kn===2?4:0)|(Math.max(0,KID.indexOf(S.knife))<<3),me.hp,Math.max(0,GID.indexOf(me.g)),(+S.kfin)|(+S.gfin<<3)].map(v=>+v.toFixed(4)))}
 
@@ -204,7 +206,7 @@ function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
   mdx=mdy=0;
   if(mk>0)mk-=dt;cross();hurtA=Math.max(0,hurtA-dt*1.6);dirA=Math.max(0,dirA-dt*1.1);if(G.on){$('#hurt').style.opacity=me.dead?.75:hurtA*.8;$('#dir').style.opacity=dirA;hud()}
   if(net.live&&G.on){netT+=dt;if(netT>=1/128){netT=netT>.02?0:netT-1/128;if(G.st!=='end')sendState()}}
-  fpsN++;fpsT+=dt;if(fpsT>.5){$('#net').textContent=[+S.fps?Math.round(fpsN/fpsT)+' fps':'',net.live&&net.ping?Math.round(net.ping)+' ms':''].filter(Boolean).join('  ');G.fps=fpsN/fpsT;fpsN=fpsT=0;
+  fpsN++;fpsT+=dt;if(fpsT>.5){const q=net.live&&net.c?(performance.now()-net.c.seen)/1000:0;$('#net').classList.toggle('bad',q>1.4);$('#net').textContent=q>1.4?'Connection lost, waiting for '+net.foe+' ('+Math.max(1,Math.ceil(12-q))+')':[+S.fps?Math.round(fpsN/fpsT)+' fps':'',net.live&&net.ping?Math.round(net.ping)+' ms':''].filter(Boolean).join('  ');G.fps=fpsN/fpsT;fpsN=fpsT=0;
     if(G.on&&G.st!=='end'&&!G.pause&&document.hasFocus()&&S.q<2){autoRes(G.fps)}}}
 // lower resolution when slow, back up after a good spell. If two steps down change nothing the limit is elsewhere (battery saver, 30 fps screen), so go back to sharp
 let scB=0,slow=0,fast=0,upAt=20,dropN=0,dropF=0,capped=false;

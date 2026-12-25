@@ -31,7 +31,12 @@ class Net{
 // The other player's movement, drawn a moment behind so it stays smooth. The delay adapts to the connection.
 class Remote{
   constructor(){this.clear()}
-  clear(){this.b=[];this.off=undefined;this.jit=20}
+  clear(){this.b=[];this.off=this.t=undefined;this.jit=20;this.ex=this.cx=this.cy=this.cz=0}
   push(d){if(!Array.isArray(d)||d.length!==13||!d.every(Number.isFinite))return false;const n=performance.now()-d[0],B=this.b;if(this.off===undefined)this.off=n;const late=n-this.off;this.off=Math.min(n,this.off+.25);this.jit+=(Math.min(120,Math.max(0,late))*1.6-this.jit)*.05;if(B.length&&d[0]<=B[B.length-1][0])return false;B.push(d);if(B.length>60)B.shift();return true}
-  apply(a){const B=this.b;if(!B.length)return;const t=performance.now()-this.off-clamp(18+this.jit,26,140);while(B.length>2&&B[1][0]<=t)B.shift();const p=B[0],q=B[1]||p,far=Math.abs(p[1]-q[1])+Math.abs(p[3]-q[3])>4,k=p===q?0:far?1:clamp((t-p[0])/(q[0]-p[0]),0,1.0),l=i=>lerp(p[i],q[i],k);a.pp.copy(a.p);a.p.set(l(1),l(2),l(3));a.yaw=p[4]+wrap(q[4]-p[4])*k;a.pitch=l(5);a.cr=l(6);a.v.set(l(7),0,l(8));a.ground=!!(q[9]&1);a.kn=q[9]&4?2:q[9]&2?1:0;a.kk=KID[q[9]>>3]||'fly';const g=GID[clamp(q[11]|0,0,GID.length-1)];if(g!==a.g||a.kn!==a.kn0){a.g=g;a.G=GUNS[g];if(a.kn0!==undefined&&a.relT>0){a.relT=0;SFX.hush(1)}a.kn0=a.kn}FINU.kfoe.value=q[12]&7;FINU.gfoe.value=q[12]>>3&7}
+  apply(a){const B=this.b;if(!B.length)return;const w=performance.now(),T=w-this.off-clamp(18+this.jit,26,140),dt=clamp(w-(this.w||w),0,100);
+    // the picture runs a touch faster or slower to stay in step with the line, so a change of delay never shows as a jump
+    this.w=w;if(this.t===undefined||Math.abs(T-this.t-dt)>250)this.t=T;else this.t+=dt*clamp(1+(T-this.t-dt)*.012,.8,1.3);const t=this.t;while(B.length>2&&B[1][0]<=t)B.shift();const p=B[0],q=B[1]||p,far=Math.abs(p[1]-q[1])+Math.abs(p[3]-q[3])>4,k=p===q?0:far?1:clamp((t-p[0])/(q[0]-p[0]),0,1.0),l=i=>lerp(p[i],q[i],k);a.pp.copy(a.p);
+    // nothing new for a moment: carry on the way they were going, easing to a stop, then glide back once word arrives
+    const L=B[B.length-1],gap=t-L[0];let x=l(1),y=l(2),z=l(3);if(gap>0&&!(L[10]<=0)){const s=(gap<70?gap-gap*gap/140:35)/1000;x=L[1]+L[7]*s;z=L[3]+L[8]*s;this.ex=1}else if(this.ex){this.ex=0;this.cx=a.p.x-x;this.cy=a.p.y-y;this.cz=a.p.z-z;if(Math.abs(this.cx)+Math.abs(this.cz)>2.5)this.cx=this.cy=this.cz=0}
+    if(gap<=0){const m=Math.exp(-dt/45);x+=this.cx*=m;y+=this.cy*=m;z+=this.cz*=m}a.p.set(x,y,z);a.yaw=p[4]+wrap(q[4]-p[4])*k;a.pitch=l(5);a.cr=l(6);a.v.set(l(7),0,l(8));a.ground=!!(q[9]&1);a.kn=q[9]&4?2:q[9]&2?1:0;a.kk=KID[q[9]>>3]||'fly';const g=GID[clamp(q[11]|0,0,GID.length-1)];if(g!==a.g||a.kn!==a.kn0){a.g=g;a.G=GUNS[g];if(a.kn0!==undefined&&a.relT>0){a.relT=0;SFX.hush(1)}a.kn0=a.kn}FINU.kfoe.value=q[12]&7;FINU.gfoe.value=q[12]>>3&7}
 }
