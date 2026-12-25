@@ -190,7 +190,7 @@ function simTick(dt){const freeze=G.st==='count',I=me.in;if(G.st==='end')return;
     if(G.st==='live'&&foe.G.scope&&foe.zoom&&!bot.see)foe.zoom=0}}
   else if(net.live){foe.relT=Math.max(0,foe.relT-dt);if(foe.ground)foe.step+=foe.speed*dt}
   if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15)}if(foe.step<stepF)stepF=0}
-function loop(t){requestAnimationFrame(loop);if(PIC.q.length)PIC.tick();else if(!G.on&&!document.body.classList.contains('loading'))PIC.warm(PALL);prevTick();const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;run(dt)}
+function loop(t){requestAnimationFrame(loop);if(PIC.q.length)PIC.tick();prevTick();const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;run(dt)}
 function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
   if(G.on&&!idle){acc+=dt;while(acc>=TICK){simTick(TICK);acc-=TICK}G.t-=dt;clock(dt)}
   if(MOB)TOUCH.frame();
@@ -242,7 +242,7 @@ function showcase(dt){const M=MAPS[G.mapI];pv.kk=showing==='knife'?S.knife:pv.kk
   V.update(pv,dt,0,0,1);showT-=dt;if(V.kn?!V.clip:V.lookT>2.6){if(showT<0){V.look();showT=V.kn?1.1:1.8}}}
 let showT=0;function startShow(k){const n=showing;showing=k;showT=.5;if(n!==k||k==='knife')V.name=null;foeS.root.visible=false}
 function stopShow(){if(!showing)return;showing=0;cam.clearViewOffset();vcam.clearViewOffset();foeS.root.visible=true;fx.calm()}
-function kit(on){$('#kit').hidden=!on;$('#mainm').hidden=on;document.querySelectorAll('#menu>.sub,#menu>.foot,#menu>dl,#menu>details').forEach(e=>e.hidden=on);if(on){for(const b of document.querySelectorAll('.cards button'))if(!b.querySelector('canvas'))b.prepend(PIC.el(b.dataset.v));PIC.again($('#kit'));startShow('prim');stats()}else{stopShow();stage();sayLo();$('#kopen').focus()}}
+function kit(on){$('#kit').hidden=!on;$('#mainm').hidden=on;document.querySelectorAll('#menu>.sub,#menu>.foot,#menu>dl,#menu>details').forEach(e=>e.hidden=on);if(on){for(const b of document.querySelectorAll('.cards button'))if(!b.querySelector('canvas'))b.prepend(PIC.el(b.dataset.v));PIC.again($('#kit'));PIC.all();startShow('prim');stats()}else{stopShow();stage();sayLo();$('#kopen').focus()}}
 const stats=()=>{const k=showing==='sec'?S.sec:S.prim,g=GUNS[k];$('#kst').textContent=showing==='knife'?KNAME[S.knife]+'. Left click slashes for 34, right click stabs for 55. A stab in the back kills. F inspects it, as often as you press.':g.n+'. '+g.mag+' rounds, '+Math.round(1/g.gap*60)+' a minute. One headshot '+(damage(k,'head',10)>=100?'kills':'does '+damage(k,'head',10))+(damage(k,'chest',10)>=100?', and so does one to the body':', '+Math.ceil(100/damage(k,'chest',10))+' to the body')+'. Speed '+g.ups+'.'};
 const kname=()=>{$('#kn').textContent=[GUNS[S.prim].n,GUNS[S.sec].n,KNAME[S.knife]].join(', ')};
 const show=s=>$(s).hidden=false;function hide(s){$(s).hidden=true}

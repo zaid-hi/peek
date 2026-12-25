@@ -27,7 +27,7 @@
 - `phone.html` opens first on phones and tablets. It keeps invite codes and loads no 3D assets. The trial opens `index.html?touch=1` with smaller textures, lower drawing resolution and `js/touch.js` controls.
 - Touch controls use a left stick for movement, right drag to aim and buttons to fire, scope, reload, jump or crouch. Tap the weapon list to switch. Aim sensitivity is adjustable. Dragging slows by up to 35% over a visible opponent, with no automatic movement or changes to bullet paths. The game can run silently if the browser has no Web Audio support.
 - `js/hand.js` gloves. `DODGE` in there opens each finger just enough for a moving blade or loose handle to pass, and leaves still grips alone.
-- `data/*.js` packed models, guns, surfaces, skies (9 MB). Rebuild with `tools/convert_models.py` then `tools/pack.py`; guns with `tools/make_guns.py` then `tools/pack_guns.py`, hands with `tools/make_hands.py`, street fittings (air-con, lamps, pots, power boxes, bushes) with `tools/make_kit.py` (all Blender).
+- `data/*.js` packed models, guns, surfaces, skies (9 MB). `data/pics` weapon pictures for the menus, one sheet per finish, taken from the game's own `PIC.draw`: make them again after changing a weapon, a finish or the light. Rebuild with `tools/convert_models.py` then `tools/pack.py`; guns with `tools/make_guns.py` then `tools/pack_guns.py`, hands with `tools/make_hands.py`, street fittings (air-con, lamps, pots, power boxes, bushes) with `tools/make_kit.py` (all Blender).
 - `index.html?t=1` turns on the test hooks (`window.__g`) and skips mouse capture.
 
 Online: the browsers connect directly, PeerJS's free public service only introduces them. Each player's own browser decides its hits, so a modified copy could cheat. Fine for friends.

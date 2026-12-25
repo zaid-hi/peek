@@ -37,16 +37,24 @@ function icons(R){const W=300,H=100,rt=new THREE.WebGLRenderTarget(W,H,{samples:
   for(const k of[...Object.keys(HOLD),...Object.keys(CLIPS)]){const g=Kit.gun(k,'foe');if(g.userData.wick)g.userData.wick.removeFromParent();g.traverse(o=>{if(o.isMesh)o.material=m});const w=new THREE.Group();w.add(g);if(!HOLD[k])g.rotation.x=-PI/2;sc.add(w);sc.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g),y=(b.max.y+b.min.y)/2,z=(b.max.z+b.min.z)/2,s=Math.max((b.max.z-b.min.z)/W,(b.max.y-b.min.y)/H)*.53;cam.left=-W*s;cam.right=W*s;cam.top=H*s;cam.bottom=-H*s;cam.position.set(1,y,z);cam.lookAt(0,y,z);cam.updateProjectionMatrix();
     R.setRenderTarget(rt);R.clear();R.render(sc,cam);R.readRenderTargetPixels(rt,0,0,W,H,px);const d=x.createImageData(W,H);for(let r=0;r<H;r++)d.data.set(px.subarray((H-1-r)*W*4,(H-r)*W*4),r*W*4);x.putImageData(d,0,0);ICON[k]=c.toDataURL();sc.remove(w)}
   R.setRenderTarget(null);R.setClearAlpha(bg);rt.dispose();m.dispose()}
-// the same side view in full colour, with the player's own finish. Drawn a few a frame, only when a menu asks, then kept
-const PIC={w:288,h:108,c:{},q:[],g:{},
-  key(k){return k+(k==='mol'?'':LUX[k]?+S.kglow:HOLD[k]?+S.gfin:+S.kfin)},
-  // a small canvas showing that weapon. It fills in a moment later
-  el(k){const e=document.createElement('canvas');e.width=this.w;e.height=this.h;e.className='pic';e.dataset.k=k;const c=this.c[this.key(k)];if(c)e.getContext('2d').drawImage(c,0,0);else this.q.push([k,e]);return e},
-  // finish or effect colour changed: redraw what is on the page
-  again(root){for(const e of root.querySelectorAll('canvas.pic')){const c=this.c[this.key(e.dataset.k)];if(c){const x=e.getContext('2d');x.clearRect(0,0,this.w,this.h);x.drawImage(c,0,0)}else this.q.push([e.dataset.k,e])}},
-  tick(){let n;const t=performance.now();while((n=this.q.shift())){const[k,e]=n;if(!e.isConnected)continue;const id=this.key(k),c=this.c[id]||(this.c[id]=this.draw(k)),x=e.getContext('2d');x.clearRect(0,0,this.w,this.h);x.drawImage(c,0,0);if(performance.now()-t>5)return}},
-  // in the menu, draw the rest ahead of time, a few a second, so the loadout opens complete
-  warm(all){const t=performance.now();if(t<(this.wt||0))return;this.wt=t+120;for(const k of all){const id=this.key(k);if(!this.c[id]){this.c[id]=this.draw(k);return}}this.wt=t+1500},
+// the same side view in full colour, with the player's own finish. The pictures are made ahead of time: one sheet per finish in data/pics, listed in data/pics.js.
+// Until a sheet is here the outline shows. If one is missing, or a weapon is not on it, the picture is drawn from the model instead
+const PIC={w:288,h:108,c:{},q:[],g:{},s:[],
+  fin(k){return LUX[k]?+S.kglow:HOLD[k]?+S.gfin:+S.kfin},
+  key(k){return k+this.fin(k)},
+  // fetch the sheet of one finish. ok: 0 on its way, 1 here, -1 not to be had
+  sheet(f){if(this.s[f])return this.s[f];const i=new Image(),o=this.s[f]={i,ok:0,w:[]},end=v=>{o.ok=v;for(const e of o.w.splice(0))this.put(e)};if(typeof PICS==='undefined'){o.ok=-1;return o}i.src='data/pics/'+f+'.webp?v='+PICS.v;i.decode().then(()=>end(1),()=>end(-1));return o},
+  mine(){for(const f of new Set([+S.gfin,+S.kfin,+S.kglow]))this.sheet(f)},
+  all(){for(let f=0;f<8;f++)this.sheet(f)},
+  el(k){const e=document.createElement('canvas');e.width=this.w;e.height=this.h;e.className='pic';e.dataset.k=k;this.put(e);return e},
+  show(e,i,x,y){const c=e.getContext('2d');c.clearRect(0,0,this.w,this.h);c.drawImage(i,x,y,this.w,this.h,0,0,this.w,this.h);e.dataset.on=this.key(e.dataset.k)},
+  put(e){const k=e.dataset.k,id=this.key(k);if(e.dataset.on===id)return;const o=this.sheet(this.fin(k)),n=typeof PICS==='undefined'?-1:PICS.k.indexOf(k);
+    if(o.ok===1&&n>=0)return this.show(e,o.i,n%PICS.cols*this.w,Math.floor(n/PICS.cols)*this.h);if(this.c[id])return this.show(e,this.c[id],0,0);
+    if(!e.dataset.on&&!e.dataset.o&&ICON[k]){e.dataset.o=1;const i=new Image();i.onload=()=>{if(e.dataset.on)return;const c=e.getContext('2d');c.globalAlpha=.45;c.drawImage(i,0,(this.h-this.w/3)/2,this.w,this.w/3);c.globalAlpha=1};i.src=ICON[k]}
+    if(o.ok===0){if(!o.w.includes(e))o.w.push(e)}else this.q.push(e)},
+  // finish or effect colour changed: the old picture stays until the new one is here
+  again(root){for(const e of root.querySelectorAll('canvas.pic'))this.put(e)},
+  tick(){let e;const t=performance.now();while((e=this.q.shift())){if(!e.isConnected)continue;const k=e.dataset.k,id=this.key(k);this.show(e,this.c[id]||(this.c[id]=this.draw(k)),0,0);if(performance.now()-t>5)return}},
   draw(k){const W=this.w,H=this.h,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
     if(!this.rt){this.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4});this.out=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false});this.px=new Uint8Array(W*H*4);this.cam=new THREE.OrthographicCamera(-1,1,1,-1,.01,4);this.sc=new THREE.Scene();
       this.m=new THREE.ShaderMaterial({vertexShader:VS_FULL,fragmentShader:'varying vec2 u;uniform sampler2D t;void main(){vec4 q=texture2D(t,u);vec3 c=q.rgb/max(q.a,.004)*1.5;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.4545)),q.a);}',uniforms:{t:{value:this.rt.texture}},depthTest:false,depthWrite:false,toneMapped:false});const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.m);q.frustumCulled=false;this.sc.add(q)}
@@ -57,3 +65,4 @@ const PIC={w:288,h:108,c:{},q:[],g:{},
     const hid=vs.children.filter(o=>!o.isLight&&o!==vsun.target&&o.visible),p=vsun.position.clone(),t=vsun.target.position.clone(),I=vsun.intensity,a=R.getClearAlpha(),old=R.getRenderTarget();for(const o of hid)o.visible=false;vsun.target.position.set(0,0,0);vsun.position.set(1.4,1.5,-.6);vsun.intensity=3;vs.add(w);vs.updateMatrixWorld(true);
     try{R.setClearAlpha(0);R.setRenderTarget(this.rt);R.clear();R.render(vs,cam);R.setRenderTarget(this.out);R.clear();R.render(this.sc,cam);R.readRenderTargetPixels(this.out,0,0,W,H,this.px);const d=x.createImageData(W,H);for(let r=0;r<H;r++)d.data.set(this.px.subarray((H-1-r)*W*4,(H-r)*W*4),r*W*4);x.putImageData(d,0,0)}
     finally{vs.remove(w);w.remove(g);for(const o of hid)o.visible=true;vsun.position.copy(p);vsun.target.position.copy(t);vsun.intensity=I;vs.updateMatrixWorld(true);R.setClearAlpha(a);R.setRenderTarget(old)}return c}};
+PIC.mine();
