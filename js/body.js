@@ -77,7 +77,7 @@ class Soldier{
     o.L.hand=C(-.27,-.5,.26-sw*.22-mix*.12);o.L.gF=fw.clone().addScaledVector(rt,.4);o.L.gF.normalize();o.L.gA=up.clone().multiplyScalar(-1).addScaledVector(fw,-.1)}
   slash(k){this.sl=k;this.slT=0}
   // a hit rocks the part it struck. d: the way the bullet was going
-  flinch(part,d){this.flT=0;this.flH=part==='head'?1:.25;this.flB=part==='head'?.45:part==='leg'?.3:1;this.fla=d?[d.x,d.z]:[0,0]}
+  flinch(part,d){this.flT=0;this.flS=Math.random()<.5?-1:1;this.flH=part==='head'?1.35:.5;this.flB=part==='head'?.6:part==='leg'?.45:1;this.fla=d?[d.x,d.z]:[0,0]}
   helmet(on){const m=this.mesh.find(m=>m.material===this.mats[2]);if(m)m.visible=on;return m}
   // bullets still knock a fallen body about
   shove(o,d,max,pow=1){const f=this.fall;if(!f)return null;let best=max,hit=null;for(const k in f.p){const a=f.p[k].a,t=(a.x-o.x)*d.x+(a.y-o.y)*d.y+(a.z-o.z)*d.z,x=a.x-o.x-d.x*t,y=a.y-o.y-d.y*t,z=a.z-o.z-d.z*t,r=/Spine2|Pelvis/.test(k)?.24:.17;if(t>0&&t<best&&x*x+y*y+z*z<r*r){best=t;hit=k}}
@@ -91,10 +91,10 @@ class Soldier{
     const pel=P.clone().addScaledVector(up,hy).addScaledVector(fw,-.05-.12*cr),tilt=new V3(this.lean.x,0,this.lean.z).multiplyScalar(.02);
     const long=!a.kn&&a.G.c!=='pistol',bl=long?-.62:a.kn?.12:-.1,pt=a.pitch,twist=clamp(dir.dot(rt)*(dir.dot(fw)<-.1?-1:1),-1,1)*-.5*m;
     const qp=flip.clone().multiply(eul(.1+cr*.25,twist+bl*.45,0)),qc=flip.clone().multiply(eul(.2+cr*.12-pt*.55,bl,0)),qh=flip.clone().multiply(eul(-pt*.85+.04,0,long?-.1:0));
-    const fu=(this.flT=(this.flT??9)+dt),fk=fu<.5?Math.sin(Math.min(1,fu/.05)*PI/2)*Math.exp(-fu*9):0;if(fk>.004){const l=Math.hypot(this.fla[0],this.fla[1])||1,ax=(this.fla[0]*fw.x+this.fla[1]*fw.z)/l,az=(this.fla[0]*rt.x+this.fla[1]*rt.z)/l;qh.premultiply(new Q4().setFromAxisAngle(rt,-ax*fk*.55*this.flH)).premultiply(new Q4().setFromAxisAngle(fw,az*fk*.5*this.flH));qc.premultiply(new Q4().setFromAxisAngle(rt,-ax*fk*.2*this.flB))}
-    const eye=P.clone().addScaledVector(up,lerp(1.6,1.16,cr)+bob*.6+br).addScaledVector(fw,.1).add(tilt),qa=eul(pt,a.yaw,0);
+    const fu=(this.flT=(this.flT??9)+dt),fk=fu<.5?Math.sin(Math.min(1,(fu+.008)/.03)*PI/2)*Math.exp(-fu*8):0;if(fk>.004){const l=Math.hypot(this.fla[0],this.fla[1])||1,ax=(this.fla[0]*fw.x+this.fla[1]*fw.z)/l,az=(this.fla[0]*rt.x+this.fla[1]*rt.z)/l;qh.premultiply(new Q4().setFromAxisAngle(rt,-ax*fk*.55*this.flH)).premultiply(new Q4().setFromAxisAngle(fw,az*fk*.5*this.flH));qc.premultiply(new Q4().setFromAxisAngle(rt,-ax*fk*.42*this.flB)).premultiply(new Q4().setFromAxisAngle(up,this.flS*fk*.55*this.flB))}
+    const jolt=fk*(this.flB||0),eye=P.clone().addScaledVector(up,lerp(1.6,1.16,cr)+bob*.6+br).addScaledVector(fw,.1-.07*jolt).add(tilt),qa=eul(pt,a.yaw,0);
     const o={pel,qp,qc,qh,eye,L:{},R:{}};
-    const gq=qa.clone(),rl=a.relT>0?Math.sin(clamp(a.relT/a.G.rel,0,1)*Math.PI):0;if(rl)gq.multiply(eul(rl*.35,rl*.3,-rl*.4));gq.multiply(eul(this.kick*.045-this.swT*2,0,0));if(a.kn)this.holdK(o,a,eye,fw,rt,up,m,v);else this.hold(o,a.g,eye,gq,this.kick*.035-this.swT*.9);
+    const gq=qa.clone(),rl=a.relT>0?Math.sin(clamp(a.relT/a.G.rel,0,1)*Math.PI):0;if(rl)gq.multiply(eul(rl*.35,rl*.3,-rl*.4));gq.multiply(eul(this.kick*.045-this.swT*2+jolt*.3,(this.flS||0)*jolt*.35,0));if(a.kn)this.holdK(o,a,eye,fw,rt,up,m,v);else this.hold(o,a.g,eye,gq,this.kick*.035-this.swT*.9);
     if(rl>.25)o.L.hand.addScaledVector(up,-.16*rl);
     o.R.elbow=rt.clone().multiplyScalar(.75).addScaledVector(up,-1);o.L.elbow=rt.clone().multiplyScalar(-.35).addScaledVector(up,-1);
     for(const s of'LR'){const k=s==='R'?1:-1,ph=(this.ph+(k>0?0:.5))%1,sw=ph>=.5,u=sw?(ph-.5)*2:ph*2,off=sw?lerp(-A,A,u*u*(3-2*u)):lerp(A,-A,u);let lf=sw?Math.sin(u*Math.PI)*(.05+v*.028):0;

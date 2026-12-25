@@ -77,6 +77,9 @@ def gun(rec,g,low,act,hi=0):
     n=ms(6);e=np.sqrt(np.convolve(x**2,np.ones(n)/n)[:len(x)]);e/=e.max();x=x*(e+.02)**-.52;x[:ms(1.5)]*=np.linspace(.6,1,ms(1.5));x=x/np.percentile(abs(x[:ms(20)]),97);x=np.tanh(g*.6*x)
     if hi:x=pk(x,6000,hi,.5)
     return mix((x/abs(x).max(),1,0),*low,*act)
+# snap: the first few ms of a close shot, bright part only, laid on top after the squeeze so nothing dulls it. crackle: the same shot's grit for the next 60 ms
+def snap(f,t,r=1,lo=2300,n=9,tau=5):return hp(dec(cut(f,t,n+tau*6,r),n,tau),lo)
+def crackle(f,t,r=1,tau=22):x=hp(cut(f,t,150,r),1500);k=ms(5);e=np.sqrt(np.convolve(x**2,np.ones(k)/k)[:len(x)]);x=x*(e/e.max()+.03)**-.6;return dec(np.tanh(2*x/abs(x).max()),4,tau)
 OUT={}
 def put(n,x,db=None,top=.93,kbps=96):
     x=fade(x,.05,6);x=level(x,db,top) if db is not None else x;OUT[n]=(x,kbps)
@@ -94,7 +97,7 @@ def guns():
     # AK: dry, hard, mid-heavy. Thump and crack land together
     for i,(t,r,d) in enumerate([(.61,1,1),(3.25,.985,1.06),(6.02,1.02,.95),(9.15,1.005,1)]):
         b=cut(AK,t,260,r);b=pk(pk(pk(b,260,4),1700,4,.8),420,2)
-        put(f'ak{i+1}',gun(((dec(b,14,48*d),1,0),(hp(cut(SPR,[1.3,6.73][i%2],40,1.05),1800),.5,0),),4,((thump(190,64,115,16,1.5),0.31*d,1),),(ec(F+'AK-47/C_31P.wav',[.35,4.42][i%2],42*d,.65),(act([1,.95,1.05,.98][i]),.13,44),),3),-9.6)
+        put(f'ak{i+1}',gun(((dec(b,14,48*d),1,0),(hp(cut(SPR,[1.3,6.73][i%2],40,1.05),1800),.5,0),),4,((thump(205,72,95,14,1.5),0.27*d,1),),(ec(F+'AK-47/C_31P.wav',[.35,4.42][i%2],42*d,.65),(act([1,.95,1.05,.98][i]),.16,44),(snap(SPR,[1.3,6.73][i%2],1.05),.75,0),(crackle(AK,t,r),.34,3),),4),-9)
     # M4A4: brighter, tighter, less weight
     for i,(t,r,d) in enumerate([(.7,1.04,1),(5.65,1.02,1.05),(.7,1.09,.93),(5.65,1.075,1)]):
         b=cut(AR,t,220,r);b=hp(pk(pk(b,3600,5,.7),330,-2),95)
@@ -108,7 +111,7 @@ def guns():
     # AWP: a cannon. Two big rifles and a shotgun stacked, over a long low drop
     for i,(t,u,r) in enumerate([(.58,.52,.94),(5.67,4.03,.92),(.58,4.03,.97)]):
         b=hp(pk(cut(TIK,t,620,r),200,3),55);c=cut(ARI,u,300,.9);s=cut(SG,[.46,3.08,.46][i],220,.8)
-        put(f'awp{i+1}',gun(((dec(b,40,150),1,0),(dec(c,25,70),.8,2),(dec(s,30,55),.6,0),(hp(cut(SPR,1.3,60,.95),2200),.6,0),),5,((thump(185,52,300,30,1),0.34,1),),(ec(F+'Tikka/W_24P.wav',[.76,5.38][i%2],95,.62,20),),5),-6.4)
+        put(f'awp{i+1}',gun(((dec(b,40,150),1,0),(dec(c,25,70),.8,2),(dec(s,30,55),.6,0),(hp(cut(SPR,1.3,60,.95),2200),.6,0),),5,((thump(170,54,210,24,1),0.27,1),),(ec(F+'Tikka/W_24P.wav',[.76,5.38][i%2],95,.62,20),(snap(SPR,[1.3,6.73,1.3][i],.95,1700,14,9),1.0,0),(crackle(TIK,t,r,60),.5,4),),6),-6)
     # Scout: sharp and thin beside the AWP
     for i,(t,r) in enumerate([(1.3,1.08),(6.73,1.05),(1.3,1.13)]):
         b=hp(pk(pk(cut(SPR,t,340,r),3000,5,.8),200,-2),85);c=hp(cut(ARI,[.52,4.03,4.03][i],90,1.1),700)
@@ -125,7 +128,7 @@ def guns():
     # Deagle: .45, a .38 revolver, a big rifle and a shotgun as one shot, slow heavy drop, long tail
     for i,(t,u,r) in enumerate([(.94,.57,.9),(5.0,4.12,.88),(.94,4.12,.93)]):
         b=hp(pk(pk(cut(C45,t,420,r),220,4),1300,3),50);c=cut(W94,u,320,.93);s=cut(SG,[.46,3.08,3.08][i],180,.86)
-        put(f'deagle{i+1}',gun(((dec(b,24,80),1,0),(dec(c,18,75),.75,0),(dec(s,18,40),.5,0),(hp(cut(SPR,[1.3,6.73,1.3][i],50),2300),.62,0),),5,((thump(200,64,200,20,1),0.32,1),),(ec(F+'1911/A_34P.wav',[1.54,6.66][i%2],75,.55,18),(sl(.82+.03*i),.2,58),),5),-7.6)
+        put(f'deagle{i+1}',gun(((dec(b,24,80),1,0),(dec(c,18,75),.75,0),(dec(s,18,40),.5,0),(hp(cut(SPR,[1.3,6.73,1.3][i],50),2300),.62,0),),5,((thump(200,66,150,18,1),0.26,1),),(ec(F+'1911/A_34P.wav',[1.54,6.66][i%2],75,.55,18),(sl(.82+.03*i),.24,58),(snap(SPR,[1.3,6.73,1.3][i],1,1900,12,7),.9,0),(crackle(C45,t,r,38),.42,3),),6),-7.2)
 def tails():
     # what comes back from the walls: the same guns recorded further away, without the shot itself. Stereo
     def tl(n,f,t,n1,rate,h,l,tau,db,k=60):
@@ -166,10 +169,10 @@ def body():
         # bare head: bone crack first, wet after
         put(f'crack{i+1}',mix((raw('bfh/x/bfh1_wood_breaking_02.ogg',.03,.075,.85*r),1,0),(raw('bfh/x/bfh1_rock_hit_01.ogg',0,.05,.8*r),.7,0),(raw(M1,.075,.24,.95*r),.75,16),(lp(raw('rpg/x/creature_slime_04.ogg',.12,.3,1.1*r),6000),.4,28),(thump(200,75,90,12,1),.42,0)),-11.2,.9)
         # body: dull and low, no metal in it
-        put(f'thud{i+1}',mix((lp(raw(f'hit/x/hits/hit{[34,14,10][i]}.mp3.flac',[.085,.13,.05][i],[.25,.3,.2][i],1.15*r),2800),1.3,0),(lp(raw(M2,.0,.07,r),3000),.5,0),(thump(185,80,80,11,1),.5,0)),-14.2,.8)
+        put(f'thud{i+1}',mix((lp(raw(f'hit/x/hits/hit{[34,14,10][i]}.mp3.flac',[.085,.13,.05][i],[.25,.3,.2][i],1.15*r),2800),.95,0),(lp(raw(M2,.0,.07,r),3000),.5,0),(hp(raw(M1,.075,.14,1.25*r),1500),1.5,0),(hp(raw('bfh/x/bfh1_wood_breaking_02.ogg',.03,.06,1.1*r),2200),.8,0),(thump(185,80,70,11,1),.42,0)),-11.8,.9)
         put(f'cut{i+1}',mix((raw(M2,.0,.2,1.05*r),1,8),(hp(raw('rpg/x/blade_02.ogg',.02,.14,1.1*r),1200),.4,0),(thump(150,58,90,14),.6,4)),-14,.85)
         put(f'clang{i+1}',mix((raw(f'mw/x/metal_hit_0{[5,2,4][i]}.ogg',[.012,.004,.02][i],.3,r),1,0),(raw('bfh/x/bfh1_rock_hit_01.ogg',0,.08,r),.6,0)),-16,.8)
-        put(f'wall{i+1}',mix((raw(f'bfh/x/bfh1_rock_{["hit_01","falling_08","falling_04"][i]}.ogg',.0,[.1,.12,.16][i],r),1,0),(hp(raw('bfh/x/bfh1_rock_falling_06.ogg',.0,.2,1.1*r),2000),.3,12)),-17,.7,72)
+        put(f'wall{i+1}',mix((raw(f'bfh/x/bfh1_rock_{["hit_01","falling_08","falling_04"][i]}.ogg',.0,[.1,.12,.16][i],r),1,0),(hp(raw('bfh/x/bfh1_rock_falling_06.ogg',.0,.2,1.1*r),2000),.3,12),(lp(raw('bfh/x/bfh1_hit_08.ogg',.005,.09,1.1*r),2200),.8,0),(thump(260,110,45,8),.45,0)),-14,.85,72)
     # kill: one deep closing hit. The note above it is a separate sound so it can climb with the streak
     put('kill',mix((thump(180,56,340,34,1),.6,0),(lp(raw('hit/x/hits/hit19.mp3.flac',.07,.4,1.1),2600),.7,0),(raw('mw/x/metal_slam_01.ogg',.04,.3,.9),.8,0)),-10.5,.9)
     put('note',mix((ring([587,1174,1761,2990],[190,140,80,35],[1,.55,.28,.16],600),1,0),(raw('sfx/x/switch_02.ogg',.038,.1,1.1),.25,0)),-19,.6)

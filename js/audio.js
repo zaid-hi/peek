@@ -83,11 +83,11 @@ class Audio3{
   step(at,v){if(!this.play(this.pick('step',4),v*(at?1.7:1.5),at,{rate:.94+Math.random()*.12,far:3.2,rev:.1}))this.step0(at,v)}
   land(at){if(!this.play('land',at?1.9:.7,at,{rate:.96+Math.random()*.08,far:3.2,rev:.1}))this.step0(at,at?1.5:.5)}
   // What you hit, told apart by ear: helmet rings, bare head cracks, body thuds. Your gun drops for a moment to let it through
-  hit(head,helmet=true){if(!this.c)return;const n=head?helmet?'dink':'crack':'thud';if(!this.b[n+'1'])return this.hit0(head);this.duck(head?.4:.72,head?.1:.05);this.play(this.pick(n,3),head?helmet?1.1:1.2:1.15,null,{rate:.985+Math.random()*.03,rev:head?.1:.04})}
+  hit(head,helmet=true){if(!this.c)return;const n=head?helmet?'dink':'crack':'thud';if(!this.b[n+'1'])return this.hit0(head);this.duck(head?.4:.55,head?.1:.06);this.play(this.pick(n,3),head?helmet?1.1:1.2:1.15,null,{rate:.985+Math.random()*.03,rev:head?.1:.04})}
   // n: kills in a row. The deep hit stays the same, the note above it climbs a step each time, up to five
   kill(head,n=1){if(!this.c)return;if(!this.b.kill)return this.kill0();const k=clamp((n|0)||1,1,5)-1,r=2**([0,2,4,7,9][k]/12);this.duck(.45,.16);this.play('kill',(head?1.1:.9)+k*.03,null,{when:.025,rate:head?.94:1});this.play(head?'noteh':'note',(head?1.05:.95)+k*.05,null,{when:.06,rate:r,rev:.12});if(head)this.play('crack2',.4,null,{when:.02,rate:.8})}
   hurt(head){if(!this.play('hurt',1.1,null,{rate:.95+Math.random()*.1}))return this.hurt0(head);if(head)this.play('dink3',.5,null,{rate:.72})}
-  wall(at){if(!this.play(this.pick('wall',3),.8,at,{rate:.92+Math.random()*.16,far:1.6,rev:.15}))this.wall0(at)}
+  wall(at,k){if(!this.play(this.pick('wall',3),1.1,at,{rate:(k==='crate'?.78:k==='floor'?1.1:.95)+Math.random()*.12,far:3,rev:.15}))this.wall0(at);else if(k==='boxr'||k==='boxb'||k==='barrel')this.play(this.pick('clang',3),.5,at,{rate:1.1+Math.random()*.2,far:3,rev:.2})}
   zoom(){if(!this.play('tap',.6,null,{rate:1.35}))if(this.c)this.click(this.t,3100,.12)}
   // molotov: lighter and rag, the throw, the bottle breaking and the fuel going up, a fire that stays (id tells fires apart), and burning yourself
   pin(){this.play('pin',.9)}

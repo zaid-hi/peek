@@ -37,10 +37,12 @@ class View{
   landed(v){this.jy.v-=clamp(v*.09,0,.75)}
   // one shot: every part of the kick starts from wherever it is now, so a spray thumps instead of jumping
   fire(){const c=GUNS[this.name].c,A=GA[this.name],K=A.k,C=A.c,p=this.kp,j=.93+Math.random()*.14,sg=Math.random()<.5?-1:1,q=Math.random()*2-1;this.lookT=9;gunInspect.snap(this);this.heat=Math.min(1.6,this.heat+(c==='sniper'?1:.14));
-    this.ks.set(this.kc);this.kt=0;this.ej=1;p[0]=K.z*j;p[1]=K.y*j;p[2]=K.p*j;p[3]=K.w*q;p[4]=K.r*(c==='pistol'?.55+Math.random()*.6:sg*(.5+Math.random()*.6));p[5]=C[0]*j;p[6]=C[1]*q;p[7]=C[2]*sg*(.6+Math.random()*.4);p[8]=C[3]}
+    this.ks.set(this.kc);this.kt=0;this.ej=1;p[0]=K.z*j;p[1]=K.y*j;p[2]=K.p*j;p[3]=K.w*q;p[4]=K.r*(c==='pistol'?.55+Math.random()*.6:sg*(.5+Math.random()*.6));p[5]=C[0]*j;p[6]=C[1]*q;p[7]=C[2]*sg*(.6+Math.random()*.4);p[8]=C[3];
+    // most of the camera kick is there on the very frame of the shot, the rest a few ms later
+    const P=this.punch,h=(i)=>lerp(this.ks[i],p[i],.65);P.p=h(5);P.y=h(6);P.r=h(7);P.z=h(8)}
   // where the kick is now. The camera part never touches where bullets go: main.js adds V.punch to the picture only
-  recoil(dt){const t=this.kt+=dt,A=GA[this.name],c=this.kc,s=this.ks,p=this.kp;if(!A||t>2){c.fill(0)}else{const K=A.k,u=t/K.a,e=u<1?1-(1-u)**2.4:1,h=Math.max(0,t-K.a),b=settle(h,K.bw,K.bd),r=settle(h,K.rw,K.rd),v=settle(Math.max(0,t-.02),13,.8),g=Math.min(1,t/.02);
-    for(let i=0;i<9;i++)c[i]=i>4?lerp(s[i],p[i],g)*(g<1?1:v):lerp(s[i],p[i],e)*(u<1?1:i?r:b)}
+  recoil(dt){const t=this.kt+=dt,A=GA[this.name],c=this.kc,s=this.ks,p=this.kp;if(!A||t>2){c.fill(0)}else{const K=A.k,u=t/K.a,e=u<1?1-(1-u)**2.4:1,h=Math.max(0,t-K.a),b=settle(h,K.bw,K.bd),r=settle(h,K.rw,K.rd),v=settle(Math.max(0,t-.009),A.c[4],.75),g=Math.min(1,.65+t/.02);
+    for(let i=0;i<9;i++)c[i]=i>4?lerp(s[i],p[i],g)*(t<.009?1:v):lerp(s[i],p[i],e)*(u<1?1:i?r:b)}
     const P=this.punch;P.p=c[5];P.y=c[6];P.r=c[7];P.z=c[8]}
   update(a,dt,mx,my,k=1){const want=a.kn===2&&CLIPS.mol?'mol':a.kn?a.kk:a.g;if(this.name!==want)this.show(want);const G=this.cur;this.t+=dt;this.shT+=dt;this.recoil(dt);this.heat=Math.max(0,this.heat-dt*.55);this.root.quaternion.identity();
     // everything that makes the weapon feel carried: mouse drag, strafe lean, run bob, jump and landing
