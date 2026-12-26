@@ -3,7 +3,7 @@
 // Fist frame: up = index side, forward = knuckles, left = palm. Knife parts turn about the left-right axis.
 
 // Painted finishes, drawn by the graphics card from the object's own shape, so they need no pictures. One shared number switches them.
-const FINS=['plain','fade','doppler','tiger','marble','emerald','ruby','blaze','aurora','pearl'];
+const FINS=['plain','fade','doppler','tiger','marble','emerald','ruby','blaze','aurora','pearl','pop'];
 const FINU={kpic:{value:0},gpic:{value:0},kme:{value:0},gme:{value:0},kfoe:{value:0},gfoe:{value:0}};
 // cloudy noise that tiles, worked out once
 const NOISE=(()=>{const N=256,d=new Uint8Array(N*N*4),r=(i=>()=>(i=(i*16807)%2147483647)/2147483647)(91),L=[[12,.5],[24,.27],[48,.15],[96,.08]].map(([n,w])=>[n,w,Float32Array.from({length:n*n},r)]);
@@ -32,6 +32,12 @@ vec3 ff(vec3 p,float l){if(uF==1){vec3 a=vec3(.95,.52,.05),b=vec3(.86,.05,.26),c
   float q=p.y+p.z*.55,t=fract(q/2.8+.3)*2.8,a=fwidth(q)*.8+1e-4;float k=smoothstep(a,-a,abs(t-.12)-.075)+smoothstep(a,-a,abs(t-.29)-.022);
   vec2 g=vec2(p.y,p.z)*7.;g=mat2(.8,.6,-.6,.8)*g;float r=.40*(1.-(t-.42)/.95),e=fwidth(g.x)+fwidth(g.y);if(t>.40&&r>.05)k+=smoothstep(e*.6,-e*.6,length(fract(g)-.5)-r);
   return mix(c,vec3(.008),clamp(k,0.,1.));}
+ // Pop: comic-book panels in yellow, pink and blue, torn apart by jagged ink lines, with printed dots that shrink across each panel. Fittings are plain yellow, dark parts plain blue
+ if(uF==10){vec3 Y=vec3(.93,.52,.008),R=vec3(.86,.025,.20),B=vec3(.012,.13,.80);if(uB.y>.15)return Y;
+  float z=abs(fract(p.z*1.9+.2)-.5)*2.,q=(p.y+p.z*.45+(z-.5)*.42)/1.45+.35,i=mod(floor(q),3.),t=fract(q),a=fwidth(p.y)+fwidth(p.z)+1e-4;
+  vec3 c=i<.5?Y:i<1.5?R:B,d=i<.5?R:i<1.5?vec3(.95,.62,.70):vec3(.03,.62,.90);
+  vec2 g=mat2(.8,.6,-.6,.8)*vec2(p.y,p.z)*6.;float r=.46*(1.-t/.8),e=a*6.;if(r>.05)c=mix(c,d,smoothstep(e*.6,-e*.6,length(fract(g)-.5)-r));
+  float o=min(t,1.-t)*1.45,k=t<.5?.085:.03;c=mix(c,vec3(.93),smoothstep(a,-a,abs(o-.13)-.028)*step(t,.5));return mix(c,vec3(.006),smoothstep(a,-a,o-k));}
  vec3 g=uF==5?vec3(.0,.46,.15):vec3(.62,.004,.03);return g*mix(.3,1.25,smoothstep(.28,.72,fb(w*.4)));}
 `;
 // sc: how big the pattern is. l: which way it runs, as [per metre along y, per metre along z, start]
@@ -41,9 +47,10 @@ function coat(m,U,sc,l,o={}){const A=new THREE.Vector4(l[0],l[1],l[2],sc),B=new 
      #ifndef FLAT_SHADED
      if(uF>=8)fA=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
      #endif
-     float dk=dot(diffuseColor.rgb,vec3(.3,.6,.1));// parts that are dark by nature stay black under Pearl
+     float dk=dot(diffuseColor.rgb,vec3(.3,.6,.1));// parts that are dark by nature stay black under Pearl and turn blue under Pop
      if(uF>0){float fz=mix(1.,smoothstep(-.42,-.26,vO.z),uZ);float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb,ff(vO*uA.w,clamp(uA.z+vO.y*uA.x+vO.z*uA.y,0.,1.))*uB.z*mix(1.,clamp(lm*3.,.35,1.5),uB.w),fz);metalnessFactor=mix(metalnessFactor,uB.x,fz);roughnessFactor=mix(roughnessFactor,min(roughnessFactor,uB.y),fz);}
      if(uF==9){diffuseColor.rgb=min(diffuseColor.rgb,vec3(.95));float ds=step(dk,.1);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.012,.014),ds);metalnessFactor=mix(.62,.6,ds);roughnessFactor=mix(.2,.3,ds);}
+     if(uF==10){float ds=step(dk,.1);diffuseColor.rgb=mix(min(diffuseColor.rgb,vec3(.95)),vec3(.012,.10,.62),ds);metalnessFactor=.22;roughnessFactor=.24;}
      if(uW.w>0.)wear(diffuseColor.rgb,metalnessFactor,roughnessFactor);`)};
   m.customProgramCacheKey=()=>'fin';return m}
 

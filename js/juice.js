@@ -45,7 +45,7 @@ const PIC={w:288,h:108,c:{},q:[],g:{},s:[],
   // fetch the sheet of one finish. ok: 0 on its way, 1 here, -1 not to be had
   sheet(f){if(this.s[f])return this.s[f];const i=new Image(),o=this.s[f]={i,ok:0,w:[]},end=v=>{o.ok=v;for(const e of o.w.splice(0))this.put(e)};if(typeof PICS==='undefined'){o.ok=-1;return o}i.src='data/pics/'+f+'.webp?v='+PICS.v;i.decode().then(()=>end(1),()=>end(-1));return o},
   mine(){for(const f of new Set([+S.gfin,+S.kfin,+S.kglow]))this.sheet(f)},
-  all(){for(let f=0;f<10;f++)this.sheet(f)},
+  all(){for(let f=0;f<11;f++)this.sheet(f)},
   el(k){const e=document.createElement('canvas');e.width=this.w;e.height=this.h;e.className='pic';e.dataset.k=k;this.put(e);return e},
   show(e,i,x,y){const c=e.getContext('2d');c.clearRect(0,0,this.w,this.h);c.drawImage(i,x,y,this.w,this.h,0,0,this.w,this.h);e.dataset.on=this.key(e.dataset.k)},
   put(e){const k=e.dataset.k,id=this.key(k);if(e.dataset.on===id)return;const o=this.sheet(this.fin(k)),n=typeof PICS==='undefined'?-1:PICS.k.indexOf(k);
