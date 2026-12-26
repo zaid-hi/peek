@@ -27,7 +27,7 @@ const cover=document.createElement('div');cover.id='turn';cover.innerHTML='<h2>T
 // settings: the mouse rows go, a touch row comes in
 {const sens=$('#s-sens').parentElement,h=document.createElement('h3'),f=document.createElement('div');h.textContent='Touch';f.className='f';
   f.innerHTML='<label for="s-tsens">Aim sensitivity</label><input type="range" id="s-tsens" min=".3" max="3" step=".05"><output></output>';$('#s-zoom').parentElement.before(h,f);
-  for(const e of[sens,sens.previousElementSibling,sens.nextElementSibling,...['raw','wj','ch'].map(k=>$('#set [data-key='+k+']').parentElement)])if(e)e.classList.add('pc');
+  for(const e of[sens,sens.previousElementSibling,sens.nextElementSibling,...['raw','ch'].map(k=>$('#set [data-key='+k+']').parentElement)])if(e)e.classList.add('pc');
   const i=f.querySelector('input'),o=f.querySelector('output'),show=()=>o.textContent=(+S.tsens).toFixed(2);i.value=S.tsens;show();i.addEventListener('input',()=>{S.tsens=+i.value;show();save()})}
 // loadout page: the knife line talks about clicks
 {const fix=()=>{if(showing==='knife')$('#kst').textContent=KNAME[S.knife]+'. A slash does 34, a stab does 55. A stab in the back kills.'+kills()};$('#kit').addEventListener('click',fix);$('#kopen').addEventListener('click',fix)}

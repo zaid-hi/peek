@@ -5,7 +5,7 @@
 **Play:** https://zaid-hi.github.io/peek/ or double-click `index.html`, in Chrome or Edge. Use a mouse and keyboard on desktop. On phones and tablets, tap **Try it on this phone** and turn the device sideways. Touch controls are experimental and older devices may run out of memory. Needs internet for the font and for online duels.
 
 - Against the computer (Easy, Medium, Hard, Brutal) or one friend with a 5-letter code. Never more than two players.
-- Four slots: 1 main gun, 2 pistol, 3 knife, 4 molotov (one a round). Q goes to the last one, the mouse wheel cycles.
+- Four slots: 1 main gun, 2 pistol, 3 knife, 4 molotov (one a round). Q goes to the last one, the mouse wheel cycles. Every key and mouse button can be changed under **Keys and buttons** (`js/binds.js`).
 - 11 guns: AK-47, M4A4, M4A1-S, AWP, SSG 08, MP9, P90, USP-S, Glock-18, P250, Desert Eagle. Pick them on the Loadout page, or press B and a number during a round (counts now if it is the countdown, otherwise next round).
 - Modes: own loadout, pistols only (no helmets), snipers, random (same guns for both). Three arenas, same layout for both sides. Optional headshots only.
 - Damage, fire rate, accuracy, movement and spray patterns use Counter-Strike: Global Offensive's numbers. Sprays are made by the same random-number method as that game. One AK headshot kills; one M4 headshot does not kill a helmeted player, as in CS:GO.
