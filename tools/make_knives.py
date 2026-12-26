@@ -518,8 +518,53 @@ def koi():
         u-=r*1.12;row+=1
     # a tail fin for the butt
     plate('A_aurum',smooth([(-4.5,-50),(4.5,-50),(6,-59),(13.5,-72),(5.5,-67.5),(1,-63.5),(-3.5,-68.5),(-12.5,-73.5),(-7,-60)],5),-1.9,1.9,.6,(),2)
+# ------------------------------------------------------------------ Twinclaw: butterfly knife with a karambit's claw and a finger ring at the end of the handle that stays in the hand
+def twinclaw():
+    PV=(-6.2,60);PB=(6.2,60);c=lambda y:9*(max(0,60-y)/120)**2# both handles bend the way the claw does
+    for g,p,s,end in(('A',PV,-1,-55),('B',PB,1,-55.6)):
+        def ln(L):return[(p[0]+s*a+c(y),y,*r) for y,a,*r in L]
+        def band(i0,o0,y0,y1,n=16):
+            """a strip along the handle: i0 inner side, o0 outer side, as distances from its middle line"""
+            Y=[lerp(y0,y1,i/n) for i in range(n+1)];r=[(p[0]+s*i0+c(y),y) for y in Y]+[(p[0]+s*(o0(y) if callable(o0) else o0)+c(y),y) for y in Y[::-1]];return r if s<0 else r[::-1]
+        wave=lambda y:5.6+1.0*math.sin((58-y)/29*2*PI/1.0) if s>0 else 5.7+.5*math.sin((58-y)/58*2*PI)
+        o=band(-5.5,wave,66.5,end)
+        if s>0:H=[oval(p[0]+c(y)+.1,y,2.6,5.1,15,.07) for y in(36.3,20.2,4.1,-12.1,-28.3)]+[oval(p[0]+c(y)+d*1.45,y+.13*d,.8,1.1,8) for y in(28.2,12.1,-4.2,-20.3) for d in(1,-1)]
+        else:H=[oval(p[0]+c(y),y,1.5,9,14,.02+.0012*(20-y)) for y in(30,2,-26)]
+        both(g+'_shellt',o,2.5,5.7,1.0,H,1);both(g+'_venom',band(-4.6,lambda y:wave(y)-.9,64,end+2),2.2,2.55,.05,(),1);both(g+'_dark',band(-5.2,lambda y:wave(y)-.4,65.5,end+1),1.75,2.3,.15,H if s<0 else (),1)
+        # raised scales on the plain handle, as on a grip
+        if s<0:
+            for i in range(9):
+                y=44-i*10.4;both(g+'_dark',[(p[0]+c(y)+a,y+b) for a,b in((-4.1,-1.0),(-2.2,-2.2),(-2.2,-.9),(-4.1,.3))],5.4,6.2,.2,(),1);both(g+'_dark',[(p[0]+c(y)+a,y+b) for a,b in((2.2,-2.2),(4.1,-1.0),(4.1,.3),(2.2,-.9))],5.4,6.2,.25,(),1)
+        pin(g+'_steel',p[0],p[1],3.7,12.4,22,.7);pin(g+'_acid',p[0],p[1],1.7,13.0,16,.3)
+        for y in(end+4.2,end+11.5):pin(g+'_steel',p[0]+c(y)+(0 if s<0 else 1),y,1.6,11.9,10,.3)
+        plate(g+'_dark',band(-4.4,4.4,end+13,end+1,4),-2.4,2.4,.3)
+    # the ring: faceted, with a lit groove round the outside
+    rc=(4.6,-70.4);n=20;R=[]
+    for i in range(n):
+        a=2*PI*i/n;R.append([(x,rc[0]+r*math.cos(a),rc[1]+r*math.sin(a)) for x,r in((-1.6,11.2),(1.6,11.2),(3.2,12.4),(3.2,14.6),(1.5,16.1),(.8,15.5),(-.8,15.5),(-1.5,16.1),(-3.2,14.6),(-3.2,12.4))])
+    m=10;v=[p for r in R for p in r];add(mesh(v,[(i*m+j,i*m+(j+1)%m,((i+1)%n)*m+(j+1)%m,((i+1)%n)*m+j) for i in range(n) for j in range(m)]),'A_dark',20)
+    G=[(x,rc[0]+15.75*math.cos(2*PI*i/40),rc[1]+15.75*math.sin(2*PI*i/40)) for i in range(40) for x in(-.75,.75)];add(mesh(G,[(2*i,2*i+1,(2*i+3)%80,(2*i+2)%80) for i in range(40)]),'A_acid',40)
+    plate('A_dark',[(-3.6,-50),(7.4,-50),(9.6,-57.4),(4.6,-58.8),(-.6,-57.4)][::-1],-2.4,2.4,.6)
+    # the claw. A bent middle line, the width measured square to it: spine on the outside of the bend, edge on the inside
+    N=60;R0=134.8;ST=[];t0=-.12;t1=.80
+    def fr(u):t=lerp(t0,t1,u);return(R0*(math.cos(t0)-math.cos(t)),57+R0*(math.sin(t)-math.sin(t0))),(math.cos(t),-math.sin(t))
+    def at(u,w):(f,y),(a,b)=fr(u);return(f+a*w,y+b*w)
+    def wd(u):
+        k=(1-u**2.6)**.8 if u<1 else 0;sp=-13.6*k-1.6*math.sin(min(1,u/.7)*PI);ed=12.6*k-2.2*math.sin(min(1,u/.5)*PI)
+        return sp,max(ed,sp+.25)
+    for i in range(N+1):
+        u=i/N;a,b=wd(u);ST.append((at(u,a),at(u,b),1-.62*u**3,ease((u-.17)/.05)*ease((.93-u)/.10)))
+    o=blade('bl_clawblade',ST,[(0,.45,0),(.04,.96,0),(.12,1,0),(.30,1,0),(.52,1,0),(.55,.97,.28),(.60,.92,.28),(.63,.88,0),(.985,.09,0),(1,.02,0)],3.8,('bl_acid',5))
+    HO=[(.20,-4.6,4.3),(.315,-5.2,3.5),(.415,-5.6,2.8)]
+    for i in range(5):# teeth on the spine, smaller towards the point
+        u=.115+i*.056;d=2.5-.3*i;w=wd(u)[0];cut(o,[at(u,w-2),at(u,w+d),at(u+.046,w-.2),at(u+.046,w-2)])
+    for u,w,r in HO:cut(o,oval(*at(u,w),r,r,20))
+    for u,w,r in HO:q=at(u,w);both('bl_acid',oval(*q,r+.75,r+.75,20),1.75,2.02,.08,[oval(*q,r-.05,r-.05,20)],1)
+    # collar where claw meets handles, with a tooth on each side
+    k=[(-13.8,56),(-17.2,64),(-12.8,66.5),(-13.4,73),(-7,70),(0,73.5),(6.5,70),(12.6,74),(12.4,66),(16.6,62.5),(13.4,55),(6.6,53),(0,56),(-6.6,53)][::-1];both('bl_dark',k,1.6,2.3,.25,[oval(*PV,3.2,3.2),oval(*PB,3.2,3.2)],1)
 LOOK.update({'plate':((.28,.30,.34),.8,.38),'dark':((.03,.034,.04),.6,.4),'steel':((.5,.53,.57),1,.26),'hot':((1,.32,.02),0,.4,9),'screen':((.02,.01,0),0,.1,1),'rubber':((.015,.015,.017),0,.7),'ceramic':((.86,.87,.9),.1,.2),'redge':((1,.03,.08),0,.3,8),'black':((.02,.02,.024),.4,.3),'accent':((.8,.02,.06),.6,.25),'obsidian':((.012,.012,.016),.2,.06),'magma':((1,.28,.02),0,.4,9),'cord':((.10,.045,.03),0,.75),'stone':((.12,.11,.11),0,.8),'jade':((.02,.55,.32),.5,.16),'silver':((.75,.78,.8),1,.2),'fila':((.2,1,.6),0,.4,10),
  'umbra':((.012,.012,.02),.9,.16),'corona':((1,.55,.12),0,.3,9),'sun':((1,.7,.25),0,.3,11),'aurum':((.9,.6,.2),1,.24),'nebula':((.05,.04,.3),.3,.06,.5),'star':((.8,.85,1),0,.3,10),'starline':((.5,.6,1),0,.3,5),
- 'brush':((.72,.74,.76),1,.3),'volt':((.2,.9,1),0,.3,8),'arc':((1,.9,.2),0,.3,9,.35),'porcelain':((.9,.88,.86),0,.12),'koired':((.85,.1,.02),.1,.18),'koiblade':((.93,.91,.89),.35,.1)})
-D={'mon':monarch,'sha':shard,'wyr':wyrm,'ovr':overclock,'red':redline,'fau':faultline,'hel':helix,'ecl':eclipse,'neb':nebula,'vol':volt,'koi':koi}
+ 'brush':((.72,.74,.76),1,.3),'volt':((.2,.9,1),0,.3,8),'arc':((1,.9,.2),0,.3,9,.35),'porcelain':((.9,.88,.86),0,.12),'koired':((.85,.1,.02),.1,.18),'koiblade':((.93,.91,.89),.35,.1),
+ 'acid':((.3,1,.06),0,.3,7),'venom':((.05,.25,.02),0,.15,1.2),'clawblade':((.09,.13,.10),1,.2),'shellt':((.03,.036,.034),.35,.42)})
+D={'mon':monarch,'sha':shard,'wyr':wyrm,'ovr':overclock,'red':redline,'fau':faultline,'hel':helix,'ecl':eclipse,'neb':nebula,'vol':volt,'koi':koi,'twi':twinclaw}
 for n in[a for a in AR[1:] if a[0]!='-'] or D:clear();D[n]();finish(n)

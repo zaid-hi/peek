@@ -49,7 +49,7 @@ const DODGE={on:1,c:{},AH:[0,.026,.054],R:[.0098,.0088,.0078],
   cloud(k){if(this.c[k])return this.c[k];const g=Knife.make(k,'me1'),u=g.userData,out=[];g.position.set(0,0,0);g.quaternion.identity();g.updateMatrixWorld(true);const a=new V3(),b=new V3(),c=new V3(),p=new V3();
     for(const[part,root]of[[2,u.B],[1,u.bl||u.fo],[0,g]]){if(!root)continue;const inv=root.matrixWorld.clone().invert(),S=new Set();root.traverse(m=>{if(!m.isMesh)return;for(let q=m;q&&q!==root;q=q.parent)if(q===u.B||q===u.bl||q===u.fo)return;const A=m.geometry.attributes.position,I=m.geometry.index,n=I?I.count:A.count,M=inv.clone().multiply(m.matrixWorld),at=(v,i)=>v.fromBufferAttribute(A,I?I.getX(i):i).applyMatrix4(M);
         for(let i=0;i<n;i+=3){at(a,i);at(b,i+1);at(c,i+2);const s=Math.min(40,Math.ceil(Math.max(a.distanceTo(b),b.distanceTo(c),c.distanceTo(a))/.004)||1);for(let x=0;x<=s;x++)for(let y=0;y<=s-x;y++){p.copy(a).multiplyScalar(1-(x+y)/s).addScaledVector(b,x/s).addScaledVector(c,y/s);const h=Math.round(p.x/.006)+','+Math.round(p.y/.006)+','+Math.round(p.z/.006);if(!S.has(h)){S.add(h);out.push([part,p.clone()])}}}})}
-    return this.c[k]={g,u,out,ring:k==='kar'||k==='tal'}},
+    return this.c[k]={g,u,out,ring:k==='kar'||k==='tal',claw:k==='twi'}},
   // which parts are on the move in this pose
   // spin: the whole knife is turning or in the air. Held still the other way up it is simply gripped
   moving(c,t){const m=sample(c,t+.03,this.n3||(this.n3=new Float32Array(PN))),l=sample(c,t-.03,this.n4||(this.n4=new Float32Array(PN)));let s=0;for(const j of[7,17,18])s+=Math.abs(m[j]-l[j]);for(const j of[14,15,16])s+=Math.abs(m[j]-l[j])*12;return s>.12},
@@ -63,6 +63,6 @@ const DODGE={on:1,c:{},AH:[0,.026,.054],R:[.0098,.0088,.0078],
   free(H,i,c,o,h){if(!o.length)return 9;let best=c,bd=9;const lo=i===4?-1.1:-.12;for(let k=c;k>=lo;k-=.07){const d=this.deep(H,i,k,o);if(d<=.0004&&(k>=c||!h||!h.length||this.deep(H,i,k,h)<.002))return k>=c?9:k;if(d<bd-.0003){bd=d;best=k}}return best},
   // fc: wanted curls, changed in place
   run(V,H,p,P,Q,w,q,fc,dt,clip,ct){const C=this.cloud(V.name),cap=this.cap||(this.cap=[9,9,9,9,9]);const iq=_dr.copy(q).invert(),rt=_db.copy(P).sub(w).applyQuaternion(iq),rq=_ds.copy(iq).multiply(Q);const want=[9,9,9,9,9];
-    for(const a of clip?this.AH:[0]){const s=a?sample(clip,ct+a,this.n||(this.n=new Float32Array(PN))):p,o=[],h=[];this.pts(V,C,s,rq,rt,o,h,!clip||this.moving(clip,ct+a));if(!o.length)continue;for(let i=0;i<5;i++){if(C.ring&&i===0&&Math.abs(s[15])<.004)continue;const c=this.free(H,i,a?Math.min(fc[i],s[9+i]):fc[i],o,i===4?h:0);if(c<want[i])want[i]=c}}
+    for(const a of clip?this.AH:[0]){const s=a?sample(clip,ct+a,this.n||(this.n=new Float32Array(PN))):p,o=[],h=[];this.pts(V,C,s,rq,rt,o,h,!clip||this.moving(clip,ct+a));if(!o.length)continue;for(let i=0;i<5;i++){if(i===0&&(C.ring&&Math.abs(s[15])<.004||C.claw&&Math.abs(Math.abs(wrap(s[18]))-PI)<.02))continue;const c=this.free(H,i,a?Math.min(fc[i],s[9+i]):fc[i],o,i===4?h:0);if(c<want[i])want[i]=c}}
     for(let i=0;i<5;i++){const c=Math.min(cap[i],2);cap[i]=want[i]<c?Math.max(want[i],c-dt*55):Math.min(want[i],c+dt*(i===4?36:17));if(cap[i]<fc[i])fc[i]=cap[i]}}};
 const _dz=new V3(),_dq=new Q4(),_da=new V3(),_db=new V3(),_dr=new Q4(),_ds=new Q4(),_dj=[new V3(),new V3(),new V3(),new V3()];

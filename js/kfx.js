@@ -1,8 +1,8 @@
 // What the world does when a premium knife kills, and those knives' own sounds.
 // Every mesh, texture and shader is made once at the start and reused: a kill creates nothing. Nothing is drawn or worked out while no effect plays.
 // main, highlight. play() can be given other colours
-const KFX_COL={mon:['#ff3fa4','#cfa6ff'],sha:['#4fc3ff','#eafcff'],wyr:['#ff2410','#ffb54a'],ovr:['#ff7a14','#ffe2a8'],red:['#ff1020','#ffd2cc'],fau:['#ff6410','#ffe28c'],hel:['#28ff78','#dcffe8'],ecl:['#ffb020','#b070ff'],neb:['#3a6cff','#ff6ad8'],vol:['#ffe428','#5aeaff'],koi:['#ff4a1c','#ffd070']},
-  KFX_LEN={mon:1.75,sha:1.65,wyr:1.7,ovr:1.5,red:1.3,fau:1.75,hel:1.45,ecl:1.45,neb:1.5,vol:1.2,koi:1.75},
+const KFX_COL={mon:['#ff3fa4','#cfa6ff'],sha:['#4fc3ff','#eafcff'],wyr:['#ff2410','#ffb54a'],ovr:['#ff7a14','#ffe2a8'],red:['#ff1020','#ffd2cc'],fau:['#ff6410','#ffe28c'],hel:['#28ff78','#dcffe8'],ecl:['#ffb020','#b070ff'],neb:['#3a6cff','#ff6ad8'],vol:['#ffe428','#5aeaff'],koi:['#ff4a1c','#ffd070'],twi:['#36ff1a','#d8ff90']},
+  KFX_LEN={mon:1.75,sha:1.65,wyr:1.7,ovr:1.5,red:1.3,fau:1.75,hel:1.45,ecl:1.45,neb:1.5,vol:1.2,koi:1.75,twi:1.15},
   // the fire serpent's path round the body. The shader and the head use the same numbers
   KFX_W={turn:2.3,r0:.6,r1:.3,y0:.08,h:2.02,wob:.03,len:.78,w:.085},KFX_H={turn:2.5,r0:.55,y0:.05,h:2.0,len:.55,w:.065};
 // the picture is exposed about twice over, so colours go in at under half strength to stay coloured, and only the hot cores reach white
@@ -258,6 +258,16 @@ class KFX{
     if(this.at(3,1.1)){let q=this.sp(0,6,.3,.5);q.p.set(P.x,ty,P.z);q.e=3;q.m=1;q.fo=1.5;q=this.sp(4,7,.6,.2);q.p.set(P.x,gy+.03,P.z);q.gs=10;q.e=2.2;q.fo=1.5;
       for(let i=0;i<(MOB?18:38);i++){const sc=i%3>0,q=this.sp(sc?2:0,sc?2:0,kxR(.45,.8),sc?kxR(.03,.06):kxR(.015,.035));q.p.set(P.x,ty,P.z);q.v.copy(this.ball(_kxB,.6,2.6));q.v.y=Math.abs(q.v.y)+.6;q.g=sc?5:8;q.b=.35;q.dr=sc?1.2:.5;if(sc)this.spin(q);q.m=Math.random()<.55?0:1;q.e=2.4;q.fo=3}}
     this.lit(P.x,gy+.5+.85*hs,P.z,4*(1-dv)+15*kxP(t,1.1,.12),dv>0)}
+  /* ---- Twinclaw: a green ring spins up tight round the chest and snaps outward ---- */
+  twi0(){const P=this.P,C=this.C.copy(P).addScaledVector(this.F,-.15);for(const m of this.rg)m.material.uniforms.uC.value.set(P.x,this.gy,P.z);const y=P.y-this.gy;this.ph=y;let q=this.sp(0,7,.27,.62);q.p.copy(C);q.gs=.42;q.e=2.4;q.fo=9;q.fi=.05;
+    for(let i=0;i<(MOB?14:30);i++){const l=kxR(.2,.27),r=kxR(.45,.75),q=this.sp(3,i%3?0:6,l,kxR(.012,.03));q.c.copy(P);q.p.set(P.x,P.y+kxR(-.12,.12),P.z);q.a=i/30*TAU*3;q.rad=r;q.dr=-(r-.22)/l;q.wv=16;q.vy=0;q.fl=0;q.m=Math.random();q.e=2.6;q.fo=8}}
+  twi(t){const P=this.P,C=this.C,s=.26,y=this.ph;
+    // the hoop: closes in, then goes out fast and slows
+    for(let i=0;i<2;i++){const w=this.rg[i].material.uniforms,t0=s+i*.12,o=kxE(kxE(kx01((t-t0)/.5))),pre=i?0:kx01(t/s);w.uY0.value=y+(i?-.35:0);w.uR0.value=w.uR1.value=t<t0?.62-.4*kxS(pre):.22+(i?1.15:1.75)*o;w.uO.value=t<t0?(i?0:pre*1.6):2.6*(1-kx01((t-t0)/.55))**1.3;this.rg[i].visible=w.uO.value>.01}
+    if(this.at(0,s)){let q=this.sp(0,7,.42,.16);q.p.copy(C);q.gs=8;q.e=2.8;q.fo=1.3;q=this.sp(0,7,.5,.1);q.p.copy(C);q.gs=7;q.e=1.6;q.m=1;q.fo=1.3;q=this.sp(0,6,.2,.36);q.p.copy(C);q.e=2;q.m=.3;q.fo=1.5;q=this.sp(4,7,.55,.2);q.p.set(P.x,this.gy+.03,P.z);q.gs=9;q.e=2.2;q.fo=1.5;
+      for(let i=0;i<(MOB?18:42);i++){const a=i/42*TAU+kxR(-.1,.1),q=this.sp(1,5,kxR(.25,.5),kxR(.012,.026));q.p.set(P.x+Math.cos(a)*.25,P.y+kxR(-.05,.05),P.z+Math.sin(a)*.25);const v=kxR(3,7.5);q.v.set(Math.cos(a)*v-Math.sin(a)*2.5,kxR(-.5,1.1),Math.sin(a)*v+Math.cos(a)*2.5);q.dr=4;q.g=2;q.len=kxR(.1,.28);q.m=Math.random()*.8;q.e=2.8}}
+    if(this.at(1,s+.12))for(let i=0;i<(MOB?8:18);i++){const a=kxR(0,TAU),q=this.sp(0,i%2?6:0,kxR(.35,.65),kxR(.014,.034));q.p.set(P.x+Math.cos(a)*.8,P.y+kxR(-.4,.3),P.z+Math.sin(a)*.8);q.v.set(Math.cos(a)*.8,kxR(-.2,.6),Math.sin(a)*.8);q.dr=1.5;q.g=1.6;q.m=Math.random();q.e=2.2;q.fk=20}
+    this.lit(P.x,P.y,P.z,4*kx01(t/s)*(t<s?1:0)+9*kxP(t,s,.13),t>s)}
 }
 /* ---------- the premium knives' own sounds ---------- */
 // SFX.lux(knife, what, at): what is 'draw' (pulled out), 'slash' (a swing), 'open' (the flourish when you look at it) or 'kill' (timed to the effect above, call both together).
@@ -280,7 +290,7 @@ class KFX{
     snap=(d,t,v=1)=>{A.noise(d,t,.015,'highpass',4000,2500,.7,.3*v);tn(d,t,.4,'sine',2637,2630,.1*v,.002);tn(d,t,.25,'sine',3951,3940,.05*v,.002)},
     zap=(d,t,v=1)=>{const j=jit(3);A.noise(d,t,.02,'highpass',5000,3000,.7,.55*v);A.noise(d,t+.012,.11,'bandpass',2400*j,5200,3,.3*v);tn(d,t,.09,'sawtooth',1900*j,140,.05*v,.002)},
     drop=(d,t,f,v=1)=>{tn(d,t,.13,'sine',f*.7,f*1.5,.14*v,.004);tn(d,t+.02,.3,'sine',f*1.5,f*1.48,.05*v,.01)};
-  const LV={mon:1,sha:.9,wyr:.9,ovr:1.1,red:1.6,fau:1,hel:1.3,ecl:1.2,neb:1,vol:1,koi:1.1},MON=[1318.5,1568,1760,1975.5,2349.3,2637],SHA=[2093,2349.3,2793.8,3136],OVR=[1760,2093,2637,3136,3520],RED=[2217.5,2489,2793.8,3322.4];
+  const LV={mon:1,sha:.9,wyr:.9,ovr:1.1,red:1.6,fau:1,hel:1.3,ecl:1.2,neb:1,vol:1,koi:1.1,twi:1.1},MON=[1318.5,1568,1760,1975.5,2349.3,2637],SHA=[2093,2349.3,2793.8,3136],OVR=[1760,2093,2637,3136,3520],RED=[2217.5,2489,2793.8,3322.4];
   const L={
     // Monarch: airy glass chimes and a soft flutter of wings
     mon:{draw(d,t){flut(d,t,3);chime(d,t+.03,MON[1],.8,.5);chime(d,t+.11,MON[4],.8,.6)},slash(d,t){chime(d,t+.02,MON[pk('mon',6)]*jit(.3),.8,.45);A.air(d,t,.16,3000,7000*jit(2),4000,.12,2)},
@@ -316,5 +326,8 @@ class KFX{
       kill(d,t){[0,.13,.33].forEach((w,i)=>{zap(d,t+w,1.2+i*.2);thump(d,t+w,.6+i*.25,.18)});A.noise(d,t+.36,.5,'highpass',4200,2400,.7,.3)}},
     // Koi: drops into still water
     koi:{draw(d,t){drop(d,t,880);drop(d,t+.09,1320,.8)},slash(d,t){drop(d,t,[880,988,1175,1320][pk('koi',4)]*jit(.3));A.air(d,t,.16,1500,4200*jit(2),2500,.1,2)},open(d,t){[880,1175,1320,1760].forEach((f,i)=>drop(d,t+i*.09,f,.8))},
-      kill(d,t){[0,.3,.6].forEach((w,i)=>drop(d,t+w,[660,880,1100][i],1));whirl(d,t+.2,.85,330,880,.6);A.noise(d,t+1.1,.3,'bandpass',2600,900,.9,.5);thump(d,t+1.1,.7,.2);for(let i=0;i<6;i++)drop(d,t+1.12+R()*.3,1500+R()*1800,.4)}}};
+      kill(d,t){[0,.3,.6].forEach((w,i)=>drop(d,t+w,[660,880,1100][i],1));whirl(d,t+.2,.85,330,880,.6);A.noise(d,t+1.1,.3,'bandpass',2600,900,.9,.5);thump(d,t+1.1,.7,.2);for(let i=0;i<6;i++)drop(d,t+1.12+R()*.3,1500+R()*1800,.4)}},
+    // Twinclaw: a ring spun up on the finger, and a bright double click
+    twi:{draw(d,t){whirl(d,t,.3,700,1250,.7);snap(d,t+.68,.5)},slash(d,t){shing(d,t,.8);shing(d,t+.045,.7);sing(d,t+.02,RED[pk('twi',4)]/2*jit(.25),.8,.28)},open(d,t){whirl(d,t,.4,600,1500,.8);snap(d,t+.4,.6)},
+      kill(d,t){whirl(d,t,.27,520,2090,1.3);snap(d,t+.26,1.3);snap(d,t+.33,.7);thump(d,t+.26,1,.2);sing(d,t+.27,RED[0]/2,1.1,.8);shing(d,t+.27,1.2);A.air(d,t+.26,.4,5200,1200,600,.3,1.2);for(let i=0;i<5;i++)ping(d,t+.36+i*.06,2637*(1+i*.12)*jit(.5),.22,.25)}}};
   SFX.lux=function(k,what,at){if(!A.c||!L[k]||!L[k][what])return;try{const d=A.dst(at,.16,2.5);d.gain.value=(at?1.1:.7)*(LV[k]||1);L[k][what](d,A.t)}catch(e){}}})();
