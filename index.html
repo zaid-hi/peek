@@ -70,14 +70,16 @@
  <div class="f"><span>Frame counter</span><div class="seg" data-key="fps"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
  <div class="f"><label for="s-vol">Volume</label><input type="range" id="s-vol" min="0" max="100" step="5"><output></output></div>
  <button class="big" id="done">Done</button></div></section>
-<section id="xset" class="panel" role="dialog" aria-modal="true" aria-labelledby="xh" hidden><div><h2 id="xh">Crosshair</h2><canvas id="xp" width="960" height="240"></canvas>
- <div class="seg" id="xpre" role="group" aria-label="Ready-made crosshairs"></div>
+<section id="xset" class="panel" role="dialog" aria-modal="true" aria-labelledby="xh" hidden><div><h2 id="xh">Crosshair</h2><canvas id="xp" role="img" aria-label="Your crosshair on a bright wall, in a dark tunnel and on an opponent"></canvas>
+ <p class="hint">This is its real size in the duel. The opponent is 10 metres away.</p>
+ <div class="acts"><button id="xrand">Random</button><button id="xundo" disabled>Undo</button></div>
+ <div id="xpre" role="group" aria-label="Ready-made crosshairs"></div>
  <div class="f"><span>Movement</span><div class="seg" data-key="cx"><button data-v="0">Static</button><button data-v="1">Dynamic</button><button data-v="2">When shooting</button></div></div>
  <p class="hint" id="cxh"></p>
  <div class="f"><span>Shape</span><div class="seg" data-key="xs"><button data-v="0">Cross</button><button data-v="1">T</button><button data-v="2">Circle</button><button data-v="3">Square</button><button data-v="4">Dot</button></div></div>
- <div class="f" id="f-cs"><label for="s-cs">Size</label><input type="range" id="s-cs" min="0" max="12" step=".5"><output></output></div>
- <div class="f" id="f-cg"><label for="s-cg">Gap</label><input type="range" id="s-cg" min="-4" max="12" step=".5"><output></output></div>
- <div class="f" id="f-ct"><label for="s-ct">Thickness</label><input type="range" id="s-ct" min="1" max="8" step=".5"><output></output></div>
+ <div class="f" id="f-cs"><label for="s-cs">Size</label><input type="range" id="s-cs" min="0" max="20" step=".5"><output></output></div>
+ <div class="f" id="f-cg"><label for="s-cg">Gap</label><input type="range" id="s-cg" min="-4" max="20" step=".5"><output></output></div>
+ <div class="f" id="f-ct"><label for="s-ct">Thickness</label><input type="range" id="s-ct" min=".5" max="8" step=".5"><output></output></div>
  <div class="f" id="f-cd"><span>Centre dot</span><div class="seg" data-key="cd"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
  <div class="f" id="f-cds"><label for="s-cds">Dot size</label><input type="range" id="s-cds" min="1" max="10" step=".5"><output></output></div>
  <div class="f"><label for="s-cc">Colour</label><div class="xc"><div class="seg sw" id="xcol"></div><input type="color" id="s-cc" aria-label="Any colour"></div></div>
@@ -85,6 +87,7 @@
  <div class="f"><span>Outline</span><div class="seg" data-key="co"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
  <div class="f" id="f-cot"><label for="s-cot">Outline size</label><input type="range" id="s-cot" min=".5" max="3" step=".5"><output></output></div>
  <div class="f"><span>Follow recoil</span><div class="seg" data-key="cr"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+ <div class="f"><span>Flash when you hit</span><div class="seg" data-key="cf"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
  <h3>Counter-Strike crosshair code</h3><div class="xcd"><input id="xcode" placeholder="CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx" aria-label="Crosshair code" spellcheck="false" autocomplete="off"><button id="xread">Load</button><button id="xcopy">Copy mine</button></div><p class="hint" id="xmsg" role="status">Paste a code from Counter-Strike, or copy yours for a friend.</p>
  <button class="big" id="xdone">Done</button></div></section>
 <div id="load"><h1>Peek</h1><p id="lm">Loading</p></div>

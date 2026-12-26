@@ -1,13 +1,25 @@
 // The crosshair: every shape and option, ready-made ones, and Counter-Strike share codes in and out.
 // Sizes use Counter-Strike's scale: length 1 is 1/480 of the screen height, gap 0 leaves four pixels.
-const XK=['xs','cs','cg','ct','cd','cds','ca','co','cot','cc','cx','cr'];
-const XPRE={Classic:{xs:0,cs:3,cg:0,ct:2,cd:0,ca:100,co:1,cot:1},Small:{xs:0,cs:1.5,cg:-2.5,ct:2,cd:0,ca:100,co:1,cot:1},Tight:{xs:0,cs:2,cg:-3,ct:1,cd:0,ca:100,co:0,cot:1},'T shape':{xs:1,cs:3,cg:-1,ct:2,cd:0,ca:100,co:1,cot:1},Dot:{xs:4,cs:0,cg:0,ct:2,cd:1,cds:4,ca:100,co:1,cot:1},Circle:{xs:2,cs:3,cg:2,ct:2,cd:1,cds:2,ca:100,co:1,cot:1},Square:{xs:3,cs:3,cg:1,ct:2,cd:1,cds:2,ca:90,co:1,cot:1},Big:{xs:0,cs:6,cg:2,ct:3,cd:0,ca:100,co:1,cot:1}};
-// x: 2D canvas. cx, cy: centre. k: device pixels per page pixel. op: how far it opens, in device pixels. vh: screen height it is drawn for
-function drawX(x,cx,cy,k,op=0,vh=innerHeight){const u=vh/480*k,L=Math.round(S.cs*u),g=Math.max(0,Math.round((4+ +S.cg)*k+op)),t=Math.max(1,Math.round(S.ct*k)),h=Math.floor(t/2),o=+S.co?Math.max(1,Math.round(S.cot*k)):0,R_=[],s=+S.xs,dot=+S.cd||s===4,D=Math.max(1,Math.round(S.cds*k)),dh=Math.floor(D/2);x.save();x.globalAlpha=clamp(S.ca/100,.05,1);
-  if(s===2){const r=Math.max(2,g+L*.5);x.lineWidth=t+2*o;x.strokeStyle='#000c';x.beginPath();x.arc(cx+.5,cy+.5,r,0,TAU);if(o)x.stroke();x.lineWidth=t;x.strokeStyle=S.cc;x.stroke()}
-  else if(s===3){const r=Math.max(2,Math.round(g+L*.5)),b=(w,c)=>{x.lineWidth=w;x.strokeStyle=c;x.strokeRect(cx-r+.5,cy-r+.5,r*2,r*2)};if(o)b(t+2*o,'#000c');b(t,S.cc)}
-  else if(s<2&&L>0){if(!s)R_.push([cx-h,cy-g-L-h,t,L]);R_.push([cx-h,cy+g-h+t,t,L],[cx-g-L-h,cy-h,L,t],[cx+g-h+t,cy-h,L,t])}
-  if(dot)R_.push([cx-dh,cy-dh,D,D]);if(o){x.fillStyle='#000c';for(const r of R_)x.fillRect(r[0]-o,r[1]-o,r[2]+2*o,r[3]+2*o)}x.fillStyle=S.cc;for(const r of R_)x.fillRect(...r);x.restore()}
+const XK=['xs','cs','cg','ct','cd','cds','ca','co','cot','cc','cx','cr','cf'];
+const XCOL={'#3dff7a':'Green','#ffffff':'White','#33f0ff':'Cyan','#ffe94d':'Yellow','#ff4d6d':'Red','#ff5af0':'Pink'};
+// every ready-made one sets every option, so nothing is left over from the one before
+const XPRE={};for(const[n,o]of Object.entries({Everyday:{},Tiny:{cs:1.5,cg:-3,co:0,cc:'#33f0ff'},Hairline:{cs:3,cg:-2,ct:1,co:0},Compact:{cs:2,cg:-2,ct:1,cc:'#ffffff'},'Cross and dot':{cs:2,cg:0,cd:1,cds:2,cc:'#33f0ff'},Classic:{cs:5,cg:0,ct:1},
+  Dynamic:{cs:3,cg:0,cx:1},'Long thin':{cs:6,cg:2,ct:1,co:0,cc:'#ffffff'},Blocks:{cs:2,ct:4,cc:'#ffe94d'},Plus:{cs:2,cg:-4,cd:1,cds:2,cc:'#ffffff'},'T shape':{xs:1,cs:3},'Thin T':{xs:1,cs:3,cg:-2,ct:1,co:0,cc:'#33f0ff'},
+  'Small dot':{xs:4,cs:0,cg:0,cd:1,cds:2,cc:'#33f0ff'},'Big dot':{xs:4,cs:0,cg:0,cd:1,cds:5,cc:'#ff5af0'},'Circle and dot':{xs:2,cs:3,cg:2,ct:1,cd:1,cds:3,cc:'#ffffff'},Square:{xs:3,cs:3,cg:1,cd:1,cds:2},'Wide gap':{cs:4,cg:5,cc:'#ffe94d'},Big:{cs:6,cg:2,ct:3,cc:'#ff5af0'}}))XPRE[n]={xs:0,cs:2.5,cg:-1,ct:2,cd:0,cds:3,ca:100,co:1,cot:1,cc:'#3dff7a',cx:0,cr:0,cf:0,...o};
+const sameX=p=>XK.every(k=>!(k in p)||String(p[k])===String(S[k]));
+// a sensible one by chance. Movement, recoil and the hit flash stay as the player has them
+function randX(){const r=(...a)=>a[Math.floor(Math.random()*a.length)],s=r(0,0,0,0,0,0,1,1,2,4),t=s===2?r(1,2):r(1,1,2,2,2,3),d=s===4||s===2?1:r(0,0,0,1);return{xs:s,cs:s===4?0:s===2?r(2,3,4):r(1.5,2,2.5,3,4),cg:s===4?0:s===2?r(1,2,3):d?r(-1,0,1):r(-3,-2,-2,-1,0),ct:t,cd:d,cds:s===4?r(2,3,4,5):t,ca:100,co:t===1?r(0,1):1,cot:1,cc:r(...Object.keys(XCOL))}}
+// the colour for a moment after a hit: red, or white on a crosshair that is red already
+const hitC=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.substr(i,2),16));return r>180&&g<120&&b<150?'#ffffff':'#ff2626'};
+// x: 2D canvas. cx, cy: centre. k: device pixels per page pixel. op: how far it opens, in device pixels. vh: screen height it is drawn for. p: whose settings
+// Everything is built round one block of t by t whole pixels at a, b. The dot is odd or even like the block, or it could not sit in the middle
+function drawX(x,cx,cy,k,op=0,vh=innerHeight,p=S,col=p.cc){const s=+p.xs,L=+p.cs>0?Math.max(1,Math.round(p.cs*vh/480*k)):0,g=Math.max(0,Math.round((4+ +p.cg)*k+op)),o=+p.co?Math.max(1,Math.round(p.cot*k)):0,R_=[];let D=Math.max(1,Math.round(p.cds*k));const t=s===4?D:Math.max(1,Math.round(p.ct*k));if((D-t)%2)D+=D>1&&p.cds*k<D?-1:1;
+  const a=Math.round(cx-t/2),b=Math.round(cy-t/2),r=Math.max(2,Math.round(g+L*.5)),n=t+2*r,m=Math.max(0,n-2*t),e=(t-D)/2;
+  if(s===3)R_.push([a-r,b-r,n,t],[a-r,b+r,n,t],[a-r,b-r+t,t,m],[a+r,b-r+t,t,m]);
+  else if(s<2&&L){if(!s)R_.push([a,b-g-L,t,L]);R_.push([a,b+t+g,t,L],[a-g-L,b,L,t],[a+t+g,b,L,t])}
+  if(+p.cd||s===4)R_.push([a+e,b+e,D,D]);
+  // one path each for the outline and the colour, so parts that touch do not darken each other
+  x.save();x.globalAlpha=clamp(p.ca/100,.05,1);for(let w=o;;w=0){const c=w?'#000c':col;if(s===2){x.lineWidth=t+2*w;x.strokeStyle=c;x.beginPath();x.arc(a+t/2,b+t/2,r,0,TAU);x.stroke()}if(R_.length){x.fillStyle=c;x.beginPath();for(const q of R_)x.rect(q[0]-w,q[1]-w,q[2]+2*w,q[3]+2*w);x.fill()}if(!w)break}x.restore()}
 
 // Share codes. Layout from akiver/csgo-sharecode (MIT): 57 letters, eighteen bytes in the CSGO-xxxxx codes, thirty-two in the newer CS ones, the first byte is a check sum.
 const XCODE={abc:'ABCDEFGHJKLMNOPQRSTUVWXYZabcdefhijkmnopqrstuvwxyz23456789',
