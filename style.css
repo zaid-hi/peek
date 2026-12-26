@@ -116,3 +116,7 @@ body.mob #tst i{position:absolute;left:34px;top:34px;width:48px;height:48px;bord
  body.mob [data-b=fire]{bottom:calc(62px + var(--bo));width:76px;height:76px}body.mob [data-b=ads]{right:calc(110px + var(--sr));bottom:calc(144px + var(--bo));width:52px;height:52px}body.mob [data-b=rel]{right:calc(184px + var(--sr));bottom:calc(64px + var(--bo))}}
 /* upright during a duel */
 body.mob #turn{display:none;position:fixed;inset:0;z-index:30;background:var(--ink);place-content:center;justify-items:center;text-align:center;gap:10px;padding:24px}body.mob.tport #turn{display:grid}body.mob #turn p{color:var(--dim)}
+
+/* low health, and the no-scope sign in the kill list */
+#low{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 48%,#c3120a80 82%,#d8160ce0 112%)}
+.ns{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:13px;font-weight:750;color:#ffd34d}.ns::before{content:"";width:19px;height:19px;border-radius:50%;border:2px solid;background:linear-gradient(45deg,transparent 45%,currentColor 45% 57%,transparent 57%),linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat,linear-gradient(currentColor,currentColor) center/100% 1.5px no-repeat}

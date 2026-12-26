@@ -111,7 +111,7 @@ function tryFire(){if(!hot()||me.dead||me.kn)return;if(me.ammo===0&&me.relT<=0){
   const end=o.clone().addScaledVector(d,h?h.t:bt||Math.min(wd,200));SFX.shot(me.g);V.fire();const m=V.muzzle();if(!zoomed&&+S.vm)fx.flashMe(HOLD[me.g].fl);const mw=m.applyQuaternion(IDQ).add(cam.position);if(!me.G.quiet)fx.lit(mw);fx.tracer(zoomed?o.clone().add(new V3(0,-.12,0)):mw,end,.009);
   if(me.G.c!=='sniper'&&!zoomed)fx.shell(V.port().add(cam.position),new V3(Math.cos(me.yaw),0,-Math.sin(me.yaw)),me.v);
   if(h){const head=h.part==='head',helm=head&&armor();let dm=damage(me.g,h.part,h.t,armor());if(+G.cfg.hs)dm=head?100:0;ju.blood(end,d,head?1:0);if(dm){if(helm)ju.sparks(end,d);ST.hits++;if(head)ST.heads++;landed(dm,head,me.g);RD.head=head;Object.assign(LH,{zoom:zoomed,air,last:!me.ammo});SFX.hit(head,helm);foeS.flinch(h.part,d);if(RD.seen&&!RD.first){RD.first=1;ST.react.push(now()-RD.seen)}
-    if(net.live)net.tx({k:'h',r:G.r,d:dm,p:h.part,g:me.g,v:[d.x,d.y,d.z]});else hurtFoe(dm,d,h.part)}}
+    if(net.live)net.tx({k:'h',r:G.r,d:dm,p:h.part,g:me.g,z:zoomed?1:0,v:[d.x,d.y,d.z]});else hurtFoe(dm,d,h.part)}}
   else if(wb&&!bt){const n=new V3();n.setComponent(ax,sg);fx.wall(end,n,wb.k);SFX.wall(end,wb.k)}
   if(net.live)net.tx({k:'f',e:[end.x,end.y,end.z],w:h||bt?0:1,n:[ax,sg]});if(bot)bot.hear(me.p,true)}
 const IDQ=new Q4();
@@ -119,11 +119,13 @@ function hurtFoe(dm,d,part){if(foe.dead||G.st!=='live')return;foe.hp-=dm;foe.tag
 // g: what did it. The body hangs for a blink before it goes, so the hit has weight
 function foeDies(d,part){if(part==='self'){foe.dead=true;SFX.hush(1);foeS.die(foe.v,d,'fire',1);RD.part='self';ju.feed($('#n1').textContent,'mol',$('#n1').textContent,false,1);return}
   const g=part==='fire'?'mol':LH.g||me.g,head=part==='head',n=G.ks=(G.ks||0)+1,pow=PUSH[g]||1;foe.dead=true;SFX.hush(1);if(head&&armor())ju.popHelmet(foeS,d,pow);const at=foeS.wp(head?'Head':'Spine2');foeS.die(foe.v,d,part,pow);if(part!=='fire')ju.blood(at,d,2);mark(head,true);slowT=head?.045:.03;if(+S.cm)fovP.v-=head?95:60;SFX.kill(head,n);RD.kill=RD.seen?now()-RD.seen:0;RD.part=part;
-  ju.card(n,head,part==='fire'?'Burned':part==='back'?'Backstab':part==='knife'?'Knife kill':GUNS[g]&&GUNS[g].c==='sniper'&&!LH.zoom?'No scope':LH.air?'Mid-air '+(head?'headshot':'kill'):head&&RD.shots===1?'One tap':head?'Headshot':LH.last?'Last bullet':'Kill');ju.feed($('#n0').textContent,g,$('#n1').textContent,head,1);if(Object.hasOwn(KNAME,g))LX.kill(g,at,d)}
-function hurtMe(dm,d,part,g=foe.kn?foe.kk:foe.g){if(me.dead||G.st!=='live')return;me.hp-=dm;me.tag=Math.min(1,me.tag+.5);RD.took=(RD.took||0)+Math.min(dm,me.hp+dm);SFX.hurt(part==='head');hurtA=Math.min(1,hurtA+.35+dm/140);const a=wrap(Math.atan2(d.x,d.z)-me.yaw);$('#dir').style.transform=`rotate(${-a}rad)`;dirA=1;
-  if(me.hp<=0){me.hp=0;me.dead=true;me.zoom=0;buy(0);SFX.hush(0);RD.by=part;G.ks=0;ju.feed($(part==='self'?'#n0':'#n1').textContent,part==='fire'||part==='self'?'mol':g,$('#n0').textContent,part==='head',0);deadT=0;if(net.live){net.tx({k:'dead',r:G.r,v:[d.x,d.y,d.z],p:part});if(net.isHost)judge(1)}else finish(1)}}
-let hurtA=0,dirA=0,deadT=0;
-function botFire(){const a=foe;if(!a.canFire())return;const d=a.shoot(),o=a.eye(),wd=cast(o,d,200),wb=hitInfo.b,ax=hitInfo.ax,sg=hitInfo.s,h=me.dead?null:rayCaps(o,d,plainCaps(me),wd),end=o.clone().addScaledVector(d,h?h.t:wd);foeShot(end,!h&&wb,ax,sg);if(h){const dm=+G.cfg.hs?(h.part==='head'?100:0):damage(a.g,h.part,h.t,armor());if(dm)hurtMe(dm,d,h.part)}}
+  ju.card(n,head,part==='fire'?'Burned':part==='back'?'Backstab':part==='knife'?'Knife kill':GUNS[g]&&GUNS[g].c==='sniper'&&!LH.zoom?'No scope':LH.air?'Mid-air '+(head?'headshot':'kill'):head&&RD.shots===1?'One tap':head?'Headshot':LH.last?'Last bullet':'Kill');const ns=GUNS[g]&&GUNS[g].c==='sniper'&&!LH.zoom;ju.feed($('#n0').textContent,g,$('#n1').textContent,head,1,'',ns);if(Object.hasOwn(KNAME,g))LX.kill(g,at,d)}
+function hurtMe(dm,d,part,g=foe.kn?foe.kk:foe.g,ns=false){if(me.dead||G.st!=='live')return;me.hp-=dm;me.tag=Math.min(1,me.tag+.5);RD.took=(RD.took||0)+Math.min(dm,me.hp+dm);SFX.hurt(part==='head');hurtA=Math.min(1,hurtA+.35+dm/140);const a=wrap(Math.atan2(d.x,d.z)-me.yaw);$('#dir').style.transform=`rotate(${-a}rad)`;dirA=1;
+  if(me.hp<=0){me.hp=0;me.dead=true;me.zoom=0;buy(0);SFX.hush(0);RD.by=part;G.ks=0;ju.feed($(part==='self'?'#n0':'#n1').textContent,part==='fire'||part==='self'?'mol':g,$('#n0').textContent,part==='head',0,'',ns&&part!=='fire'&&part!=='self'&&!!GUNS[g]&&GUNS[g].c==='sniper');deadT=0;if(net.live){net.tx({k:'dead',r:G.r,v:[d.x,d.y,d.z],p:part});if(net.isHost)judge(1)}else finish(1)}}
+let hurtA=0,dirA=0,deadT=0,lowA=0,lowT=0;
+// red edges while your health is low: faint from 35, strong near nothing, with a slow heartbeat below 20
+function lowHp(dt){const h=me.hp,on=!me.dead&&h>0&&h<=35&&(G.st==='live'||G.st==='over'),to=on?.42+.5*(1-h/35):0;lowA+=(to-lowA)*(1-Math.exp(-dt*(on?7:4)));lowT+=dt;const b=h<20&&on&&!matchMedia('(prefers-reduced-motion:reduce)').matches?.82+.18*Math.pow(.5+.5*Math.sin(lowT*5.6),2):1,v=lowA<.005?0:Math.round(lowA*b*50)/50;if(T.low!==v){T.low=v;$('#low').style.opacity=v}}
+function botFire(){const a=foe;if(!a.canFire())return;const zm=+a.zoom,d=a.shoot(),o=a.eye(),wd=cast(o,d,200),wb=hitInfo.b,ax=hitInfo.ax,sg=hitInfo.s,h=me.dead?null:rayCaps(o,d,plainCaps(me),wd),end=o.clone().addScaledVector(d,h?h.t:wd);foeShot(end,!h&&wb,ax,sg);if(h){const dm=+G.cfg.hs?(h.part==='head'?100:0):damage(a.g,h.part,h.t,armor());if(dm)hurtMe(dm,d,h.part,a.g,zm===0)}}
 function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());if(!foe.G.quiet)fx.flashFoe(m);fx.tracer(m,end,.016);SFX.shot(foe.g,m);if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
 
 /* ---------- rounds ---------- */
@@ -165,7 +167,7 @@ const net=new Net({ready(){sayLo();lobby()},state(d){if(remote.push(d))foe.hpSee
     if(!G.on)return;
     if(m.k==='round'&&!net.isHost){round(m.r|0);early()}
     else if(m.k==='end'&&!net.isHost&&m.r===G.r&&Array.isArray(m.sc)){G.sc=[m.sc[0]|0,m.sc[1]|0];over(clamp(m.w|0,0,2),m.why)}
-    else if(m.k==='h'&&m.r===G.r&&fin(m.v)&&isFinite(m.d)){const d=okDm(m);if(d)hurtMe(d,new V3(...m.v),okP(m),okG(m.g))}
+    else if(m.k==='h'&&m.r===G.r&&fin(m.v)&&isFinite(m.d)){const d=okDm(m);if(d)hurtMe(d,new V3(...m.v),okP(m),okG(m.g),m.z===0)}
     else if(m.k==='dead'&&G.st==='live'&&m.r===G.r&&!foe.dead&&fin(m.v)){foeDies(new V3(...m.v),okP(m));if(net.isHost)judge(0)}
     else if(m.k==='f'&&fin(m.e)&&!foe.dead)foeShot(new V3(...m.e),m.w,clamp(m.n&&m.n[0]|0,0,2),m.n&&m.n[1]<0?-1:1);
     else if(m.k==='kn'){const a=clamp(m.a|0,0,4);if(foe.kn===2){if(a<4)foeS.slash(2);return}if(!foe.dead){if(a<4){foeS.slash(a);SFX.swing(a,foe.p)}else SFX.knife('flip',foe.p)}}
@@ -214,7 +216,7 @@ function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
   if(hands){if(G.on)V.update(me,idle?0:dt,mdx/Math.max(dt,.004)*.0166,mdy/Math.max(dt,.004)*.0166,k);V.root.quaternion.copy(cam.quaternion);V.root.visible=!!+S.vm||!!showing;vcam.quaternion.copy(cam.quaternion);if(frame%6===0||me.pp.distanceToSquared(me.p)>0)vsunT=cast(cam.position,W.sd,40)<40?.05:1;vsun.intensity=lerp(vsun.intensity,W.sun.intensity*vsunT,Math.min(1,dt*12));vsun.position.copy(W.sd).multiplyScalar(2).add(_vc.set(.03,-.12,-.36).applyQuaternion(cam.quaternion));vsun.target.position.copy(_vc);if(!idle){V.root.updateMatrixWorld(true);fx.hands(V.kn?null:V.muzzle(_vm),V.kn?0:V.heat,dt)}}
   post.begin();R.render(W.scene,cam);if(hands){R.clearDepth();R.render(vs,vcam)}post.end(exp);
   mdx=mdy=0;
-  if(mk>0)mk-=dt;cross();hurtA=Math.max(0,hurtA-dt*1.6);dirA=Math.max(0,dirA-dt*1.1);if(G.on){$('#hurt').style.opacity=me.dead?.75:hurtA*.8;$('#dir').style.opacity=dirA;hud()}
+  if(mk>0)mk-=dt;cross();hurtA=Math.max(0,hurtA-dt*1.6);dirA=Math.max(0,dirA-dt*1.1);if(G.on){$('#hurt').style.opacity=me.dead?.75:hurtA*.8;lowHp(dt);$('#dir').style.opacity=dirA;hud()}
   if(net.live&&G.on){netT+=dt;if(netT>=1/128){netT=netT>.02?0:netT-1/128;if(G.st!=='end')sendState()}}
   fpsN++;fpsT+=dt;if(fpsT>.5){const q=net.live&&net.c?(performance.now()-net.c.seen)/1000:0;$('#net').classList.toggle('bad',q>1.4);$('#net').textContent=q>1.4?'Connection lost, waiting for '+net.foe+' ('+Math.max(1,Math.ceil(12-q))+')':[+S.fps?Math.round(fpsN/fpsT)+' fps':'',net.live&&net.ping?Math.round(net.ping)+' ms':''].filter(Boolean).join('  ');G.fps=fpsN/fpsT;fpsN=fpsT=0;
     if(G.on&&G.st!=='end'&&!G.pause&&document.hasFocus()&&S.q<2){autoRes(G.fps)}}}
