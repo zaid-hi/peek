@@ -100,7 +100,13 @@ def m4(s):
     poly([(.064,-.044-L),(.124,-.028-L),(.1255,-.034-L),(.066,-.052-L)],.026,'mag',.0015);join('mag');save('m4s' if s else 'm4')
 TAU=math.tau
 # ---- AWP
-def awp(): exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'awp.py'),encoding='utf8').read(),'awp.py','exec'),globals())
+def detailed(n):
+    """guns with a file of their own"""
+    D=os.path.dirname(os.path.abspath(__file__));f0=fin
+    for f in('shapes',n): exec(compile(open(D+'/'+f+'.py',encoding='utf8').read(),f+'.py','exec'),globals())
+    globals()['fin']=f0
+def awp(): detailed('awp')
+def deagle(): detailed('deagle')
 # ---- MP9
 def mp9():
     clear()
@@ -245,4 +251,4 @@ def ak():
     poly([mp(U-.012,-.031),mp(U-.012,.031),mp(U+.02,.031),mp(U+.02,-.031)],.0262,'mag',.0014);poly([mp(.02,.028),mp(.075,.028),mp(.075,.0325),mp(.02,.0325)],.017,'mag',.001)
     join('mag');save('ak')
 A=[a for a in sys.argv[sys.argv.index('--')+2:] if a!='--shot'] or['m4','m4s','awp','mp9','p90','glock','usp','deagle','ak']
-for n in A:{'m4':lambda:m4(0),'m4s':lambda:m4(1),'awp':awp,'mp9':mp9,'p90':p90,'ak':ak}.get(n,lambda:pistol(n))()
+for n in A:{'m4':lambda:m4(0),'m4s':lambda:m4(1),'awp':awp,'deagle':deagle,'mp9':mp9,'p90':p90,'ak':ak}.get(n,lambda:pistol(n))()

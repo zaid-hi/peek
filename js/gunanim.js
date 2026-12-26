@@ -72,7 +72,6 @@ function gunParts(){const G=Kit.guns;
   const put=(k,name,geo,mt,x,y,z,rx=0)=>{let w=G[k].children.find(c=>c.name===name);if(!w){w=new THREE.Group();w.name=name;G[k].add(w)}const m=new THREE.Mesh(geo);m.geometry.rotateX(rx);m.geometry.translate(x,y,z);m.userData.mt=mt;m.castShadow=m.receiveShadow=true;w.add(m)},cyl=(r,l)=>new THREE.CylinderGeometry(r,r,l,16),box=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
   for(const k of['m4','m4s'])cut(k,'body','ch',(x,y,z,m)=>/^steel/.test(m)&&z>.069&&z<.093&&y>.052&&y<.067);
   put('scout','mag',box(.022,.05,.075),'mag',0,-.035,.155);
-  // a fixed barrel, seen when the slide is back. On the Desert Eagle the whole front block stays
-  cut('deagle','slide','frame',(x,y,z)=>z<-.0762);put('deagle','frame',box(.02,.022,.1),'sight',0,.039,-.04);put('deagle','frame',cyl(.0092,.05),'steel',0,.042,-.066,PI/2);
+  // a fixed barrel, seen when the slide is back
   put('glock','frame',cyl(.0068,.13),'steel',0,.034,-.064,PI/2);put('usp','frame',cyl(.0068,.13),'steel',0,.033,-.064,PI/2);
   put('mp9','ch',box(.012,.007,.012),'steel',-.0235,.041,-.115);put('p90','ch',box(.01,.012,.016),'steel',-.0285,.014,-.098)}

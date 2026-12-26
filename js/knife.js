@@ -56,10 +56,13 @@ function coat(m,U,sc,l,o={}){const A=new THREE.Vector4(l[0],l[1],l[2],sc),B=new 
      diffuseColor.rgb*=mix(.3,1.,texture2D(aoMap,vAoMapUv).r);// creases stay dark in the sun too
      #endif`);
     // moulded plastic: a fine grain in the surface
-    if(o.grain)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    if(o.grain>0)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
      {vec2 q=vO.zy+vO.x*vec2(.37,.61);float h=texture2D(uN,q*34.).r+texture2D(uN,q*15.+.4).r*.6,fw=length(fwidth(q))*34.*256.;vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);
-     vec3 g=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2)*.0011*smoothstep(3.,.6,fw);normal=normalize(abs(dt)*normal-g);}`)};
-  m.customProgramCacheKey=()=>o.grain?'fing':'fin';return m}
+     vec3 g=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2)*${(.0011*o.grain).toFixed(5)}*smoothstep(3.,.6,fw);normal=normalize(abs(dt)*normal-g);}`);
+    // brushed steel: fine lines along the gun
+    if(o.grain<0)s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',`{float h=texture2D(uN,vec2((vO.y+vO.x*.7)*110.,vO.z*3.)).r*.6+texture2D(uN,vec2((vO.y-vO.x*.6)*46.+.3,vO.z*1.6)).r*.4-.5;diffuseColor.rgb*=1.+h*.42;roughnessFactor=clamp(roughnessFactor+h*.3,.12,1.);}
+#include <lights_physical_fragment>`)};
+  m.customProgramCacheKey=()=>o.grain?'fing'+o.grain:'fin';return m}
 
 const Knife={
  mc:{},
