@@ -51,8 +51,15 @@ function coat(m,U,sc,l,o={}){const A=new THREE.Vector4(l[0],l[1],l[2],sc),B=new 
      if(uF>0){float fz=mix(1.,smoothstep(-.42,-.26,vO.z),uZ);float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb,ff(vO*uA.w,clamp(uA.z+vO.y*uA.x+vO.z*uA.y,0.,1.))*uB.z*mix(1.,clamp(lm*3.,.35,1.5),uB.w),fz);metalnessFactor=mix(metalnessFactor,uB.x,fz);roughnessFactor=mix(roughnessFactor,min(roughnessFactor,uB.y),fz);}
      if(uF==9){diffuseColor.rgb=min(diffuseColor.rgb,vec3(.95));float ds=step(dk,.1);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.012,.014),ds);metalnessFactor=mix(.62,.6,ds);roughnessFactor=mix(.2,.3,ds);}
      if(uF==10){float ds=step(dk,.1);diffuseColor.rgb=mix(min(diffuseColor.rgb,vec3(.95)),vec3(.012,.10,.62),ds);metalnessFactor=.22;roughnessFactor=.24;}
-     if(uW.w>0.)wear(diffuseColor.rgb,metalnessFactor,roughnessFactor);`)};
-  m.customProgramCacheKey=()=>'fin';return m}
+     if(uW.w>0.)wear(diffuseColor.rgb,metalnessFactor,roughnessFactor);
+     #ifdef USE_AOMAP
+     diffuseColor.rgb*=mix(.3,1.,texture2D(aoMap,vAoMapUv).r);// creases stay dark in the sun too
+     #endif`);
+    // moulded plastic: a fine grain in the surface
+    if(o.grain)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+     {vec2 q=vO.zy+vO.x*vec2(.37,.61);float h=texture2D(uN,q*34.).r+texture2D(uN,q*15.+.4).r*.6,fw=length(fwidth(q))*34.*256.;vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);
+     vec3 g=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2)*.0011*smoothstep(3.,.6,fw);normal=normalize(abs(dt)*normal-g);}`)};
+  m.customProgramCacheKey=()=>o.grain?'fing':'fin';return m}
 
 const Knife={
  mc:{},

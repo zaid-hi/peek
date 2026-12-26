@@ -219,7 +219,7 @@ function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
     if(net.live&&!foe.dead)remote.apply(foe);if(LUX[foe.kk])luxPaint('foe',foe.kk,net.live?FINU.kfoe.value:0);
     if(foe.dead){slowT-=dt;foeS.drop(slowT>0?dt*.1:dt)}else{const q=foe.p.clone();if(bot)foe.p.lerpVectors(foe.pp,q,k);foeS.walk(foe,dt);foe.p.copy(q)}
     me.eye(view,k);let yaw=me.yaw-lerp(me.pkx,me.kx,k)*D2R,pitch=me.pitch+lerp(me.pky,me.ky,k)*D2R,roll=0;
-    if(+S.cm&&!me.dead){const lat=me.v.x*Math.cos(me.yaw)-me.v.z*Math.sin(me.yaw);view.y+=camD.to(0,dt);roll=camR.to(me.zoom?0:-lat*.0018,dt);const u=V.punch;if(u&&!me.zoom){pitch+=(u.p||0)*D2R;yaw+=(u.y||0)*D2R;roll+=(u.r||0)*D2R}}
+    if(+S.cm&&!me.dead){view.y+=camD.to(0,dt);roll=camR.to(0,dt);/* only a knife slash rolls the picture; walking never does, as in CS */const u=V.punch;if(u&&!me.zoom){pitch+=(u.p||0)*D2R;yaw+=(u.y||0)*D2R;roll+=(u.r||0)*D2R}}
     const fa=+S.cm&&!me.zoom?fovP.to(clamp((me.speed-6.6)*1.7,0,8),dt):fovP.to(0,dt);
     if(me.dead){deadT+=dt;const u=1-Math.exp(-deadT*5);view.y=lerp(view.y,me.p.y+.35,u);roll=u*.32;vA.copy(foe.p);vA.y+=1.2;vA.sub(view);if(deadT>.25){const w=1-Math.exp(-dt*5);me.yaw=wrap(me.yaw+wrap(Math.atan2(-vA.x,-vA.z)-me.yaw)*w);me.pitch=lerp(me.pitch,Math.atan2(vA.y,Math.hypot(vA.x,vA.z)),w)}}
     cam.position.copy(view);cam.rotation.set(pitch,yaw,roll,'YXZ');if(+S.cm&&!me.dead&&!me.zoom&&V.punch)cam.translateZ(V.punch.z||0);const tf=vfov(me.zoom?me.G.scope[me.zoom-1]:S.fov)+(me.zoom?0:fa);cam.fov=me.zoom||me.zoomT<.12?lerp(cam.fov,tf,1-Math.exp(-dt*55)):tf;cam.updateProjectionMatrix();
