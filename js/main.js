@@ -318,6 +318,7 @@ const OUT={zoom:v=>(+v).toFixed(2),fov:v=>v+'°',vol:v=>v+'%',cs:v=>v,cg:v=>v,ct
 for(const k of['sens','zoom','cs','cg','ct','cds','ca','cot','cc','fov','vol']){const i=$('#s-'+k),o=i.parentElement.querySelector('output'),f=()=>{if(o)o.textContent=OUT[k]?OUT[k](S[k]):S[k]};i.value=S[k];f();XF.push(()=>{i.value=S[k];f()});i.addEventListener('input',()=>{S[k]=k==='cc'?i.value:+i.value;if(k==='sens')sensUI();f();save();prev();if(k==='vol')SFX.vol()})}
 // sensitivity is in the settings and in the pause menu; the box being typed in is left alone
 const SENS=['#s-sens','#n-sens','#p-sens','#np-sens'],sensUI=()=>{for(const q of SENS)if($(q)!==document.activeElement)$(q).value=S.sens};sensUI();
+for(const q of SENS.slice(1))$(q).addEventListener('input',e=>{const v=+e.target.value;if(v>=.05&&v<=20){S.sens=v;sensUI();save();prev()}});
 // the crosshair at its real size on a bright wall, in a dark tunnel, and on the head of an opponent 10 metres away
 // op: how far a dynamic one is open. While its page is up it opens and closes, as it would in a burst of shots
 // fitX gives a canvas exactly one pixel for each pixel of the screen, so nothing is blurred. True when it had to change
