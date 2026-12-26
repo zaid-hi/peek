@@ -8,6 +8,7 @@ const ANG=[7,8,17,18],GHOSTS=MOB?0:7;
 // Reloads and inspects drift SPOT.in of the way from hold to show, so big moves stay in the picture. A gun's own row wins over its class.
 const SPOT={in:{rel:.45,look:.6},
  pistol:{hold:{x:.064,y:-.007,z:.038,w:.02},show:{x:.02,y:-.02,z:0,w:0}},
+ deagle:{hold:{x:.072,y:-.009,z:.01,w:.02}},// not pulled as near as the others: its kick brings it close enough
  rifle:{hold:{x:.088,y:-.002,z:-.03,w:.01},show:{x:.032,y:-.034,z:0,w:0}},
  smg:{hold:{x:.072,y:-.01,z:0,w:.01},show:{x:.032,y:-.034,z:0,w:0}},
  sniper:{hold:{x:.08,y:-.02,z:0,w:.01},show:{x:.032,y:-.034,z:0,w:0}}};
