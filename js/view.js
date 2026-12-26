@@ -3,9 +3,19 @@ const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 // a spring: moves towards its target with a little follow-through
 class Spr{constructor(w,z){this.w=w;this.z=z;this.x=this.v=0}to(t,dt){let n=Math.ceil(dt*240)||1;const h=dt/n;while(n--){this.v+=((t-this.x)*this.w*this.w-2*this.z*this.w*this.v)*h;this.x+=this.v*h}return this.x}}
 const ANG=[7,8,17,18],GHOSTS=MOB?0:7;
+// Where the guns sit on screen: lower right, like the CS default. Metres added to the gun's own `at` in body.js:
+// x right, y up, z towards you, w turns the muzzle in towards the crosshair (radians). hold: normal. show: nearer the middle, for the loadout screen.
+// Reloads and inspects drift SPOT.in of the way from hold to show, so big moves stay in the picture. A gun's own row wins over its class.
+const SPOT={in:{rel:.45,look:.6},
+ pistol:{hold:{x:.064,y:-.007,z:.038,w:.02},show:{x:.02,y:-.02,z:0,w:0}},
+ rifle:{hold:{x:.088,y:-.002,z:-.03,w:.01},show:{x:.032,y:-.034,z:0,w:0}},
+ smg:{hold:{x:.072,y:-.01,z:0,w:.01},show:{x:.032,y:-.034,z:0,w:0}},
+ sniper:{hold:{x:.08,y:-.02,z:0,w:.01},show:{x:.032,y:-.034,z:0,w:0}}};
+// k: gun, u: 0 at the normal hold, 1 at the show spot
+const _sp0={x:0,y:0,z:0,w:0},spot=(k,u)=>{const c=SPOT[GUNS[k].c],o=SPOT[k]||c,h=o.hold||c.hold,s=o.show||c.show;for(const i in _sp0)_sp0[i]=lerp(h[i],s[i],u);return _sp0};
 class View{
   constructor(){this.root=new THREE.Group();this.k={};this.t=0;const f=()=>new Float32Array(PN);this.p=f();this.n=f();this.n2=f();this.pp=f();this.o0=f();this.v0=f();this.pv=f();this.ot=9;this.ct=0;this.stop=0;this.lookT=9;this.shT=9;this.bw=0;this.heat=0;this.li=0;
-    this.sx=new Spr(17,.62);this.sy=new Spr(17,.62);this.ln=new Spr(11,.6);this.fb=new Spr(11,.7);this.jy=new Spr(13,.55);this.hx=new Spr(9,.5);this.hy=new Spr(9,.5);this.hz=new Spr(9,.5);
+    this.sx=new Spr(17,.62);this.sy=new Spr(17,.62);this.ln=new Spr(11,.6);this.fb=new Spr(11,.7);this.jy=new Spr(13,.55);this.hx=new Spr(9,.5);this.hy=new Spr(9,.5);this.hz=new Spr(9,.5);this.si=new Spr(12,1);
     // kick: ks where each part of the motion was when the shot went off, kp where it is thrown to, kc where it is now: back, up, pitch, yaw, roll, camera pitch, yaw, roll, back
     this.ks=new Float32Array(9);this.kp=new Float32Array(9);this.kc=new Float32Array(9);this.kt=9;this.ej=0;this.punch={p:0,y:0,r:0,z:0};this.k6=new Float32Array(6);this.d6=new Float32Array(6)}
   build(){gunParts();const r=this.rig=new Soldier(true);r.gun.visible=false;r.root.position.y=-1.62;this.root.add(r.root);
@@ -21,11 +31,11 @@ class View{
     const N=this.tn=30,g=new THREE.BufferGeometry(),al=new Float32Array(N*2*4),id=[];for(let i=0;i<N;i++)for(let j=0;j<2;j++)al.set([1.5,1.44,1.32,j?(1-i/(N-1))**1.6*.4:0],(i*2+j)*4);for(let i=0;i<N-1;i++)id.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);
     g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*6),3));g.setAttribute('color',new THREE.BufferAttribute(al,4));g.setIndex(id);this.tr=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:2,blending:THREE.AdditiveBlending}));this.tr.frustumCulled=false;this.tr.visible=false;this.root.add(this.tr)}
   // torso once per weapon, arms every frame
-  stance(){const long=this.cur&&!this.kn&&GUNS[this.name].c!=='pistol',f=eul(0,PI,0),o={L:{},R:{}};this.root.quaternion.identity();this.root.updateMatrixWorld(true);o.pel=new V3(0,-.72,.1);o.qp=f.clone();o.qc=this.qc=f.clone().multiply(eul(.1,long?-.6:this.kn?.1:0,0));o.qh=f.clone();o.eye=new V3(0,.01,-.09);
+  stance(){const long=this.cur&&!this.kn&&GUNS[this.name].c!=='pistol',f=eul(0,PI,0),o={L:{},R:{}};this.root.quaternion.identity();this.root.updateMatrixWorld(true);o.pel=new V3(0,-.72,.1);o.qp=f.clone();o.qc=this.qc=f.clone().multiply(eul(.1,long?-.6:this.kn?.1:0,0));o.qh=f.clone();o.eye=new V3(this.cur&&!this.kn?spot(this.name,0).x-spot(this.name,1).x:0,.01,-.09);
     for(const s of'LR'){o[s].hand=new V3(s==='R'?.2:-.2,-.4,-.3);o[s].elbow=new V3(s==='R'?.8:-.55,-1,.2)}this.rig.pose(o)}
   // two moves of each kind; never the same one three times running. A third one is the rare one
   pick(a){if(a.length>2&&Math.random()<.12)return a[2];this.li=this.li===undefined?0:Math.random()<.68?1-this.li:this.li;return a[this.li]}
-  show(k){for(const n in this.k)this.k[n].visible=n===k;for(const n in this.gh)for(const g of this.gh[n]){g.visible=false;g.removeFromParent()}this.cur=this.k[k];this.name=k;this.kn=CLIPS[k]||null;this.stance();this.shT=0;this.lookT=9;this.tr.visible=false;this.kt=9;this.ej=0;this.kc.fill(0);this.heat=0;if(this.kn){this.clip=null;this.ot=9;this.play(this.pick(this.kn.draw),0)}}
+  show(k){for(const n in this.k)this.k[n].visible=n===k;for(const n in this.gh)for(const g of this.gh[n]){g.visible=false;g.removeFromParent()}this.cur=this.k[k];this.name=k;this.kn=CLIPS[k]||null;this.stance();this.shT=0;this.lookT=9;this.tr.visible=false;this.kt=9;this.ej=0;this.kc.fill(0);this.heat=0;this.si.x=this.si.v=0;if(this.kn){this.clip=null;this.ot=9;this.play(this.pick(this.kn.draw),0)}}
   // f: how quickly the old motion dies away. The hand keeps its speed and flows into the new move, so mashing keys never makes it jump
   play(c,f=.1){const p=this.p,o=this.o0,v=this.v0,n=this.n2;this.clip=c;this.ct=0;this.ei=0;if(!f){this.ot=9;return}
     sample(c,0,n);let s=0;for(let j=3;j<7;j++)s+=p[j]*n[j];s=s<0?-1:1;for(let j=0;j<PN;j++){const q=j>2&&j<7?p[j]*s:p[j];o[j]=ANG.includes(j)?wrap(q-n[j]):q-n[j];v[j]=clamp(this.pv[j]*(j>2&&j<7?s:1),-40,40)*.6}this.ot=0;this.ow=4.2/f}
@@ -75,7 +85,9 @@ class View{
     if(q>0){const S=RELO[g].sl&&a.relT>0?RELO[g].sl:Q.at;for(let i=0;i<3;i++)Lo[i]=lerp(Lo[i],S[i]-H.L[i],q);Lo[2]+=pl*Q.go*q}
     // inspect: added on top of everything above, so it can be cut short at any moment
     const gi=gunInspect.step(this,a,dt);if(gi){gunInspect.grip(H,rx,ry,rz,gi,_cg);x+=_cg.x;y+=_cg.y;z+=_cg.z;rx+=gi[3];ry+=gi[4];rz+=gi[5]}gunInspect.parts(this,gi,G,Lo,Ro);
-    if(H.r){rx+=H.r[0];ry+=H.r[1];rz+=H.r[2]}const at=H.at,lx=ps?.02:.032,ly=ps?.02:.034;G.rotation.set(rx,ry,rz,'YXZ');_a.set(...at);_b.copy(_a).applyEuler(G.rotation);G.position.set(at[0]-_b.x+x+lx,at[1]-_b.y+y-ly,at[2]-_b.z+z);G.updateMatrix();
+    if(H.r){rx+=H.r[0];ry+=H.r[1];rz+=H.r[2]}
+    // home by the time a reload ends
+    const rl=a.relT>0?1-a.relT/a.G.rel:0,si=this.si.to(rl>0&&rl<.72?SPOT.in.rel:this.gi&&this.gi.c?SPOT.in.look:0,dt),at=H.at,O=spot(g,showing?1:si);ry+=O.w;G.rotation.set(rx,ry,rz,'YXZ');_a.set(...at);_b.copy(_a).applyEuler(G.rotation);G.position.set(at[0]-_b.x+x+O.x,at[1]-_b.y+y+O.y,at[2]-_b.z+z+O.z);G.updateMatrix();
     const d=v=>new V3(...v).applyQuaternion(G.quaternion).normalize(),pt=(v,o)=>new V3(v[0]+o[0]+at[0],v[1]+o[1]+at[1],v[2]+o[2]+at[2]).applyMatrix4(G.matrix);
     const mix=(A,B,m,C,q)=>A.map((v,i)=>{v=m&&B?lerp(v,B[i],m):v;return q?lerp(v,C[i],q):v}),B=BOLT[g],sq=kt<.14?.22*(1-kt/.14):0,flat=q>0&&RELO[g].sl&&a.relT>0?1-q*.75:1;
     // elbows give with the kick

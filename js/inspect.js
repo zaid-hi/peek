@@ -90,7 +90,7 @@ const gunInspect={
  play(V){const g=V.name,s=this.st(V);if(!GINS[g])return;if(s.k!==g)this.wipe(s,g);this.go(V,lookPick(V,GINS[g],s.c,s.t),lookBlend(s.c,s.t,.16));V.lookT=0},
  wipe(s,g){s.k=g;s.c=null;s.on=0;s.ot=9;s.p.fill(0);s.v.fill(0)},
  // called from fire(): the shot leaves from the normal hold at once, the hands follow within a few frames
- snap(V){const s=V.gi,G=V.cur;if(!s||!s.on||V.kn)return;this.go(V,null,.07);s.v0.fill(0);for(let j=0;j<GN;j++)s.o[j]*=.6;const{gun,H}=G.userData,ps=GUNS[V.name].c==='pistol',lx=ps?.02:.032,ly=ps?.02:.034,r=H.r||[0,0,0];G.rotation.set(r[0],r[1],r[2],'YXZ');_a.set(...H.at);_b.copy(_a).applyEuler(G.rotation);G.position.set(_a.x-_b.x+lx,_a.y-_b.y-ly,_a.z-_b.z);gun.position.copy(_a);gun.quaternion.identity()},
+ snap(V){const s=V.gi,G=V.cur;if(!s||!s.on||V.kn)return;this.go(V,null,.07);s.v0.fill(0);for(let j=0;j<GN;j++)s.o[j]*=.6;const{gun,H}=G.userData,O=spot(V.name,0),r=H.r||[0,0,0];V.si.x*=.6;V.si.v=0;G.rotation.set(r[0],r[1]+O.w,r[2],'YXZ');_a.set(...H.at);_b.copy(_a).applyEuler(G.rotation);G.position.set(_a.x-_b.x+O.x,_a.y-_b.y+O.y,_a.z-_b.z+O.z);gun.position.copy(_a);gun.quaternion.identity()},
  // moves the pose on. Returns it, or null when there is nothing to add
  step(V,a,dt){const s=this.st(V);if(s.k!==V.name){this.wipe(s,V.name);V.lookT=9}
   if(!s.on)return null;if(a.zoom||a.dead){this.wipe(s,V.name);V.lookT=9;return s.p}
