@@ -30,7 +30,7 @@ const cover=document.createElement('div');cover.id='turn';cover.innerHTML='<h2>T
   for(const e of[sens,sens.previousElementSibling,sens.nextElementSibling,...['raw','wj','ch'].map(k=>$('#set [data-key='+k+']').parentElement)])if(e)e.classList.add('pc');
   const i=f.querySelector('input'),o=f.querySelector('output'),show=()=>o.textContent=(+S.tsens).toFixed(2);i.value=S.tsens;show();i.addEventListener('input',()=>{S.tsens=+i.value;show();save()})}
 // loadout page: the knife line talks about clicks
-{const fix=()=>{if(showing==='knife')$('#kst').textContent=KNAME[S.knife]+'. A slash does 34, a stab does 55. A stab in the back kills.'};$('#kit').addEventListener('click',fix);$('#kopen').addEventListener('click',fix)}
+{const fix=()=>{if(showing==='knife')$('#kst').textContent=KNAME[S.knife]+'. A slash does 34, a stab does 55. A stab in the back kills.'+kills()};$('#kit').addEventListener('click',fix);$('#kopen').addEventListener('click',fix)}
 
 /* ---------- touches ---------- */
 const P=new Map(),AIMS={aim:1,fire:1,fire2:1,ads:1};let stick=null,fric=1;
