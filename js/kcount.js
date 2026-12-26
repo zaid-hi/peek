@@ -3,7 +3,7 @@
 const KCT={
  // where it sits: [forward, up, turn, size, half thickness], millimetres and radians, in the frame the knives are drawn in
  at:{mon:[3,146,0,1,2.6],sha:[0,112,0,1,6.6],wyr:[14,-93,.55,.8,3],red:[12,122,-.35,1,3.9],fau:[0,118.5,0,.9,4],hel:[0,101,0,.8,8.3],ecl:[-1,73,0,1,3.4],neb:[11.5,-76,.25,.85,2.6],vol:[0,73,0,.7,2.5],koi:[2,89,0,.85,2.8],twi:[4,130,-.4,.95,2.8],
-  fly:[1,84,0,1,2.7],kar:[5,-64,.3,1,3],bay:[5.5,72,0,.85,3.2],m9b:[6.5,67,0,.95,3.5],flp:[0,101,.1,.8,2.6],sti:[0,77,0,.7,2.6],ske:[2,118,0,1,3.3],tal:[11,-73,.2,.85,2.4],hun:[7.5,77,0,.95,3.7]},
+  dua:[6,-67,.25,.85,3],fly:[1,84,0,1,2.7],kar:[5,-64,.3,1,3],bay:[5.5,72,0,.85,3.2],m9b:[6.5,67,0,.95,3.5],flp:[0,101,.1,.8,2.6],sti:[0,77,0,.7,2.6],ske:[2,118,0,1,3.3],tal:[11,-73,.2,.85,2.4],hun:[7.5,77,0,.95,3.7]},
  // one picture of the number for each player: seven bars a digit, the dark ones just visible
  s:{},
  user(u){u=u.replace(/\d+$/,'');if(this.s[u])return this.s[u];const c=document.createElement('canvas');c.width=128;c.height=56;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;const o=this.s[u]={c,t,n:-2,tex:{value:t},col:{value:new THREE.Color('#ffdca0')},hit:{value:0}};this.draw(o,0);return o},
