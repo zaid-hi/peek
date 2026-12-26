@@ -72,7 +72,7 @@ function inspect(){if(me.dead||me.relT>0||me.zoom||V.busy)return;V.look();if(me.
 function stab(h){if(me.kn===2)return toss(h);if(me.dead||!me.kn||me.knT>0||me.drawT>0)return;const first=now()-slashT>800;buf=buf2=0;me.knT=h?KNIFE.gap2:KNIFE.gap;combo=h?3:now()-slashT<900&&combo<3?(combo+1)%3:0;if(!h)slashT=now();V.attack(combo);const c=V.clip;kHit={t:c.hit,h,first};if(+S.cm)camR.v+=c.roll*.35;SFX.swing(combo);if(net.live)net.tx({k:'kn',a:combo})}
 function cutNow(h,first){if(me.dead||!me.kn)return;const o=view.clone(),R=h?KNIFE.reach2:KNIFE.reach;let best=null;
   if(!foe.dead&&G.st==='live')for(const[x,y]of h?[[0,0],[-5,0],[5,0],[0,-7],[0,7]]:[[0,0],[-8,0],[8,0],[-17,0],[17,0],[0,-9],[0,9],[-10,-9],[10,-9]]){const d=me.dir(x,y),w=cast(o,d,R),q=rayCaps(o,d,foeS.caps,w);if(q&&(!best||q.t<best.t))best={t:q.t,d}}
-  if(best){const d=best.d,p=o.clone().addScaledVector(d,best.t),f=Math.hypot(d.x,d.z)||1,bx=foe.p.x-me.p.x,bz=foe.p.z-me.p.z,back=(-Math.sin(foe.yaw)*bx-Math.cos(foe.yaw)*bz)/(Math.hypot(bx,bz)||1)>.475,dm=knifeDmg(h,back,first,armor()),part=back&&h?'back':'knife';V.stop=h?.075:.05;ju.blood(p,d,back&&h?2:1);SFX.cut(back&&h);landed(dm,!!(back&&h),S.knife);foeS.flinch('chest',d);if(+S.cm)camD.v-=.12;if(net.live)net.tx({k:'h',r:G.r,d:dm,p:part,g:S.knife,v:[d.x,d.y,d.z]});else{hurtFoe(dm,d,part);if(bot&&!foe.dead)bot.hear(me.p,true)}return}
+  if(best){const d=best.d,p=o.clone().addScaledVector(d,best.t),f=Math.hypot(d.x,d.z)||1,bx=foe.p.x-me.p.x,bz=foe.p.z-me.p.z,back=(-Math.sin(foe.yaw)*bx-Math.cos(foe.yaw)*bz)/(Math.hypot(bx,bz)||1)>.475,dm=knifeDmg(h,back,first,armor()),part=back&&h?'back':'knife';V.stop=h?.075:.05;ju.blood(p,d,back&&h?2:1);SFX.cut(back&&h);landed(dm,!!(back&&h),S.knife);foeS.flinch('chest',d);if(+S.cm)camD.v-=.12;if(net.live)net.tx({k:'h',r:G.r,d:dm,p:part,g:S.knife==='dua'?'kar':S.knife/* a page from before the pair only takes damage from knives it knows */,v:[d.x,d.y,d.z]});else{hurtFoe(dm,d,part);if(bot&&!foe.dead)bot.hear(me.p,true)}return}
   if(foe.dead&&bodyShot(o,me.dir(),R,1.2)){SFX.cut(false);return}
   const d=me.dir(),w=cast(o,d,R*.9),ax=hitInfo.ax,sg=hitInfo.s;if(hitInfo.b){const n=new V3();n.setComponent(ax,sg);const p=o.addScaledVector(d,w);fx.spark(p,n);SFX.clang(p);V.stop=.035}}
 
@@ -180,7 +180,7 @@ const net=new Net({ready(){sayLo();lobby()},state(d){if(remote.push(d))foe.hpSee
     if(!G.on)return;
     if(m.k==='round'&&!net.isHost){round(m.r|0);early()}
     else if(m.k==='end'&&!net.isHost&&m.r===G.r&&Array.isArray(m.sc)){G.sc=[m.sc[0]|0,m.sc[1]|0];over(clamp(m.w|0,0,2),m.why)}
-    else if(m.k==='h'&&m.r===G.r&&fin(m.v)&&isFinite(m.d)){const d=okDm(m);if(d)hurtMe(d,new V3(...m.v),okP(m),okG(m.g),m.z===0)}
+    else if(m.k==='h'&&m.r===G.r&&fin(m.v)&&isFinite(m.d)){const d=okDm(m);if(d)hurtMe(d,new V3(...m.v),okP(m),m.g==='kar'&&foe.kn===1?foe.kk:okG(m.g),m.z===0)}
     else if(m.k==='dead'&&G.st==='live'&&m.r===G.r&&!foe.dead&&fin(m.v)){foeDies(new V3(...m.v),okP(m));if(net.isHost)judge(0)}
     else if(m.k==='f'&&fin(m.e)&&!foe.dead)foeShot(new V3(...m.e),m.w,clamp(m.n&&m.n[0]|0,0,2),m.n&&m.n[1]<0?-1:1);
     else if(m.k==='kn'){const a=clamp(m.a|0,0,4);if(foe.kn===2){if(a<4)foeS.slash(2);return}if(!foe.dead){if(a<4){foeS.slash(a);SFX.swing(a,foe.p)}else SFX.knife('flip',foe.p)}}
