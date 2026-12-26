@@ -120,5 +120,9 @@ body.mob #tst i{position:absolute;left:34px;top:34px;width:48px;height:48px;bord
 body.mob #turn{display:none;position:fixed;inset:0;z-index:30;background:var(--ink);place-content:center;justify-items:center;text-align:center;gap:10px;padding:24px}body.mob.tport #turn{display:grid}body.mob #turn p{color:var(--dim)}
 
 /* low health, and the no-scope sign in the kill list */
-#low{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 48%,#c3120a80 82%,#d8160ce0 112%)}
+#low{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#a8060680 78%,#b00404f2 108%)}
 .ns{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:13px;font-weight:750;color:#ffd34d}.ns::before{content:"";width:19px;height:19px;border-radius:50%;border:2px solid;background:linear-gradient(45deg,transparent 45%,currentColor 45% 57%,transparent 57%),linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat,linear-gradient(currentColor,currentColor) center/100% 1.5px no-repeat}
+/* the crosshair page: a big preview that stays in view, and a gallery drawn at real size */
+#xset>div{--xh:clamp(104px,27vh,200px);width:min(760px,100%);grid-template-columns:minmax(0,1fr);scroll-padding-top:calc(var(--xh) + 8px)}#xset #xp{display:block;height:var(--xh)}#xset .acts{margin:0}#xundo:disabled{opacity:.4;cursor:default}
+#xpre{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}#xpre button{display:grid;justify-items:center;padding:0;overflow:hidden;font-size:13px;line-height:1.2;background:linear-gradient(#6f7c79 0 54px,#5a5e55 54px) top/100% 68px no-repeat}#xpre canvas{width:88px;height:68px;display:block}#xpre span{width:100%;padding:5px 2px 6px}
+#xpre .on{border-color:var(--och);box-shadow:0 0 0 1px var(--och)}#xpre .on span{background:var(--och);color:#211805}
