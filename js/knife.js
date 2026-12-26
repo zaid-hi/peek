@@ -3,13 +3,13 @@
 // Fist frame: up = index side, forward = knuckles, left = palm. Knife parts turn about the left-right axis.
 
 // Painted finishes, drawn by the graphics card from the object's own shape, so they need no pictures. One shared number switches them.
-const FINS=['plain','fade','doppler','tiger','marble','emerald','ruby','blaze'];
+const FINS=['plain','fade','doppler','tiger','marble','emerald','ruby','blaze','aurora'];
 const FINU={kpic:{value:0},gpic:{value:0},kme:{value:0},gme:{value:0},kfoe:{value:0},gfoe:{value:0}};
 // cloudy noise that tiles, worked out once
 const NOISE=(()=>{const N=256,d=new Uint8Array(N*N*4),r=(i=>()=>(i=(i*16807)%2147483647)/2147483647)(91),L=[[12,.5],[24,.27],[48,.15],[96,.08]].map(([n,w])=>[n,w,Float32Array.from({length:n*n},r)]);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=0;for(const[n,w,g]of L){const X=x/N*n,Y=y/N*n,i=Math.floor(X),j=Math.floor(Y),f=X-i,h=Y-j,u=f*f*(3-2*f),k=h*h*(3-2*h),q=(a,b)=>g[(b%n)*n+a%n];v+=w*lerp(lerp(q(i,j),q(i+1,j),u),lerp(q(i,j+1),q(i+1,j+1),u),k)}const o=(y*N+x)*4;d[o]=d[o+1]=d[o+2]=v*255;d[o+3]=255}
   const t=new THREE.DataTexture(d,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return{value:t}})();
-const FIN_GLSL=`uniform int uF;uniform sampler2D uN;uniform vec4 uA,uB;uniform float uZ;uniform vec4 uW;varying vec3 vO;
+const FIN_GLSL=`uniform int uF;uniform sampler2D uN;uniform vec4 uA,uB;uniform float uZ;uniform vec4 uW;varying vec3 vO;float fA=0.;// how far the surface is turned away from the eye
 float fb(vec3 p){return texture2D(uN,(p.zy+p.x*vec2(.37,.61))/12.).r;}
 // Use and handling. uW: how worn, 1 metal or 0 plastic, dust, how much of all this
 void wear(inout vec3 c,inout float me,inout float ro){vec2 a=vO.zy+vO.x*vec2(.37,.61);float n1=texture(uN,a*6.3).r,n2=texture(uN,a*47.+.3).r,n3=texture(uN,vec2(a.x*7.,a.y*150.)).r,n4=texture(uN,vec2(a.x*70.+a.y*110.,a.y*5.-a.x*3.)).r;
@@ -23,12 +23,19 @@ vec3 ff(vec3 p,float l){if(uF==1){vec3 a=vec3(.95,.52,.05),b=vec3(.86,.05,.26),c
  if(uF==3){float q=sin((p.y+p.z*.9)*1.9+(fb(p*.4)-.5)*13.);return mix(vec3(.16,.05,.01),vec3(.86,.47,.07),smoothstep(-.55,.6,q));}
  if(uF==7){float n=fb(w*.62+3.),h=l*.8+(n-.5)*2.1;vec3 c=mix(vec3(.98,.66,.04),vec3(.92,.13,.005),smoothstep(.18,.56,h));return mix(c,vec3(.014,.01,.012),smoothstep(.62,.72,h));}
  if(uF==4){float n=fb(w*.34+2.),m=fb(w*.34+7.);vec3 c=mix(vec3(.72,.015,.02),vec3(.95,.55,.03),smoothstep(.4,.62,n));return mix(c,vec3(.015,.09,.75),smoothstep(.46,.64,m));}
+ // Aurora: green, teal, blue and violet run into each other over crumpled foil, and slide along as the knife turns
+ if(uF==8){float n=fb(w*.24+3.),m=fb(w*.21+9.),f1=fb(w*1.1+m*3.),f2=fb(p*1.9+n*4.),h=(n*1.7+m*.9)*1.8+l*.5+fA*1.15;h=abs(fract(h*.5)*2.-1.);
+  vec3 c=mix(vec3(.0,.44,.17),vec3(.0,.36,.42),smoothstep(.12,.38,h));c=mix(c,vec3(.015,.11,.58),smoothstep(.36,.60,h));c=mix(c,vec3(.27,.025,.60),smoothstep(.58,.84,h));
+  float k=abs(fract(f1*2.6)-.5)*2.,q=abs(fract(f2*2.2+.3)-.5)*2.;c*=.42+.75*k+.35*q;return mix(c,vec3(.55,.95,.95),.35*smoothstep(.84,1.,k)*smoothstep(.45,.9,q));}
  vec3 g=uF==5?vec3(.0,.46,.15):vec3(.62,.004,.03);return g*mix(.3,1.25,smoothstep(.28,.72,fb(w*.4)));}
 `;
 // sc: how big the pattern is. l: which way it runs, as [per metre along y, per metre along z, start]
 const NOF={value:0};
 function coat(m,U,sc,l,o={}){const A=new THREE.Vector4(l[0],l[1],l[2],sc),B=new THREE.Vector4(o.met??1,o.rg??.2,o.k??1,o.lum??0),Z={value:o.mz??0},W={value:new THREE.Vector4(...(o.w||[0,1,0,0]))};m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uF:U,uN:NOISE,uA:{value:A},uB:{value:B},uZ:Z,uW:W});s.vertexShader='varying vec3 vO;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');
     s.fragmentShader=FIN_GLSL+s.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+     #ifndef FLAT_SHADED
+     if(uF==8)fA=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
+     #endif
      if(uF>0){float fz=mix(1.,smoothstep(-.42,-.26,vO.z),uZ);float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb,ff(vO*uA.w,clamp(uA.z+vO.y*uA.x+vO.z*uA.y,0.,1.))*uB.z*mix(1.,clamp(lm*3.,.35,1.5),uB.w),fz);metalnessFactor=mix(metalnessFactor,uB.x,fz);roughnessFactor=mix(roughnessFactor,min(roughnessFactor,uB.y),fz);}
      if(uW.w>0.)wear(diffuseColor.rgb,metalnessFactor,roughnessFactor);`)};
   m.customProgramCacheKey=()=>'fin';return m}

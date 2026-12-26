@@ -174,7 +174,9 @@ const net=new Net({ready(){sayLo();lobby()},state(d){if(remote.push(d))foe.hpSee
 // the word to start took half a ping to get here, so count from when it was said: both can shoot at the same moment
 function early(){G.t-=Math.min(.3,(net.ping||0)/2000)}
 const sayLo=()=>{if(net.live)net.tx({k:'lo',l:[S.prim,S.sec]})};
-function sendState(){net.state([Math.round(now()*10)/10,me.p.x,me.p.y-me.up,me.p.z,me.yaw,me.pitch,me.cr,me.v.x,me.v.z,(me.ground?1:0)|(me.kn===1?2:0)|(me.kn===2?4:0)|(Math.max(0,KID.indexOf(S.knife))<<3),me.hp,Math.max(0,GID.indexOf(me.g)),(LUX[S.knife]?+S.kglow:+S.kfin)|(+S.gfin<<3)].map(v=>+v.toFixed(4)))}
+// knife finish in bits 0-2 and 6, gun finish in 3-5. The fourth knife bit came later and sits on top, so a page from before it still reads both
+const finBits=(k,g)=>k&7|(g&7)<<3|(k&8)<<3;
+function sendState(){net.state([Math.round(now()*10)/10,me.p.x,me.p.y-me.up,me.p.z,me.yaw,me.pitch,me.cr,me.v.x,me.v.z,(me.ground?1:0)|(me.kn===1?2:0)|(me.kn===2?4:0)|(Math.max(0,KID.indexOf(S.knife))<<3),me.hp,Math.max(0,GID.indexOf(me.g)),finBits(LUX[S.knife]?+S.kglow:+S.kfin,+S.gfin)].map(v=>+v.toFixed(4)))}
 
 /* ---------- loop ---------- */
 let last=0,acc=0,fpsN=0,fpsT=0,stepF=0,stepM=0,seenGap=1,netT=0,ping=0,frame=0;const vA=new V3(),vB=new V3();
