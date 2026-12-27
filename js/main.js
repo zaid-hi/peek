@@ -89,7 +89,7 @@ function botLob(t){const a=foe,e=a.eye(),yaw=Math.atan2(e.x-t.x,e.z-t.z),keep=[a
   a.yaw=keep[0];a.pitch=keep[1];return hit}
 function botMol(dt){if(!fires||G.cfg.range)return;if(!bm)bm={t:0,go:Math.random()<[.25,.45,.65,.8][clamp(+S.level|0,0,3)],w:0};if(foe.dead){foe.kn=0;return}
   if(bm.w>0){foe.in.fire=0;if((bm.w-=dt)<=0){foe.kn=0;foe.drawT=.6}else if(bm.q&&bm.w<.35){fires.throwIt(bm.q.pos,bm.q.vel,1,bm.q.seed);bm.q=null;foeS.slash(2);SFX.throwIt&&SFX.throwIt(foe.p)}return}
-  const L=bot.last;if(!bm.go||!foe.nade||bot.see||!L||foe.relT>0){bm.t=0;return}const r=Math.hypot(L.x-foe.p.x,L.z-foe.p.z);if((bm.t+=dt)<.9||r<4.5)return;bm.t=.5;const q=botLob(L);if(!q)return;foe.nade=0;bm.q=q;bm.w=1;foe.kn=2}
+  const L=bot.last;if(!bm.go||!foe.nade||bot.see||!L||foe.relT>0||foe.kn){bm.t=0;return}const r=Math.hypot(L.x-foe.p.x,L.z-foe.p.z);if((bm.t+=dt)<.9||r<4.5)return;bm.t=.5;const q=botLob(L);if(!q)return;foe.nade=0;bm.q=q;bm.w=1;foe.kn=2}
 function burst(p){if(bot)bot.hear(p,false)}
 // health lost in flames. No slowing down and no jolt. Each player works out their own
 function away(p){const v=p.clone().sub(fires.from).setY(0);return v.lengthSq()<1e-4?v.set(0,0,1):v.normalize()}
@@ -209,8 +209,7 @@ function simTick(dt){const freeze=G.st==='count',I=me.in;if(G.st==='end')return;
     if(me.G.scope&&me.rezoom&&me.gapT<=0&&me.relT<=0&&!me.dead){me.zoom=me.rezoom;me.zoomT=0;me.rezoom=0;SFX.zoom()}
     if(me.step-stepM>1.85){stepM=me.step;if(me.speed>3.1&&me.ground){SFX.step(null,.2);if(bot&&me.p.distanceTo(foe.p)<15)bot.hear(me.p)}}if(me.step<stepM)stepM=0}
   if(fires)fires.tick(dt);fire(dt);
-  if(bot){bot.tick(dt,me,G.st==='live');if(G.st==='live')botMol(dt);if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.land){SFX.land(foe.p);foe.land=0}
-    if(G.st==='live'&&foe.G.scope&&foe.zoom&&!bot.see)foe.zoom=0}}
+  if(bot){bot.tick(dt,me,G.st==='live');if(G.st==='live')botMol(dt);if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.land){SFX.land(foe.p);foe.land=0}}}
   else if(net.live){foe.relT=Math.max(0,foe.relT-dt);if(foe.ground)foe.step+=foe.speed*dt}
   if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15)}if(foe.step<stepF)stepF=0}
 function loop(t){requestAnimationFrame(loop);if(PIC.q.length||ENG.want)PIC.tick();prevTick();const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;run(dt)}
