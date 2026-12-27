@@ -9,17 +9,17 @@ const kicks=(seed,av,mag,mv,auto)=>{const r=new Ran1(seed),o=[];let A=0,M=0;for(
 const gun=(n,c,o,rc)=>({n,c,auto:1,arm:1,fall:1,draw:.45,...o,run:o.ups*U,pat:kicks(...rc,o.auto!==0),pat0:o.hip?kicks(rc[0],rc[1],78,15,0):null});
 // acc: standing, crouching, moving, in the air, added per shot, always there. rec: seconds to settle standing, crouching
 const GUNS={
- ak:gun('AK-47','rifle',{mag:30,gap:.1,dmg:36,arm:1.55,hd:4,fall:.98,ups:215,rel:2.45,acc:[.00641,.00481,.17506,.14076,.0078,.0006],rec:[.506,.42]},[223,70,30,0]),
- m4:gun('M4A4','rifle',{mag:30,gap:.09,dmg:33,arm:1.4,hd:4,fall:.97,ups:225,rel:2.6,acc:[.0049,.0041,.13788,.09727,.007,.0006],rec:[.466,.333]},[38965,70,23,0]),
- m4s:gun('M4A1-S','rifle',{mag:20,gap:.1,dmg:38,arm:1.4,hd:3.475,fall:.94,ups:225,rel:2.6,quiet:1,acc:[.0049,.0041,.122,.0997,.007,.0005],rec:[.466,.333]},[38965,65,21,0]),
- awp:gun('AWP','sniper',{mag:5,gap:1.455,dmg:115,arm:1.95,hd:4,fall:.99,ups:200,rel:3.1,auto:0,draw:.7,zrun:100*U,scope:[40,10],hip:.0808,acc:[.002,.0015,.17648,.13383,.05385,.0002],rec:[.345,.247]},[4100,20,25,2]),
- scout:gun('Scout','sniper',{mag:10,gap:1.25,dmg:88,arm:1.7,hd:4,fall:.98,ups:230,rel:2.8,auto:0,scope:[40,15],hip:.0317,acc:[.003,.0028,.12345,.00572,.02292,.00023],rec:[.142,.056]},[1278,20,25,2]),
- mp9:gun('MP9','smg',{mag:30,gap:.07,dmg:26,arm:1.2,hd:4,fall:.87,ups:240,rel:2.1,acc:[.009,.0055,.02904,.01843,.0037,.0006],rec:[.258,.184]},[50729,70,19,1]),
- p90:gun('P90','smg',{mag:50,gap:.07,dmg:26,arm:1.38,hd:4,fall:.86,ups:230,rel:3,acc:[.01365,.01024,.031,.09008,.00285,.001],rec:[.372,.266]},[6213,70,16,1]),
- usp:gun('USP-S','pistol',{mag:12,gap:.17,dmg:35,arm:1.01,hd:4,fall:.91,ups:240,rel:2.1,auto:0,quiet:1,draw:.35,acc:[.0049,.00368,.01387,.09448,.052,.0015],rec:[.35,.291]},[5426,0,23,0]),
- glock:gun('Glock-18','pistol',{mag:20,gap:.15,dmg:30,arm:.94,hd:4,fall:.85,ups:240,rel:2.1,auto:0,draw:.35,acc:[.0056,.0042,.01,.08787,.056,.002],rec:[.33,.33]},[4484,20,18,0]),
- p250:gun('P250','pistol',{mag:13,gap:.15,dmg:38,arm:1.28,hd:4,fall:.9,ups:240,rel:2.1,auto:0,draw:.35,acc:[.0091,.00683,.02,.09296,.05245,.002],rec:[.345,.288]},[9788,10,26,3]),
- deagle:gun('Desert Eagle','pistol',{mag:7,gap:.225,dmg:53,arm:1.864,hd:3.9,fall:.85,ups:230,rel:2.1,auto:0,draw:.4,acc:[.0042,.00218,.0481,.04055,.07223,.002],rec:[.811,.45]},[1454,60,48.2,18])};
+ ak:gun('AK-47','rifle',{mag:30,gap:.1,dmg:36,arm:1.55,hd:4,fall:.98,ups:215,rel:2.467,acc:[.00641,.00481,.17506,.14076,.0078,.0006],rec:[.506,.42]},[223,70,30,0]),
+ m4:gun('M4A4','rifle',{mag:30,gap:.09,dmg:33,arm:1.4,hd:4,fall:.97,ups:225,rel:3.067,acc:[.0049,.0041,.13788,.09727,.007,.0006],rec:[.466,.333]},[38965,70,23,0]),
+ m4s:gun('M4A1-S','rifle',{mag:20,gap:.1,dmg:38,arm:1.4,hd:3.475,fall:.94,ups:225,rel:3.067,quiet:1,acc:[.0049,.0041,.122,.0997,.007,.0005],rec:[.466,.333]},[38965,65,21,0]),
+ awp:gun('AWP','sniper',{mag:5,gap:1.455,dmg:115,arm:1.95,hd:4,fall:.99,ups:200,rel:3.667,auto:0,draw:.7,zrun:100*U,scope:[40,10],hip:.0808,acc:[.002,.0015,.17648,.13383,.05385,.0002],rec:[.345,.247]},[4100,20,25,2]),
+ scout:gun('Scout','sniper',{mag:10,gap:1.25,dmg:88,arm:1.7,hd:4,fall:.98,ups:230,rel:3.7,auto:0,scope:[40,15],hip:.0317,acc:[.003,.0028,.12345,.00572,.02292,.00023],rec:[.142,.056]},[1278,20,25,2]),
+ mp9:gun('MP9','smg',{mag:30,gap:.07,dmg:26,arm:1.2,hd:4,fall:.87,ups:240,rel:2.133,acc:[.009,.0055,.02904,.01843,.0037,.0006],rec:[.258,.184]},[50729,70,19,1]),
+ p90:gun('P90','smg',{mag:50,gap:.07,dmg:26,arm:1.38,hd:4,fall:.86,ups:230,rel:3.367,acc:[.01365,.01024,.031,.09008,.00285,.001],rec:[.372,.266]},[6213,70,16,1]),
+ usp:gun('USP-S','pistol',{mag:12,gap:.17,dmg:35,arm:1.01,hd:4,fall:.91,ups:240,rel:2.2,auto:0,quiet:1,draw:.35,acc:[.0049,.00368,.01387,.09448,.052,.0015],rec:[.35,.291]},[5426,0,23,0]),
+ glock:gun('Glock-18','pistol',{mag:20,gap:.15,dmg:30,arm:.94,hd:4,fall:.85,ups:240,rel:2.267,auto:0,draw:.35,acc:[.0056,.0042,.01,.08787,.056,.002],rec:[.33,.33]},[4484,20,18,0]),
+ p250:gun('P250','pistol',{mag:13,gap:.15,dmg:38,arm:1.28,hd:4,fall:.9,ups:240,rel:2.267,auto:0,draw:.35,acc:[.0091,.00683,.02,.09296,.05245,.002],rec:[.345,.288]},[9788,10,26,3]),
+ deagle:gun('Desert Eagle','pistol',{mag:7,gap:.225,dmg:53,arm:1.864,hd:3.9,fall:.85,ups:230,rel:2.2,auto:0,draw:.4,acc:[.0042,.00218,.0481,.04055,.07223,.002],rec:[.811,.45]},[1454,60,48.2,18])};
 const GID=Object.keys(GUNS),PRIM=GID.filter(k=>GUNS[k].c!=='pistol'),SEC=GID.filter(k=>GUNS[k].c==='pistol');
 const KNIFE={run:250*U,gap:.4,gap2:1,reach:1.75,reach2:1.6};
 // knife damage as in CS:GO, before armour. A slash hits hardest when you have not just slashed
