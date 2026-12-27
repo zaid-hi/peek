@@ -20,6 +20,7 @@
 - Crouch: Ctrl or C, hold or press on and off. Outside full screen Ctrl+W still closes the tab, that belongs to the browser.
 - After the last kill you can keep shooting until the result page. Enter skips.
 - Movement: running with the knife is faster (6.35 against 5.46 m/s with the rifle). "Camera motion" in settings turns off the lean, kick and landing dip.
+- When somebody needs one more round, the round opens with "Match point" and whose it is.
 - Rounds last 60 seconds. Both positions are revealed for the last 20.
 
 ## Files
