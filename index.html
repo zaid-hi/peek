@@ -23,12 +23,12 @@
   <div class="row"><span>Jumping</span><div class="seg" data-key="bh"><button data-v="1">Bunny hop</button><button data-v="0">Normal</button></div></div>
   <div class="row"><span>Damage</span><div class="seg" data-key="hs"><button data-v="0">Normal</button><button data-v="1">Headshots only</button></div></div></div>
  <div class="row" id="krow"><span>Loadout</span><button id="kopen"><b id="kn"></b><i>Change</i></button></div>
- <div id="bot"><button class="big" id="play">Start duel</button> <button id="range">Practice range</button></div>
+ <div id="bot"><button class="big" id="play">Start duel</button> <button id="range">Practice range</button> <button id="chal">Challenge a friend</button></div>
  <div id="friend" hidden>
-  <div id="enter"><div class="row"><label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="off" placeholder="Player"></div>
-   <button class="big" id="host">Create duel</button>
+  <div class="row" id="nmr"><label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="off" placeholder="Player"></div>
+  <div id="enter"><button class="big" id="host">Challenge a friend</button>
    <form id="jf" class="row"><label for="cd">Or enter a code</label><input id="cd" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"><button id="join">Join</button></form></div>
-  <div id="lobby" hidden><p id="lt"></p><p id="code"></p><div class="acts"><button class="big" id="begin" hidden>Start duel</button><button id="copy">Copy invite</button><button id="leave">Leave</button></div></div>
+  <div id="lobby" hidden><p id="lt" role="status"></p><p id="code"></p><div class="acts"><button class="big" id="begin" hidden>Start duel</button><button class="big" id="copy">Copy link</button><button id="leave">Leave</button></div></div>
   <p id="err" role="alert"></p></div>
 </div>
  <div id="kit" hidden><h2>Loadout</h2>
