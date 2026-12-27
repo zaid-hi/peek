@@ -142,7 +142,7 @@ function botFire(){const a=foe;if(!a.canFire())return;const zm=+a.zoom,d=a.shoot
 function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());if(!foe.G.quiet)fx.flashFoe(m);fx.tracer(m,end,.016);SFX.shot(foe.g,m);if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
 
 /* ---------- rounds ---------- */
-function startMatch(cfg){G.cfg={...cfg};title('');noJoin();$('#sl').textContent='';T.sl=null;if(!$('#kit').hidden)kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map,cfg.range);
+function startMatch(cfg){tally();G.lap=G.cnt=false;ask.me=ask.foe=false;G.cfg={...cfg};title('');noJoin();$('#sl').textContent='';T.sl=null;if(!$('#kit').hidden)kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map,cfg.range);
   bot=net.live?null:cfg.range?new Target(foe):new Bot(foe,+cfg.level,MAPS[+cfg.map]);if(bot)bot.onReload=()=>SFX.reload(foe.g,foe.p);round(0)}
 // the range is the Depot with the middle cleared
 function loadMap(i,range){const k=i+(range?10:0);if(G.mapK!==k){const M=MAPS[i],h=M.half;if(range)M.half=h.filter(o=>o[5]==='boxb'||Math.abs(o[0])>6);W.build(i);M.half=h;G.mapI=i;G.mapK=k}vs.environment=W.scene.environment;vs.environmentIntensity=1.5;exp=MAPS[i].exp*1.36;vsun.color.copy(W.sun.color);vsun.position.copy(W.sd);R.shadowMap.needsUpdate=true}
@@ -162,9 +162,25 @@ function matchEnd(){G.st='end';banner('');const win=G.sc[0]>G.sc[1];if(document.
   const o=avg(ST.off),t=avg(ST.react),ac=ST.shots?ST.hits/ST.shots*100:null,hs=ST.hits?ST.heads/ST.hits*100:null;let B={};try{B=JSON.parse(localStorage.getItem('peek-best')||'{}')}catch(e){}
   const rows=[['Accuracy',ac,'%',1,0],['Hits to the head',hs,'%',1,0],['Crosshair off the head at first sight',o,'°',-1,1],['First sight to first hit',t,' ms',-1,0]];$('#et').replaceChildren(...rows.map(([n,v,u,s,d],i)=>{if(v!==null&&ST.shots>=8&&(B[i]===undefined||(v-B[i])*s>0))B[i]=v;const r=document.createElement('tr'),f=x=>x===null||x===undefined?'None yet':x.toFixed(d)+u;for(const[t,x]of[['th',n],['td',f(v)],['td',f(B[i])]]){const c=document.createElement(t);c.textContent=x;r.append(c)}return r}));try{localStorage.setItem('peek-best',JSON.stringify(B))}catch(e){}
   $('#ec').textContent=o!==null&&o>7?'Work on this: keep your crosshair at head height on the corner they will step out from.':ac!==null&&ac<20&&ST.shots>15?'Work on this: stop moving before you fire, and shoot in short bursts.':hs!==null&&hs<25&&ST.hits>5?'Work on this: aim higher. Four in five of your hits landed below the head.'.replace('Four in five',Math.round(100-hs)+'%'):'';
-  $('#again').disabled=net.live&&!net.isHost;$('#again').textContent=net.live&&!net.isHost?'Waiting for the host':'Rematch';show('#end');$('#again').focus();cross()}
+  tally();askUI();show('#end');$('#again').focus();cross()}
 function toMenu(msg){clearTimeout(G.jt);G.jt=0;G.on=false;G.st='menu';bot=null;if(document.pointerLockElement)document.exitPointerLock();else locked=false;document.body.classList.remove('play','free');for(const p of['#end','#pause','#set','#xset','#bset','#scope'])hide(p);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});loadMap(+S.map);stage();cross();$('#hurt').style.opacity=$('#dir').style.opacity=0;if(msg)$('#err').textContent=msg;lobby()}
 function stage(){me.dead=true;foe.kcn=foe.ktr=-1;const h=MAPS[G.mapI];foeS.revive();foe.spawn([S.prim,S.sec],...[[2.4,7.4],[-.4,12.2],[1.2,9.4]][G.mapI],2.5);foeS.col.value.set(S.enemy);FINU.kfoe.value=+S.kfin;FINU.gfoe.value=+S.gfin;fx.wipe();fx.calm();ju.wipe();kfx&&kfx.wipe();fires&&fires.wipe();buy(0)}
+
+/* ---------- rematch ---------- */
+// Online either player asks and the other one accepts. Both asking is a yes from both. Only the host starts it, once it knows of both.
+const ask={me:false,foe:false};
+// a finished duel counts once for the two of you, also when the next one starts before the result page came up
+function tally(){if(!G.on||!G.lap||G.cnt)return;G.cnt=true;if(net.live)net.duels[G.sc[0]>G.sc[1]?0:1]++}
+const reseed=()=>1+Math.floor(Math.random()*1e8);
+function rematch(){enter(()=>{G.cfg.seed=reseed();if(net.live)net.tx({k:'go',c:G.cfg});startMatch(G.cfg)})}
+function again(){if(G.st!=='end')return;if(!net.live||net.isHost&&!net.asks){rematch();return}if(!net.asks||ask.me)return;SFX.init();ask.me=true;net.tx({k:'re'});if(net.isHost&&ask.foe)rematch();else askUI()}
+// the button and the line above it. A friend on an older page cannot ask or answer: there the host just starts, as before
+function askUI(){const on=net.live,old=on&&!net.asks,b=$('#again'),had=b.disabled,d=net.duels;b.disabled=old?!net.isHost:on&&ask.me;
+  b.textContent=old&&!net.isHost?'Waiting for the host':on&&ask.me?ask.foe?'Starting':'Waiting for '+net.foe:on&&ask.foe?'Accept rematch':'Rematch';
+  $('#eask').textContent=on&&ask.foe&&!ask.me?net.foe+' wants a rematch. '+(MOB?'Tap Accept rematch.':'Press Enter to accept.'):'';$('#eser').hidden=!on;$('#eser').textContent='Duels won: you '+d[0]+', '+net.foe+' '+d[1];if(!b.disabled&&(had||document.activeElement===document.body))b.focus()}
+// they want another one. It can come while you are still looking at the last kill
+function asked(){if(ask.foe||!(G.st==='end'||G.st==='over'&&G.lap))return;ask.foe=true;if(net.isHost&&ask.me){rematch();return}if(!ask.me){SFX.beep(1);if(!document.hasFocus())title(net.foe+' wants a rematch')}
+  if(G.st==='end')askUI();else{tipN++;$('#tip').textContent=net.foe+' wants a rematch. '+(MOB?'Tap Scoreboard.':'Press Enter for the scoreboard.')}}
 
 /* ---------- online ---------- */
 const remote=new Remote(),KID=Object.keys(KNAME);
@@ -175,9 +191,10 @@ const okDm=m=>{const d=clamp(+m.d,0,500),p=okP(m);if(Object.hasOwn(KNAME,m.g))re
 const okLo=l=>Array.isArray(l)&&PRIM.includes(l[0])&&SEC.includes(l[1])?[l[0],l[1]]:null;
 const net=new Net({ready(first){if(first){noJoin();$('#err').textContent='';if(net.isHost){tab='friend';SFX.beep(1)}}sayLo();lobby()},state(d){if(remote.push(d))foe.hpSeen=d[10]},end(m){if(G.on)toMenu(m);else{$('#err').textContent=m;lobby()}},
   msg(m){const fin=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
-    if(m.k==='go'&&!net.isHost&&m.c){const c=m.c;startMatch({seed:clamp(c.seed|0,1,1e9),mode:['own','pistol','snipe','mix'].includes(c.mode)?c.mode:'own',map:clamp(c.map|0,0,2),to:clamp(c.to|0,1,30),bh:c.bh===0?0:1,hs:c.hs?1:0,level:0});early();if(!document.hasFocus())title('Duel starting');if(!locked&&!TEST)openPause()}
+    if(m.k==='go'&&!net.isHost&&m.c){const c=m.c,yes=ask.me;startMatch({seed:clamp(c.seed|0,1,1e9),mode:['own','pistol','snipe','mix'].includes(c.mode)?c.mode:'own',map:clamp(c.map|0,0,2),to:clamp(c.to|0,1,30),bh:c.bh===0?0:1,hs:c.hs?1:0,level:0});early();if(!document.hasFocus())title('Duel starting');if(!locked&&!TEST){openPause();/* you asked for it, so go straight in if the browser gives the mouse back */if(yes)lock()}}
     if(m.k==='lo'){ENG.foe=ENG.clean(m.e);net.foeLo=okLo(m.l)||net.foeLo;return}
     if(!G.on)return;
+    if(m.k==='re'){asked();return}
     if(m.k==='round'&&!net.isHost){round(m.r|0);early()}
     else if(m.k==='end'&&!net.isHost&&m.r===G.r&&Array.isArray(m.sc)){G.sc=[m.sc[0]|0,m.sc[1]|0];over(clamp(m.w|0,0,2),m.why)}
     else if(m.k==='h'&&m.r===G.r&&fin(m.v)&&isFinite(m.d)){const d=okDm(m);if(d)hurtMe(d,new V3(...m.v),okP(m),m.g==='kar'&&foe.kn===1?foe.kk:okG(m.g),m.z===0)}
@@ -291,7 +308,7 @@ function blocked(){const r=refused();$('#pfree').hidden=!r;if(r){$('#resume').cl
 $('#kopen').onclick=()=>kit(true);$('#kdone').onclick=()=>kit(false);
 $('#play').onclick=()=>{net.leave();enter(()=>startMatch(cfg()))};$('#range').onclick=()=>{net.leave();enter(()=>startMatch({...cfg(),range:1,mode:'own',map:1,hs:0}))};
 $('#begin').onclick=()=>{if(net.live)enter(()=>{const c=cfg();net.tx({k:'go',c});startMatch(c)})};
-$('#again').onclick=()=>enter(()=>{if(net.live){G.cfg.seed=1+Math.floor(Math.random()*1e8);net.tx({k:'go',c:G.cfg});startMatch(G.cfg)}else{G.cfg.seed=1+Math.floor(Math.random()*1e8);startMatch(G.cfg)}});
+$('#again').onclick=again;
 $('#home').onclick=()=>{net.leave();toMenu()};$('#quit').onclick=()=>{net.leave();toMenu()};
 $('#resume').onclick=async()=>{SFX.init();const l=lock();full();await l;if(TEST){hide('#pause');G.pause=false}else need()};
 $('#pause').addEventListener('click',e=>{if(e.target===e.currentTarget)$('#resume').click()});
@@ -327,7 +344,7 @@ $('#xcol').replaceChildren(...Object.keys(XCOL).map(c=>{const b=document.createE
 $('#xread').onclick=()=>{try{setX(XCODE.read($('#xcode').value));$('#xmsg').textContent='Crosshair loaded.'}catch(e){$('#xmsg').textContent='That is not a crosshair code this game can read. It should look like CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx.'}};
 $('#xcopy').onclick=async()=>{const c=XCODE.write();$('#xcode').value=c;try{await navigator.clipboard.writeText(c);$('#xmsg').textContent='Copied. A friend can load it here.'}catch(e){$('#xcode').select();$('#xmsg').textContent='Copy the code from the box.'}};
 $('#done').onclick=()=>{hide('#set');if(G.on&&G.st!=='end')openPause()};
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(free&&locked&&G.on){letGo();return}if(!$('#bset').hidden)$('#bdone').click();else if(!$('#xset').hidden)$('#xdone').click();else if(!$('#set').hidden)$('#done').click();else if(!G.on&&!$('#kit').hidden)kit(false)}});
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&G.on&&G.st==='end'&&!e.target.closest('button,a,input,summary'))again();if(e.key==='Escape'){if(free&&locked&&G.on){letGo();return}if(!$('#bset').hidden)$('#bdone').click();else if(!$('#xset').hidden)$('#xdone').click();else if(!$('#set').hidden)$('#done').click();else if(!G.on&&!$('#kit').hidden)kit(false)}});
 const OUT={zoom:v=>(+v).toFixed(2),fov:v=>v+'°',vol:v=>v+'%',cs:v=>v,cg:v=>v,ct:v=>v+' px',cds:v=>v+' px',ca:v=>v+'%',cot:v=>v+' px'};const XF=[];
 for(const k of['sens','zoom','cs','cg','ct','cds','ca','cot','cc','fov','vol']){const i=$('#s-'+k),o=i.parentElement.querySelector('output'),f=()=>{if(o)o.textContent=OUT[k]?OUT[k](S[k]):S[k]};i.value=S[k];f();XF.push(()=>{i.value=S[k];f()});i.addEventListener('input',()=>{S[k]=k==='cc'?i.value:+i.value;if(k==='sens')sensUI();f();save();prev();if(k==='vol')SFX.vol()})}
 // sensitivity is in the settings and in the pause menu; the box being typed in is left alone
