@@ -9,38 +9,38 @@ const HOLD={
  m4:{...LG,R:[.012,-.046,.04],L:[.012,-.003,-.225],ML:[.012,-.115,-.09],muzzle:[0,.042,-.48],port:[.02,.045,-.05],at:[.082,-.138,-.28],r:[0,.02,-.05],fl:.16},
  m4s:{...LG,R:[.012,-.046,.04],L:[.012,.0,-.225],ML:[.012,-.1,-.09],muzzle:[0,.042,-.6],port:[.02,.045,-.05],at:[.082,-.138,-.28],r:[0,.02,-.05],fl:.05},
  awp:{...LG,R:[.012,-.075,.075],Rf:[.05,-.02,-1],Ra:[0,-1,-.25],L:[.012,-.036,-.2],ML:[.012,-.098,-.098],muzzle:[0,.042,-.836],port:[.02,.05,-.05],at:[.098,-.168,-.41],r:[0,.045,-.13],body:[.065,-.12,-.3],fl:.34},
- scout:{...LG,R:[.012,-.012,.355],Rf:[.05,-.1,-1],Ra:[0,-1,-.4],L:[.012,-.032,0],ML:[.012,-.085,.155],muzzle:[0,.027,-.6],port:[.02,.05,.2],at:[.08,-.118,-.5],body:[.065,-.1,-.5],fl:.26},
+ scout:{...LG,R:[.012,-.052,.046],L:[.012,-.024,-.24],ML:[.012,-.085,-.095],muzzle:[0,.042,-.7],port:[.02,.05,-.07],at:[.092,-.158,-.41],r:[0,.045,-.13],body:[.065,-.12,-.3],fl:.26},
  mp9:{...LG,R:[.012,-.04,.04],L:[-.004,-.03,-.133],Lf:[.3,.1,-.95],La:[0,-1,-.1],ML:[-.01,-.17,.05],muzzle:[0,.034,-.224],port:[.02,.04,-.08],at:[.085,-.135,-.35],r:[0,.03,-.06],fl:.13},
  p90:{...LG,R:[.012,-.05,.02],L:[-.004,-.05,-.1],Lf:[.3,.1,-.95],La:[0,-1,-.1],ML:[-.035,.055,-.07],MLf:[.75,.35,-.55],MLa:[.3,-.75,-.6],out:[-.44,-.1,.1],muzzle:[0,.012,-.207],port:[.02,-.06,.1],at:[.092,-.125,-.36],r:[0,.04,-.08],body:[.06,-.115,-.32],fl:.13},
  usp:{...PR,R:[.012,-.036,.036],L:[-.026,-.054,.018],ML:[0,-.13,.055],muzzle:[0,.033,-.32],port:[.012,.045,-.04],at:[.07,-.108,-.37],fl:.045},
  glock:{...PR,R:[.012,-.036,.036],L:[-.026,-.054,.018],ML:[0,-.13,.055],muzzle:[0,.034,-.135],port:[.012,.045,-.04],at:[.07,-.108,-.37],fl:.13},
- p250:{...PR,R:[.012,.016,.034],L:[-.024,-.004,.016],ML:[0,-.09,.05],muzzle:[0,.06,-.175],port:[.012,.075,-.04],at:[.07,-.12,-.37],fl:.15},
+ p250:{...PR,R:[.012,-.038,.038],L:[-.026,-.056,.02],ML:[0,-.13,.055],muzzle:[0,.034,-.14],port:[.012,.045,-.04],at:[.07,-.108,-.37],fl:.15},
  deagle:{...PR,R:[.012,-.038,.038],L:[-.028,-.058,.02],ML:[0,-.14,.055],muzzle:[0,.04,-.17],port:[.012,.055,-.04],at:[.07,-.108,-.37],fl:.24}};
+// creases stay dark in the sun too, as coat() does for metal
+const shade=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+     diffuseColor.rgb*=mix(.3,1.,texture2D(aoMap,vAoMapUv).r);`)};m.customProgramCacheKey=()=>'shade'};
 const Kit={
  async load(){
-  const S=(c,m,r)=>({c,m,r}),wood=await pbr('rosewood_veneer1',true,{color:new THREE.Color(.56,.6,.34)}),pm=await pbr('pistol'),bm=await pbr('bolt'),bx=await pbr('boltx');
+  const S=(c,m,r)=>({c,m,r}),wood=await pbr('rosewood_veneer1',true,{color:new THREE.Color(.56,.6,.34)});
   // colour, metalness, roughness. Edges get a lighter, shinier version so they look worn
   const T={steel:S('#4c4a47',.86,.44),dark:S('#353331',.8,.47),poly:S('#1c1d1f',.0,.56),mag:S('#3e3f42',.8,.5),sight:S('#0d0e0f',.4,.6),rub:S('#17181a',0,.88),grn:S('#76844e',0,.5),amb:S('#6b5230',.05,.22),brass:S('#c9973a',.9,.3),chrome:S('#a4a8ab',1,.27)},PAINT={steel:.66,dark:.62,grn:.6,chrome:.8};
-  this.mc={};// k: a gun with a shadow picture of its own (the AWP and the Desert Eagle)
-  const AO={};for(const k of['awp','deagle']){const t=AO[k]=await tex(k+'_ao',false);t.flipY=false;t.needsUpdate=true}
-  this.mat=(n,u,k='')=>{if(/^(glass|dot|wood|lens|lensf|mark|red)_e$/.test(n))n=n.slice(0,-2);const id=n+u+k;if(this.mc[id])return this.mc[id];const F=FINU['g'+u],L=[0,-1.6,.2];let m;
-    if(n==='wood'){m=wood.clone();m.roughnessMap=m.metalnessMap=null;m.metalness=0;m.roughness=.58;m.envMapIntensity=.55}else if(n==='glass')m=new THREE.MeshPhysicalMaterial({color:'#24344a',metalness:1,roughness:.04,emissive:'#0b1420'});else if(n==='lens')m=new THREE.MeshStandardMaterial({color:'#2b3152',metalness:1,roughness:.1,emissive:'#04050c'});else if(n==='lensf')m=new THREE.MeshStandardMaterial({color:'#6d4526',metalness:1,roughness:.08});else if(n==='mark')m=new THREE.MeshStandardMaterial({color:'#b9bab2',roughness:.7});else if(n==='red')m=new THREE.MeshStandardMaterial({color:'#c01810',roughness:.4});
+  this.mc={};// k: a gun with a shadow picture of its own
+  const AO={},SHADED=['ak','m4','m4s','awp','scout','mp9','p90','glock','usp','p250','deagle'].filter(k=>ASSETS[k+'_ao']),OWN={awp:{grn:S('#454b34',0,.6)},scout:{grn:S('#2c2e2f',0,.62)},deagle:{chrome:S('#6c6f73',1,.4)},mp9:{chrome:S('#8a8d90',1,.32)},m4:{chrome:S('#8a8d90',1,.32),dark:S('#3f3e3c',.8,.47)},m4s:{chrome:S('#8a8d90',1,.32),dark:S('#3f3e3c',.8,.47)},ak:{steel:S('#3b3935',.86,.42),dark:S('#262524',.8,.44),mag:S('#2c2d2f',.8,.46)}},LUMP={deagle:1.4};this.shaded=SHADED;
+  for(const k of SHADED){const t=AO[k]=await tex(k+'_ao',false);t.flipY=false;t.needsUpdate=true}
+  this.mat=(n,u,k='')=>{if(/^(glass|dot|wood|lens|lensf|mark|red|smk|rnd|tip)_e$/.test(n))n=n.slice(0,-2);const id=n+u+k;if(this.mc[id])return this.mc[id];const F=FINU['g'+u],L=[0,-1.6,.2];let m;
+    if(n==='wood'){m=wood.clone();m.roughnessMap=m.metalnessMap=null;m.metalness=0;m.roughness=.58;m.envMapIntensity=.55;if(k){for(const q of['map','normalMap'])if(m[q]){m[q]=m[q].clone();m[q].channel=1;m[q].needsUpdate=true}m.aoMap=AO[k];shade(m)}}else if(n==='glass')m=new THREE.MeshPhysicalMaterial({color:'#24344a',metalness:1,roughness:.04,emissive:'#0b1420'});else if(n==='lens')m=new THREE.MeshStandardMaterial({color:'#2b3152',metalness:1,roughness:.1,emissive:'#04050c'});else if(n==='lensf')m=new THREE.MeshStandardMaterial({color:'#6d4526',metalness:1,roughness:.08});else if(n==='smk')m=new THREE.MeshStandardMaterial({color:k==='p90'?'#3d2f20':'#1c1e22',metalness:.05,roughness:.3,transparent:true,opacity:k==='p90'?.55:.5});else if(n==='rnd')m=new THREE.MeshStandardMaterial({color:'#a88545',metalness:.75,roughness:.36});else if(n==='tip')m=new THREE.MeshStandardMaterial({color:'#8c5030',metalness:.75,roughness:.4});else if(n==='mark')m=new THREE.MeshStandardMaterial({color:'#b9bab2',roughness:.7});else if(n==='red')m=new THREE.MeshStandardMaterial({color:'#c01810',roughness:.4});
     else if(n==='dot')m=new THREE.MeshBasicMaterial({color:new THREE.Color('#7dff9a').multiplyScalar(1.4)});
-    else if(n==='pm'||n==='bm'||n==='bx')m=coat((n==='pm'?pm:n==='bm'?bm:bx).clone(),F,16,L,{met:.92,rg:.26,lum:.8,w:[0,1,.12,.7]});
-    else{const e=n.endsWith('_e'),b=n.replace(/_e$/,''),t=k&&b==='grn'?S('#454b34',0,.6):k==='deagle'&&b==='chrome'?S('#6c6f73',1,.4):T[b]||T.steel,c=new THREE.Color(t.c);if(e)c.multiplyScalar(1.3);m=new THREE.MeshStandardMaterial({color:c,metalness:t.m,roughness:Math.min(1,t.r*(e?.85:1)),aoMap:k&&b!=='sight'?AO[k]:null});coat(m,PAINT[b]?F:NOF,15,L,{met:.92,rg:.24,k:(PAINT[b]||1)*(e?1.15:1),mz:1,w:[e?(b==='sight'?.35:1):0,t.m>.3?1:0,b==='chrome'?0:.07,b==='brass'?.35:1],grain:!k?0:t.m<.3?(k==='deagle'?1.4:1):b==='chrome'?-1:0})}
+    else{const e=n.endsWith('_e'),b=n.replace(/_e$/,''),t=OWN[k]?.[b]||T[b]||T.steel,c=new THREE.Color(t.c);if(e)c.multiplyScalar(1.3);m=new THREE.MeshStandardMaterial({color:c,metalness:t.m,roughness:Math.min(1,t.r*(e?.85:1)),aoMap:k&&b!=='sight'?AO[k]:null});coat(m,PAINT[b]?F:NOF,15,L,{met:.92,rg:.24,k:(PAINT[b]||1)*(e?1.15:1),mz:1,w:[e?(b==='sight'?.35:1):0,t.m>.3?1:0,b==='chrome'?0:.07,b==='brass'?.35:1],grain:!k?0:t.m<.3?(LUMP[k]||1):b==='chrome'?-1:0})}
     return this.mc[id]=m};
-  const flat=(g,f)=>{g.updateMatrixWorld(true);const o={};g.traverse(m=>{if(!m.isMesh)return;const h=m.geometry.clone().applyMatrix4(m.matrixWorld);h.rotateY(Math.PI/2);const k=new THREE.Mesh(h);k.userData.mt=f(m.material.name);k.castShadow=k.receiveShadow=true;let n=m.name,p=m.parent;if(p&&p!==g)n=p.name;(o[n]=o[n]||new THREE.Group()).add(k)});return o};
+  const flat=(g,f)=>{g.updateMatrixWorld(true);const o={};g.traverse(m=>{if(!m.isMesh)return;const h=m.geometry.clone().applyMatrix4(m.matrixWorld);h.rotateY(Math.PI/2);const k=new THREE.Mesh(h);k.userData.mt=f(m.material.name);if(/^wood/.test(k.userData.mt)){const p=h.attributes.position,u=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){u[i*2]=p.getZ(i)/.3;u[i*2+1]=(p.getY(i)+Math.abs(p.getX(i)))/.3}h.setAttribute('uv1',new THREE.BufferAttribute(u,2))}k.castShadow=k.receiveShadow=true;let n=m.name,p=m.parent;if(p&&p!==g)n=p.name;(o[n]=o[n]||new THREE.Group()).add(k)});return o};
   const mk=l=>{const g=new THREE.Group();for(const[n,o,p]of l){const q=new THREE.Group();q.name=n;if(p)q.position.set(...p);q.add(o);g.add(q)}return g};
-  const all=o=>mk(Object.keys(o).map(k=>[k,o[k]])),P=flat((await glb('service_pistol.glb')).scene,()=>'pm'),B=flat((await glb('bolt_action_rifle_7_62.glb')).scene,n=>n.includes('glass')?'glass':n.includes('acces')?'bx':'bm');
-  this.guns={p250:mk([['frame',P.service_pistol_pistol_a],['slide',P.service_pistol_slide_a],['ham',P.service_pistol_hammer_a],['trig',P.service_pistol_trigger_a],['mag',P.service_pistol_magazine_loaded,MAGP]]),
-   scout:mk([['frame',B.bolt_action_rifle_7_62],['slide',B.bolt_action_rifle_7_62_bolt_a],['b2',B.bolt_action_rifle_7_62_bolt_b],['scope',B.bolt_action_rifle_7_62_scope],['trig',B.bolt_action_rifle_7_62_trigger],['wrap',B.bolt_action_rifle_7_62_wrap]])};
-  await Promise.all(['ak','m4','m4s','awp','mp9','p90','glock','usp','deagle'].map(async k=>{this.guns[k]=all(flat((await glb(k+'.glb')).scene,n=>n))}));
+  const all=o=>mk(Object.keys(o).map(k=>[k,o[k]]));this.guns={};
+  await Promise.all(['ak','m4','m4s','awp','scout','mp9','p90','glock','usp','p250','deagle'].map(async k=>{this.guns[k]=all(flat((await glb(k+'.glb')).scene,n=>n))}));
   await Hands.load();this.sol=await glb('soldier.glb');
   const mt=async(n,o={})=>new THREE.MeshStandardMaterial({map:await tex('sol_'+n+'_d',true),normalMap:ASSETS['sol_'+n+'_n']?await tex('sol_'+n+'_n',false):null,roughness:.88,...o});
   this.sm={body:await mt('body'),head:await mt('head',{roughness:.62}),helmet:await mt('helmet'),equipment:await mt('equip')}},
  // u: 'me' or 'foe', so each player keeps their own finish
- gun(k,u='me'){if(!this.guns[k])return Knife.make(k,u);const g=this.guns[k].clone();g.traverse(o=>{if(o.isMesh)o.material=this.mat(o.userData.mt,u,k==='awp'||k==='deagle'?k:'')});for(const c of g.children)c.userData.home=c.position.clone();return g}};
-const MAGP=[0,-.002,-.079];
+ gun(k,u='me'){if(!this.guns[k])return Knife.make(k,u);const g=this.guns[k].clone();g.traverse(o=>{if(o.isMesh)o.material=this.mat(o.userData.mt,u,this.shaded.includes(k)?k:'')});for(const c of g.children)c.userData.home=c.position.clone();return g}};
 const _sq=new Q4();
 const LIMBS=['UpperArm','Forearm','Hand','Thigh','Calf','Foot'];
 class Soldier{

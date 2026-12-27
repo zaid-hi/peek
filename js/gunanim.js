@@ -19,7 +19,7 @@ const GA={
  scout:{k:{z:.105,y:.012,p:.1,r:.05,w:.015,a:.038,bw:13,bd:.85,rw:13,rd:.72,L:.12,sh:.003},s:[.085,0,0,0],b:[.15,.9],c:[1.05,.22,.8,.022,14],f:{s:.3,p:1,j:.05,t:.26,l:.042,n:3,o:.18},e:{r:.006,l:.05,v:[.95,1.2,.3],b:1}}};
 // Left hand on the slide or loading handle. at, fingers, knuckles, and which part follows it how far
 const RK=(at,part,go,f=[.9,-.14,-.42],a=[-.42,.0,-.9])=>({at,part,go,f,a}),RKS={
- deagle:RK([-.012,.084,.028],'slide',.043),glock:RK([-.012,.073,.03],'slide',.032),p250:RK([-.012,.099,.03],'slide',.03),usp:RK([-.012,.074,.03],'slide',.031),
+ deagle:RK([-.012,.084,.028],'slide',.043),glock:RK([-.012,.073,.03],'slide',.032),p250:RK([-.012,.074,.03],'slide',.03),usp:RK([-.012,.074,.03],'slide',.031),
  ak:RK([.010,.076,-.114],'slide',.07,[.93,-.12,-.34],[-.34,0,-.94]),m4:RK([-.012,.089,.06],'ch',.055),m4s:RK([-.012,.089,.06],'ch',.055),mp9:RK([-.03,.074,-.075],'ch',.045,[.74,.46,-.5]),p90:RK([-.034,.018,-.055],'ch',.045,[.75,-.1,-.65],[.2,-.95,.2])};
 const NORK=RK([0,0,0],'',0);
 // One row per moment: fraction, then turn (muzzle up, sideways, roll) and move (right, up, back). In between the gun flows through them.
@@ -51,7 +51,7 @@ const RELO={
  awp:{h:[.03,.14],m:[.13,.25,.31,.46],d:1,k:[[0,0,0,0,0,0,0],[.12,.34,.16,-.3,-.05,.04,.02],[.3,.32,.16,-.36,-.05,.036,.02],[.46,.34,.16,-.34,-.05,.04,.02],[.5,.42,.17,-.28,-.048,.056,.02],[.62,.1,0,-.06,-.012,.008,.0],[.72,.03,0,.04,0,0,.0],[.86,.03,0,.04,0,0,.012],[1,0,0,0,0,0,0]],b:[.64,.98],r:[.5,.62]},
  scout:{h:[.03,.14],m:[.12,.24,.31,.46],d:1,k:[[0,0,0,0,0,0,0],[.12,.3,.16,-.36,-.045,.04,.02],[.3,.28,.16,-.42,-.045,.036,.02],[.46,.3,.16,-.4,-.045,.04,.02],[.5,.38,.17,-.34,-.045,.054,.02],[.62,.08,0,-.08,-.012,.008,0],[.72,.02,0,.04,0,0,0],[.86,.02,0,.04,0,0,.012],[1,0,0,0,0,0,0]],b:[.56,.98],r:[.5,.62]}};
 // Right hand on the bolt handle: k where the knob is, g how far off it the knuckles stay, cy height the bolt turns round, up how far it lifts, then fingers and knuckles
-const BOLT={awp:{k:[.071,.02,.05],g:[.014,-.012,.012],cy:.042,up:.95,f:[-.62,.1,-.78],a:[.25,-.9,-.3]},scout:{k:[.046,.022,.268],g:[.014,-.012,.012],cy:.051,up:.95,f:[-.62,.1,-.78],a:[.25,-.9,-.3]}};
+const BOLT={awp:{k:[.071,.02,.05],g:[.014,-.012,.012],cy:.042,up:.95,f:[-.62,.1,-.78],a:[.25,-.9,-.3]},scout:{k:[.071,.02,.05],g:[.014,-.012,.012],cy:.042,up:.95,f:[-.62,.1,-.78],a:[.25,-.9,-.3]}};
 // moments of a bolt cycle: hand there, lifted, back, pushing, home, down
 const BC=[.15,.25,.45,.56,.74,.84];
 // the same moments for the sounds: fraction of the reload, part
@@ -65,13 +65,3 @@ function keys(K,u,o){const n=K.length;let i=0;while(i<n-2&&u>K[i+1][0])i++;const
 const settle=(t,w,d)=>{if(d>=1)return(1+w*t)*Math.exp(-w*t);const q=w*Math.sqrt(1-d*d);return Math.exp(-d*w*t)*(Math.cos(q*t)+d*w/q*Math.sin(q*t))};
 // 0 closed, 1 fully back, t seconds after the shot
 const cycle=(s,t)=>t<s[1]?t/s[1]:t<s[2]?1:t<s[3]?1-((t-s[2])/(s[3]-s[2]))**1.6:0;
-// Moving parts the gun models do not have on their own: cut out of the body, or added. Runs once, before any gun is copied
-function gunParts(){const G=Kit.guns;
-  // moves the triangles that pass the test into a part of their own
-  const cut=(k,from,name,ok)=>{const src=G[k].children.find(c=>c.name===from),out=new THREE.Group();src.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,p=g.attributes.position,ix=g.index?g.index.array:null,n=ix?ix.length:p.count,a=[],b=[];for(let i=0;i<n;i+=3){let y=1;for(let j=0;j<3&&y;j++){const v=ix?ix[i+j]:i+j;y=ok(p.getX(v),p.getY(v),p.getZ(v),m.userData.mt)}const t=y?a:b;for(let j=0;j<3;j++)t.push(ix?ix[i+j]:i+j)}if(!a.length)return;const h=g.clone();h.setIndex(a);const q=new THREE.Mesh(h);q.userData.mt=m.userData.mt;q.castShadow=q.receiveShadow=true;out.add(q);m.geometry=g.clone();m.geometry.setIndex(b)});let w=G[k].children.find(c=>c.name===name);if(!w){w=new THREE.Group();w.name=name;G[k].add(w)}w.add(out);return out.children.length};
-  const put=(k,name,geo,mt,x,y,z,rx=0)=>{let w=G[k].children.find(c=>c.name===name);if(!w){w=new THREE.Group();w.name=name;G[k].add(w)}const m=new THREE.Mesh(geo);m.geometry.rotateX(rx);m.geometry.translate(x,y,z);m.userData.mt=mt;m.castShadow=m.receiveShadow=true;w.add(m)},cyl=(r,l)=>new THREE.CylinderGeometry(r,r,l,16),box=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
-  for(const k of['m4','m4s'])cut(k,'body','ch',(x,y,z,m)=>/^steel/.test(m)&&z>.069&&z<.093&&y>.052&&y<.067);
-  put('scout','mag',box(.022,.05,.075),'mag',0,-.035,.155);
-  // a fixed barrel, seen when the slide is back
-  put('glock','frame',cyl(.0068,.13),'steel',0,.034,-.064,PI/2);put('usp','frame',cyl(.0068,.13),'steel',0,.033,-.064,PI/2);
-  put('mp9','ch',box(.012,.007,.012),'steel',-.0235,.041,-.115);put('p90','ch',box(.01,.012,.016),'steel',-.0285,.014,-.098)}

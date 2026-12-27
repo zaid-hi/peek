@@ -19,7 +19,7 @@ class View{
     this.sx=new Spr(17,.62);this.sy=new Spr(17,.62);this.ln=new Spr(11,.6);this.fb=new Spr(11,.7);this.jy=new Spr(13,.55);this.hx=new Spr(9,.5);this.hy=new Spr(9,.5);this.hz=new Spr(9,.5);this.si=new Spr(12,1);
     // kick: ks where each part of the motion was when the shot went off, kp where it is thrown to, kc where it is now: back, up, pitch, yaw, roll, camera pitch, yaw, roll, back
     this.ks=new Float32Array(9);this.kp=new Float32Array(9);this.kc=new Float32Array(9);this.kt=9;this.ej=0;this.punch={p:0,y:0,r:0,z:0};this.k6=new Float32Array(6);this.d6=new Float32Array(6)}
-  build(){gunParts();const r=this.rig=new Soldier(true);r.gun.visible=false;r.root.position.y=-1.62;this.root.add(r.root);
+  build(){const r=this.rig=new Soldier(true);r.gun.visible=false;r.root.position.y=-1.62;this.root.add(r.root);
     for(const m of r.mesh){const g=m.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,n=g.attributes.position.count,ok=new Uint8Array(n),bn=m.skeleton.bones.map(b=>/Bip01_[LR]_UpperArm/.test(b.name));
       for(let i=0;i<n;i++){let w=0;for(let j=0;j<4;j++)if(bn[si.getComponent(i,j)])w+=sw.getComponent(i,j);ok[i]=w>.55?1:0}
       const ix=g.index.array,out=[];for(let i=0;i<ix.length;i+=3)if(ok[ix[i]]&&ok[ix[i+1]]&&ok[ix[i+2]])out.push(ix[i],ix[i+1],ix[i+2]);m.visible=out.length>0;const h=new THREE.BufferGeometry();for(const a in g.attributes)h.setAttribute(a,g.attributes[a]);h.setIndex(out);m.geometry=h;m.castShadow=m.receiveShadow=true}
@@ -62,7 +62,7 @@ class View{
     if(this.kn)this.knife(a,dt,G,{sx,sy,ln,fb,jy,bx,by,br,cr});else this.gun(a,dt,G,{sx,sy,ln,fb,jy,bx,by,br,cr})}
   // right hand works the bolt. b runs 0 to 1 over the whole cycle
   bolt(b,P,H,Ro){const B=BOLT[this.name],on=ease(b/BC[0])*(1-ease((b-BC[5]-.01)/(.98-BC[5]))),li=ease((b-BC[0])/(BC[1]-BC[0]))*(1-ease((b-BC[4])/(BC[5]-BC[4]))),pu=ease((b-BC[1]+.01)/(BC[2]-BC[1]))*(1-ease((b-BC[3])/(BC[4]-BC[3]))),tr=GA[this.name].s[0],an=li*B.up,s=Math.sin(an),c=Math.cos(an),K=B.k,dy=K[1]-B.cy;
-    for(const n of['slide','b2'])if(P[n]){P[n].rotation.z=an;P[n].position.x+=B.cy*s;P[n].position.y+=B.cy*(1-c);P[n].position.z+=pu*tr}
+    {const n='slide';P[n].rotation.z=an;P[n].position.x+=B.cy*s;P[n].position.y+=B.cy*(1-c);P[n].position.z+=pu*tr}
     Ro[0]=(K[0]*c-dy*s+B.g[0]-H.R[0])*on;Ro[1]=(B.cy+K[0]*s+dy*c+B.g[1]-H.R[1])*on;Ro[2]=(K[2]+pu*tr+B.g[2]-H.R[2])*on;this.bl=li;this.bp=pu;if(pu>.85&&this.ej===1&&fx){this.ej=0;fx.eject(this.port(),this.name)}return on}
   gun(a,dt,G,w){const{P,gun,H}=G.userData,T=this.tr,g=this.name,A=GA[g],c0=a.G.c,ps=c0==='pistol',sn=c0==='sniper',k=this.kc,kt=this.kt,tv=A.s[0];T.visible=false;
     // a shiver runs through the gun while the kick dies away, and the slide bumps it as it shuts
