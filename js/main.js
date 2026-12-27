@@ -121,7 +121,7 @@ function bodyShot(o,d,max,pow){const t=foe.dead&&foeS.fall?foeS.shove(o,d,max,po
 const _vb=new V3();
 function tryFire(){if(!hot()||me.dead||me.kn)return;if(me.ammo===0&&me.relT<=0){if(buf){SFX.dry();buf=0}reload();return}if(!me.canFire())return;buf=0;
   const zoomed=me.zoom,air=!me.ground,d=me.shoot(),o=view.clone(),wd=cast(o,d,200),wb=hitInfo.b,ax=hitInfo.ax,sg=hitInfo.s,live=G.st==='live',h=foe.dead||!live?null:rayCaps(o,d,foeS.caps,wd),bt=h?0:bodyShot(o,d,wd,PUSH[me.g]||1);if(live){ST.shots++;RD.shots++}
-  const end=o.clone().addScaledVector(d,h?h.t:bt||Math.min(wd,200));SFX.shot(me.g);V.fire();const m=V.muzzle();if(!zoomed&&+S.vm)fx.flashMe(HOLD[me.g].fl);const mw=m.applyQuaternion(IDQ).add(cam.position);if(!me.G.quiet)fx.lit(mw);fx.tracer(zoomed?o.clone().add(new V3(0,-.12,0)):mw,end,.009);
+  const end=o.clone().addScaledVector(d,h?h.t:bt||Math.min(wd,200));SFX.shot(me.g);V.fire(me.lk);const m=V.muzzle();if(!zoomed&&+S.vm)fx.flashMe(HOLD[me.g].fl);const mw=m.applyQuaternion(IDQ).add(cam.position);if(!me.G.quiet)fx.lit(mw);fx.tracer(zoomed?o.clone().add(new V3(0,-.12,0)):mw,end,.009);
   if(me.G.c!=='sniper'&&!zoomed)fx.shell(V.port().add(cam.position),new V3(Math.cos(me.yaw),0,-Math.sin(me.yaw)),me.v);
   if(h){const head=h.part==='head',helm=head&&armor();let dm=damage(me.g,h.part,h.t,armor());if(+G.cfg.hs)dm=head?100:0;ju.blood(end,d,head?1:0);if(dm){if(helm)ju.sparks(end,d);ST.hits++;if(head)ST.heads++;landed(dm,head,me.g);RD.head=head;Object.assign(LH,{zoom:zoomed,air,last:!me.ammo});SFX.hit(head,helm);foeS.flinch(h.part,d);if(RD.seen&&!RD.first){RD.first=1;ST.react.push(now()-RD.seen)}
     if(net.live)net.tx({k:'h',r:G.r,d:dm,p:h.part,g:me.g,z:zoomed?1:0,v:[d.x,d.y,d.z]});else hurtFoe(dm,d,h.part)}}

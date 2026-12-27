@@ -47,14 +47,14 @@ class Audio3{
   // lets a sound go quickly without a click
   cutoff(x,k,when=0){if(!x)return;const t=this.t+when;x.g.gain.setTargetAtTime(0,t,k);try{x.s.stop(t+k*7)}catch(e){}}
   // makes room for a hit over your own gun
-  duck(v,len){const g=this.gb.gain,t=this.t;g.cancelScheduledValues(t);g.setTargetAtTime(v,t,.004);g.setTargetAtTime(1,t+len,.05)}
+  duck(v,len){if(this.lg==='deagle')v=Math.max(v,.6);const g=this.gb.gain,t=this.t;g.cancelScheduledValues(t);g.setTargetAtTime(v,t,.004);g.setTargetAtTime(1,t+len,.05)}
   far(at){return Math.hypot(at.x-this.ex,at.y-this.ey,at.z-this.ez)}
   // Each shooter has one shot and one echo sounding. A new shot takes the place of the last one, so a spray stays clean and only the final shot rings out
   shot(g,at){if(!this.c)return;const D=GSND[g];if(!D||!this.b[g+'1'])return this.shot0(g,at);const w=at?1:0,o=this.vo[w],G=GUNS[g],r=.985+Math.random()*.03,q=G.quiet;this.cutoff(o[0],.012);this.cutoff(o[1],.028);
     if(at){const d=this.far(at),lp=clamp(20000*Math.exp(-d/(q?14:26)),1400,20000);
       // air eats the top end with distance, and the echo grows against the shot
       o[0]=this.play(this.pick(g,D[4]),D[1],at,{rate:r*.985,far:q?7:10,lp,bus:this.gb});o[1]=this.play(D[2],D[3]*1.2,at,{rate:r,far:q?6:20,lp:Math.max(1800,lp*.7),bus:this.gb})}
-    else{o[0]=this.play(this.pick(g,D[4]),D[0],null,{rate:r,bus:this.gb});o[1]=this.play(D[2],D[3],null,{rate:r,bus:this.gb});this.hush(2);if(G.c==='sniper'){const B=typeof GA!=='undefined'&&GA[g]&&GA[g].b||[.12*G.gap,.72*G.gap];this.rl[2]=BOLTS.map(([k,p])=>this.gun(g,p,null,B[0]+(B[1]-B[0])*k,.85))}}}
+    else{this.lg=g;if(g==='deagle')this.tone(this.gb,this.t+.012,.3,'sine',95,45,.4);o[0]=this.play(this.pick(g,D[4]),D[0],null,{rate:r,bus:this.gb});o[1]=this.play(D[2],D[3],null,{rate:r,bus:this.gb});this.hush(2);if(G.c==='sniper'){const B=typeof GA!=='undefined'&&GA[g]&&GA[g].b||[.12*G.gap,.72*G.gap];this.rl[2]=BOLTS.map(([k,p])=>this.gun(g,p,null,B[0]+(B[1]-B[0])*k,.85))}}}
   shot0(g,at){if(!this.c)return;const t=this.t,d=this.dst(at,at?.55:.4,9),j=.94+Math.random()*.12;d.gain.value=at?1.25:.8;
     const G=GUNS[g];
     // silenced: a soft thump and the action clacking

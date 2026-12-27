@@ -71,7 +71,7 @@ class Actor{
   // aim direction from angles in degrees offset, optional random spread
   dir(ox=0,oy=0,o=new V3()){const y=this.yaw-ox*D2R,p=clamp(this.pitch+oy*D2R,-1.55,1.55),c=Math.cos(p);return o.set(-Math.sin(y)*c,Math.sin(p),-Math.cos(y)*c)}
   shoot(){const G=this.G,r=this.recoil(),i=Math.random()*this.spread(),j=Math.random()*G.acc[5],a=Math.random()*TAU,b=Math.random()*TAU,x=Math.cos(a)*i+Math.cos(b)*j,y=Math.sin(a)*i+Math.sin(b)*j,d=this.dir(r[0]+Math.atan(x)/D2R,r[1]+Math.atan(y)/D2R),P=G.pat0&&!this.zoom?G.pat0:G.pat,k=P[G.auto?Math.floor(this.shot)&63:Math.floor(Math.random()*64)];
-    if(!this.px&&!this.py&&!this.qx&&!this.qy)this.tk=0;this.qx+=k[0];this.qy+=k[1];this.pen+=G.acc[4];this.ammo--;this.gapT=Math.max(this.gapT,-.0157)+G.gap;this.since=0;this.shot++;if(G.scope){this.rezoom=this.zoom;this.zoom=0;this.zoomT=0}return d}
+    if(!this.px&&!this.py&&!this.qx&&!this.qy)this.tk=0;this.lk=k;this.qx+=k[0];this.qy+=k[1];this.pen+=G.acc[4];this.ammo--;this.gapT=Math.max(this.gapT,-.0157)+G.gap;this.since=0;this.shot++;if(G.scope){this.rezoom=this.zoom;this.zoom=0;this.zoomT=0}return d}
   reload(){if(this.kn||this.relT>0||this.ammo>=this.G.mag||this.dead)return false;this.relT=this.G.rel;this.zoom=this.rezoom=0;return true}
   setZoom(){const G=this.G;if(!G.scope||this.kn||this.relT>0||this.gapT>.35)return false;this.zoom=(this.zoom+1)%(G.scope.length+1);this.rezoom=0;this.zoomT=0;return true}
 }
