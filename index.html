@@ -4,6 +4,11 @@
 (function(){var n=navigator,m=window.matchMedia;if(/[?&](t|touch)=1/.test(location.search))return;if(/iPhone|iPod|Android.+Mobile/.test(n.userAgent)||n.maxTouchPoints>0&&m&&!m('(any-pointer:fine)').matches)location.replace('phone.html'+location.search+location.hash)})()
 </script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Peek</title>
 <meta name="description" content="1v1 aim duels in the browser. Eleven guns, twenty-two knives, against the computer or a friend.">
+<!-- the card chats show for a link. No og:url on purpose: it could swap an invite link for one without its code -->
+<meta property="og:type" content="website"><meta property="og:site_name" content="1V1">
+<meta property="og:title" content="You've been challenged to a 1v1"><meta property="og:description" content="A first-person duel, one against one, free in your browser. Nothing to install.">
+<meta property="og:image" content="https://zaid-hi.github.io/peek/og.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A frame from the 1V1 game">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="You've been challenged to a 1v1"><meta name="twitter:description" content="A first-person duel, one against one, free in your browser. Nothing to install."><meta name="twitter:image" content="https://zaid-hi.github.io/peek/og.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23161a1d'/%3E%3Cpath d='M16 5v8M16 19v8M5 16h8M19 16h8' stroke='%2346f08a' stroke-width='3'/%3E%3C/svg%3E"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap"><link rel="stylesheet" href="style.css?v=1643f2d1"></head>
 <body class="loading"><canvas id="c"></canvas><canvas id="x" aria-hidden="true"></canvas>
 <div id="scope" hidden><i></i><b></b></div><div id="hurt"></div><div id="low"></div><div id="dir"></div>
