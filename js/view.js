@@ -47,14 +47,14 @@ class View{
   get busy(){return this.kn?!!this.clip&&!this.kn.look.includes(this.clip):this.shT<GUNS[this.name].draw*.85}
   landed(v){this.jy.v-=clamp(v*.09,0,.75)}
   // one shot: every part of the kick starts from wherever it is now, so a spray thumps instead of jumping
-  // K: this bullet's own kick from sim.js. On pistols the picture jumps the same way the bullets will go, by .055 of it, as in CS
+  // K: this bullet's own kick from sim.js. On pistols the picture jumps the same way the bullets will go: up by .055 of it, as in CS, sideways by half of that
   fire(K0){const c=GUNS[this.name].c,A=GA[this.name],K=A.k,C=A.c,p=this.kp,ps=c==='pistol',j=ps?1:.93+Math.random()*.14,sg=ps||Math.random()<.5?1:-1,q=ps?1:Math.random()*2-1;this.lookT=9;gunInspect.snap(this);this.heat=Math.min(1.6,this.heat+(c==='sniper'?1:.14));
-    this.ks.set(this.kc);this.kt=ps?K.a*.4:0;this.ej=1;p[0]=K.z*j;p[1]=K.y*j;p[2]=K.p*j;p[3]=K.w*q;p[4]=K.r*(ps?1:sg*(.5+Math.random()*.6));p[5]=C[0]*j;p[6]=C[1]*q;p[7]=C[2]*sg*(ps?1:.6+Math.random()*.4);p[8]=C[3];if(ps&&K0){p[5]=K0[1]*.055;p[6]=-K0[0]*.028}
+    this.ks.set(this.kc);this.kt=this.kh=ps?K.a*.4:0;this.ej=1;p[0]=K.z*j;p[1]=K.y*j;p[2]=K.p*j;p[3]=K.w*q;p[4]=K.r*(ps?1:sg*(.5+Math.random()*.6));p[5]=C[0]*j;p[6]=C[1]*q;p[7]=C[2]*sg*(ps?1:.6+Math.random()*.4);p[8]=C[3];if(ps&&K0){p[5]=K0[1]*.055;p[6]=-K0[0]*.028}
     // most of the camera kick is there on the very frame of the shot, the rest a few ms later
     const P=this.punch;if(c!=='sniper')for(let i=5;i<9;i++)p[i]+=this.ks[i];const h=i=>c==='sniper'?lerp(this.ks[i],p[i],.65):p[i];P.p=h(5);P.y=h(6);P.r=h(7);P.z=h(8)}
   // where the kick is now. The camera part never touches where bullets go: main.js adds V.punch to the picture only
   recoil(dt){const t=this.kt+=dt,A=GA[this.name],c=this.kc,s=this.ks,p=this.kp;if(!A||t>2){c.fill(0)}else{const K=A.k,u=t/K.a,e=u<1?1-(1-u)**2.4:1,h=Math.max(0,t-K.a),b=settle(h,K.bw,K.bd),r=settle(h,K.rw,K.rd),v=settle(Math.max(0,t-.009),A.c[4],.75),g=Math.min(1,.65+t/.02);
-    const sn=GUNS[this.name].c==='sniper',f=Math.exp(-A.c[4]*t);
+    const sn=GUNS[this.name].c==='sniper',f=Math.exp(-A.c[4]*Math.max(0,t-this.kh));
     for(let i=0;i<9;i++)c[i]=i>4?sn?lerp(s[i],p[i],g)*(t<.009?1:v):p[i]*f:lerp(s[i],p[i],e)*(u<1?1:i?r:b)}
     const P=this.punch;P.p=c[5];P.y=c[6];P.r=c[7];P.z=c[8]}
   update(a,dt,mx,my,k=1){const want=a.kn===2&&CLIPS.mol?'mol':a.kn?a.kk:a.g;if(this.name!==want)this.show(want);const G=this.cur;this.t+=dt;this.shT+=dt;this.recoil(dt);this.heat=Math.max(0,this.heat-dt*.55);this.root.quaternion.identity();
@@ -94,7 +94,7 @@ class View{
     const d=v=>new V3(...v).applyQuaternion(G.quaternion).normalize(),pt=(v,o)=>new V3(v[0]+o[0]+at[0],v[1]+o[1]+at[1],v[2]+o[2]+at[2]).applyMatrix4(G.matrix);
     const mix=(A,B,m,C,q)=>A.map((v,i)=>{v=m&&B?lerp(v,B[i],m):v;return q?lerp(v,C[i],q):v}),B=BOLT[g],sq=kt<.14?.22*(1-kt/.14):0,flat=q>0&&RELO[g].sl&&a.relT>0?1-q*.75:1;
     // elbows give with the kick
-    this.arms(...gunInspect.hands(this,gi,{hand:pt(H.R,[Ro[0]+.012*(1-bo),Ro[1],Ro[2]+.026*(1-bo)]),gF:d(mix(H.Rf,0,0,B&&B.f,bo)),gA:d(mix(H.Ra,0,0,B&&B.a,bo)),trig:1,fc:bo>.01?[lerp(.45,.95,bo),1,1,1,1]:sq?[.45+sq,1,1,1,1]:null,elbow:new V3(.8+k[0]*3,-1,.2+k[0]*2)},{rk:q,hand:pt(H.L,Lo),gF:d(mix(H.Lf,H.MLf,mL,Q.f,q)),gA:d(mix(H.La,H.MLa,mL,Q.a,q)),fc:flat<1?[flat,flat,flat,flat,flat]:H.fc||null,elbow:new V3(-.55-k[0]*3,-1,.1+k[0]*2)},G,w))}
+    this.arms(...gunInspect.hands(this,gi,{hand:pt(H.R,[Ro[0]+.012*(1-bo),Ro[1],Ro[2]+.026*(1-bo)]),gF:d(mix(H.Rf,0,0,B&&B.f,bo)),gA:d(mix(H.Ra,0,0,B&&B.a,bo)),trig:1,fc:bo>.01?[lerp(.45,.95,bo),1,1,1,1]:sq?[.45+sq,1,1,1,1]:null,elbow:new V3(.8+k[0]*3,-1,.2+k[0]*2)},{rk:q,hand:pt(H.L,Lo),gF:d(mix(H.Lf,H.MLf,mL,Q.f,q)),gA:d(mix(H.La,H.MLa,mL,Q.a,q)),fc:flat<1?[flat,flat,flat,flat,flat]:null,elbow:new V3(-.55-k[0]*3,-1,.1+k[0]*2)},G,w))}
   arms(R,L){this.root.updateMatrixWorld(true);this.rig.arm('R',R,this.qc);this.rig.arm('L',L,this.qc);this.glove('R',R);this.glove('L',L)}
   // the glove takes the wrist and forearm the rig solved, then closes its own fingers
   glove(s,h){const r=this.rig,M=r.LM[s],w=this.root.worldToLocal(r.wp(s+'_Hand')),q=qF(h.gF,h.gA),fq=M.fq.clone().multiply(M.hi),fc=h.fc,c=h.curl||1;if(h.dodge&&DODGE.on)h.dodge(w,q,fc);_gc[0]=(fc?fc[0]:h.trig?.45:1)*c;for(let i=1;i<4;i++)_gc[i]=(fc?fc[i]:1)*c;const T=THUMB[s];for(let j=0;j<3;j++)for(let i=0;i<2;i++)_gt[j][i]=h.k?THUMB.K[j][i]*fc[4]:h.rk?lerp(T[j][i],THUMB.P[j][i],h.rk):T[j][i];this.hd[s].set(w,q,fq,_gc,_gt,h.k?FIST:h.trig?GRIPC:CURL,h.trig,h.hook||0)}
