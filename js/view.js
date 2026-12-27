@@ -36,7 +36,7 @@ class View{
     for(const s of'LR'){o[s].hand=new V3(s==='R'?.2:-.2,-.4,-.3);o[s].elbow=new V3(s==='R'?.8:-.55,-1,.2)}this.rig.pose(o)}
   // two moves of each kind; never the same one three times running. A third one is the rare one
   pick(a){if(a.length>2&&Math.random()<.12)return a[2];this.li=this.li===undefined?0:Math.random()<.68?1-this.li:this.li;return a[this.li]}
-  show(k){for(const n in this.k)this.k[n].visible=n===k;for(const n in this.gh)for(const g of this.gh[n]){g.visible=false;g.removeFromParent()}this.cur=this.k[k];this.name=k;this.kn=CLIPS[k]||null;this.stance();this.shT=0;this.lookT=9;this.tr.visible=false;this.kt=9;this.ej=0;this.kc.fill(0);this.heat=0;this.si.x=this.si.v=0;if(this.kn){this.clip=null;this.ot=9;this.play(this.pick(this.kn.draw),0)}}
+  show(k){for(const n in this.k)this.k[n].visible=n===k;for(const n in this.gh)for(const g of this.gh[n]){g.visible=false;g.removeFromParent()}this.cur=this.k[k];this.name=k;this.kn=CLIPS[k]||null;this.stance();this.shT=0;this.lookT=9;this.tr.visible=false;this.kt=9;this.ej=0;this.kc.fill(0);{const u=this.punch;u.p=u.y=u.r=u.z=0}this.heat=0;this.si.x=this.si.v=0;if(this.kn){this.clip=null;this.ot=9;this.play(this.pick(this.kn.draw),0)}}
   // f: how quickly the old motion dies away. The hand keeps its speed and flows into the new move, so mashing keys never makes it jump
   play(c,f=.1){const p=this.p,o=this.o0,v=this.v0,n=this.n2;this.clip=c;this.ct=0;this.ei=0;if(!f){this.ot=9;return}
     sample(c,0,n);let s=0;for(let j=3;j<7;j++)s+=p[j]*n[j];s=s<0?-1:1;for(let j=0;j<PN;j++){const q=j>2&&j<7?p[j]*s:p[j];o[j]=ANG.includes(j)?wrap(q-n[j]):q-n[j];v[j]=clamp(this.pv[j]*(j>2&&j<7?s:1),-40,40)*.6}this.ot=0;this.ow=4.2/f}
@@ -49,7 +49,7 @@ class View{
   // one shot: every part of the kick starts from wherever it is now, so a spray thumps instead of jumping
   // K: this bullet's own kick from sim.js. On pistols the picture jumps the same way the bullets will go, by .055 of it, as in CS
   fire(K0){const c=GUNS[this.name].c,A=GA[this.name],K=A.k,C=A.c,p=this.kp,ps=c==='pistol',j=ps?1:.93+Math.random()*.14,sg=ps||Math.random()<.5?1:-1,q=ps?1:Math.random()*2-1;this.lookT=9;gunInspect.snap(this);this.heat=Math.min(1.6,this.heat+(c==='sniper'?1:.14));
-    this.ks.set(this.kc);this.kt=0;this.ej=1;p[0]=K.z*j;p[1]=K.y*j;p[2]=K.p*j;p[3]=K.w*q;p[4]=K.r*(ps?1:sg*(.5+Math.random()*.6));p[5]=C[0]*j;p[6]=C[1]*q;p[7]=C[2]*sg*(ps?1:.6+Math.random()*.4);p[8]=C[3];if(ps&&K0){p[5]=K0[1]*.055;p[6]=-K0[0]*.055}
+    this.ks.set(this.kc);this.kt=ps?K.a*.4:0;this.ej=1;p[0]=K.z*j;p[1]=K.y*j;p[2]=K.p*j;p[3]=K.w*q;p[4]=K.r*(ps?1:sg*(.5+Math.random()*.6));p[5]=C[0]*j;p[6]=C[1]*q;p[7]=C[2]*sg*(ps?1:.6+Math.random()*.4);p[8]=C[3];if(ps&&K0){p[5]=K0[1]*.055;p[6]=-K0[0]*.028}
     // most of the camera kick is there on the very frame of the shot, the rest a few ms later
     const P=this.punch;if(c!=='sniper')for(let i=5;i<9;i++)p[i]+=this.ks[i];const h=i=>c==='sniper'?lerp(this.ks[i],p[i],.65):p[i];P.p=h(5);P.y=h(6);P.r=h(7);P.z=h(8)}
   // where the kick is now. The camera part never touches where bullets go: main.js adds V.punch to the picture only
@@ -94,7 +94,7 @@ class View{
     const d=v=>new V3(...v).applyQuaternion(G.quaternion).normalize(),pt=(v,o)=>new V3(v[0]+o[0]+at[0],v[1]+o[1]+at[1],v[2]+o[2]+at[2]).applyMatrix4(G.matrix);
     const mix=(A,B,m,C,q)=>A.map((v,i)=>{v=m&&B?lerp(v,B[i],m):v;return q?lerp(v,C[i],q):v}),B=BOLT[g],sq=kt<.14?.22*(1-kt/.14):0,flat=q>0&&RELO[g].sl&&a.relT>0?1-q*.75:1;
     // elbows give with the kick
-    this.arms(...gunInspect.hands(this,gi,{hand:pt(H.R,[Ro[0]+.012*(1-bo),Ro[1],Ro[2]+.026*(1-bo)]),gF:d(mix(H.Rf,0,0,B&&B.f,bo)),gA:d(mix(H.Ra,0,0,B&&B.a,bo)),trig:1,fc:bo>.01?[lerp(.45,.95,bo),1,1,1,1]:sq?[.45+sq,1,1,1,1]:null,elbow:new V3(.8+k[0]*3,-1,.2+k[0]*2)},{rk:q,hand:pt(H.L,Lo),gF:d(mix(H.Lf,H.MLf,mL,Q.f,q)),gA:d(mix(H.La,H.MLa,mL,Q.a,q)),fc:flat<1?[flat,flat,flat,flat,flat]:null,elbow:new V3(-.55-k[0]*3,-1,.1+k[0]*2)},G,w))}
+    this.arms(...gunInspect.hands(this,gi,{hand:pt(H.R,[Ro[0]+.012*(1-bo),Ro[1],Ro[2]+.026*(1-bo)]),gF:d(mix(H.Rf,0,0,B&&B.f,bo)),gA:d(mix(H.Ra,0,0,B&&B.a,bo)),trig:1,fc:bo>.01?[lerp(.45,.95,bo),1,1,1,1]:sq?[.45+sq,1,1,1,1]:null,elbow:new V3(.8+k[0]*3,-1,.2+k[0]*2)},{rk:q,hand:pt(H.L,Lo),gF:d(mix(H.Lf,H.MLf,mL,Q.f,q)),gA:d(mix(H.La,H.MLa,mL,Q.a,q)),fc:flat<1?[flat,flat,flat,flat,flat]:H.fc||null,elbow:new V3(-.55-k[0]*3,-1,.1+k[0]*2)},G,w))}
   arms(R,L){this.root.updateMatrixWorld(true);this.rig.arm('R',R,this.qc);this.rig.arm('L',L,this.qc);this.glove('R',R);this.glove('L',L)}
   // the glove takes the wrist and forearm the rig solved, then closes its own fingers
   glove(s,h){const r=this.rig,M=r.LM[s],w=this.root.worldToLocal(r.wp(s+'_Hand')),q=qF(h.gF,h.gA),fq=M.fq.clone().multiply(M.hi),fc=h.fc,c=h.curl||1;if(h.dodge&&DODGE.on)h.dodge(w,q,fc);_gc[0]=(fc?fc[0]:h.trig?.45:1)*c;for(let i=1;i<4;i++)_gc[i]=(fc?fc[i]:1)*c;const T=THUMB[s];for(let j=0;j<3;j++)for(let i=0;i<2;i++)_gt[j][i]=h.k?THUMB.K[j][i]*fc[4]:h.rk?lerp(T[j][i],THUMB.P[j][i],h.rk):T[j][i];this.hd[s].set(w,q,fq,_gc,_gt,h.k?FIST:h.trig?GRIPC:CURL,h.trig,h.hook||0)}
