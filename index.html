@@ -13,6 +13,7 @@
  <ol id="feed"></ol><div id="nums" aria-hidden="true"></div><div id="kc" aria-hidden="true"><span id="kcn"></span><b></b></div><p id="spd"></p><div id="ban" role="status"><h2></h2><p></p><b></b></div><p id="tip"></p><p id="net"></p></section>
 <main id="menu">
  <h1>Peek</h1><p class="sub">1v1 aim duels. Two players, one bullet to the head.</p>
+ <div id="first" hidden><button class="big" id="now">Play now</button><p>Against the easy computer, first to 3.</p><button id="more">All options</button></div>
  <div id="mainm">
  <div class="tabs" role="group" aria-label="Opponent"><button data-tab="bot">Computer</button><button data-tab="friend">Friend</button></div>
  <div id="setup">
@@ -48,7 +49,7 @@
  <details><summary>Credits</summary><p>Soldier: Microsoft Rocketbox (MIT), changed. Pistol, bolt rifle, crate, barrel, barrier, street fittings, surfaces and skies: <a href="https://polyhaven.com">Poly Haven</a> (CC0). Recoil measurements and crosshair codes: akiver (MIT). 3D library: three.js (MIT). Online: PeerJS (MIT). Recorded sounds: <a href="https://opengameart.org">OpenGameArt</a> (CC0), changed.</p></details>
 </main>
 <section id="pause" class="panel" hidden><div><h2 id="ph">Paused</h2><p id="pp"></p><button class="big" id="pfree" hidden>Play without mouse capture</button><button class="big" id="resume">Resume</button><div class="f pc"><label for="p-sens">Sensitivity</label><input type="range" id="p-sens" min=".1" max="6" step=".01"><input type="number" id="np-sens" min=".05" max="20" step=".01" aria-label="Sensitivity value"></div><button id="pxset">Crosshair</button><button id="pbset" class="pc">Keys and buttons</button><button id="pset">Settings</button><button id="quit">Leave duel</button></div></section>
-<section id="end" class="panel" hidden><div><h2 id="eh"></h2><p id="es"></p><table><thead><tr><th></th><th>This duel</th><th>Your best</th></tr></thead><tbody id="et"></tbody></table><p id="ec"></p><p id="eser" hidden></p><p id="eask" role="status"></p><button class="big" id="again">Rematch</button><button id="home">Menu</button></div></section>
+<section id="end" class="panel" hidden><div><h2 id="eh"></h2><p id="es"></p><table><thead><tr><th></th><th>This duel</th><th>Your best</th></tr></thead><tbody id="et"></tbody></table><p id="ec"></p><p id="eser" hidden></p><p id="eask" role="status"></p><div class="acts"><button class="big" id="again">Rematch</button><button id="harder" hidden>Harder</button></div><button id="home">Menu</button></div></section>
 <section id="set" class="panel" role="dialog" aria-modal="true" aria-labelledby="sh" hidden><div><h2 id="sh">Settings</h2>
  <button id="sx">Crosshair options</button>
  <button id="sb" class="pc">Keys and buttons</button>
@@ -93,7 +94,17 @@
 <section id="bset" class="panel" role="dialog" aria-modal="true" aria-labelledby="bsh" hidden><div><h2 id="bsh">Keys and buttons</h2><p class="hint" id="bmsg" role="status"></p>
  <div id="blist"></div>
  <button id="breset">Back to standard keys</button><button class="big" id="bdone">Done</button></div></section>
-<div id="load"><h1>Peek</h1><p id="lm">Loading</p></div>
+<div id="load"><h1>Peek</h1><p id="lm">Loading</p><div id="lb" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+<script>
+/* The loading bar: files are the first 60%, then core.js and main.js move it on. KB: rough sizes of the big files, any other script counts 20. */
+var LOADP=(function(){var top=0,b=document.getElementById('lb');return function(p){if(!(p>top))return;top=Math.min(1,p);b.firstChild.style.transform='scaleX('+top+')';b.setAttribute('aria-valuenow',Math.round(top*100))}})();
+(function(){var KB={'vendor/three.js':980,'data/surf.js':2540,'data/sky.js':720,'data/models.js':2600,'data/guns.js':4360,'data/knives.js':1510,'data/snd.js':680,'data/kit.js':285,'data/hand.js':160},all=600,seen={},got=0,k;for(k in KB)all+=KB[k];
+function file(u){var m=/(?:js|data|vendor)\/[\w.-]+\.js/.exec(u);if(!m||seen[m[0]])return;seen[m[0]]=1;got+=KB[m[0]]||20;LOADP(.6*Math.min(1,got/all))}
+/* the first one also works from a double-clicked file, the second one sees files in the order they arrive */
+document.addEventListener('load',function(e){if(e.target.tagName==='SCRIPT')file(e.target.src)},true);
+document.addEventListener('error',function(e){if(e.target.tagName==='SCRIPT')document.getElementById('lm').textContent='Part of the game did not load. Check your internet and reload the page.'},true);
+try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){file(e.name)})}).observe({type:'resource',buffered:true})}catch(e){}})()
+</script>
 <script src="vendor/three.js?v=9c426183"></script><script src="vendor/peerjs.js?v=ff9d5471"></script>
 <script src="data/surf.js?v=50889331"></script><script src="data/sky.js?v=2414c5a0"></script><script src="data/models.js?v=a4e2c8c3"></script><script src="data/guns.js?v=5a1cb1e0"></script><script src="data/knives.js?v=21e81bdb"></script><script src="data/snd.js?v=7fefa910"></script>
 <script src="js/core.js?v=a82932e3"></script><script src="js/binds.js?v=55af77d5"></script><script src="data/kit.js?v=6baa1d35"></script><script src="js/town.js?v=4db0f643"></script><script src="js/maps.js?v=ba02ed58"></script><script src="js/sim.js?v=14b5fe98"></script><script src="js/knife.js?v=4b2d0db7"></script><script src="js/gunanim.js?v=1c0a14ac"></script><script src="js/body.js?v=f499d1db"></script><script src="js/inspect.js?v=3a098b80"></script><script src="data/hand.js?v=d4fa2354"></script><script src="js/hand.js?v=c88bf034"></script><script src="js/view.js?v=e221d5f1"></script><script src="js/post.js?v=eba97683"></script><script src="js/audio.js?v=b0ccb3c3"></script><script src="js/bot.js?v=4ac5268b"></script><script src="js/range.js?v=f995c578"></script><script src="js/net.js?v=e595be43"></script><script src="js/fx.js?v=385ce114"></script><script src="js/cross.js?v=b17a7ee3"></script><script src="js/fire.js?v=3972e9d2"></script><script src="js/kfx.js?v=8483d125"></script><script src="js/luxe.js?v=04ecc4ab"></script><script src="data/pics.js?v=5414acc3"></script><script src="js/juice.js?v=ca04bd09"></script><script src="js/dual.js?v=6eb68d22"></script><script src="js/kcount.js?v=346225d7"></script><script src="js/trail.js?v=a3ac4a87"></script><script src="js/engrave.js?v=942b9f66"></script><script src="js/main.js?v=f15a3663"></script><script src="js/touch.js?v=f5a4072b"></script></body></html>

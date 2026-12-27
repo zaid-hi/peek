@@ -4,6 +4,7 @@
 
 **Play:** https://zaid-hi.github.io/peek/ or double-click `index.html`, in Chrome or Edge. Use a mouse and keyboard on desktop. On phones and tablets, tap **Try it on this phone** and turn the device sideways. Touch controls are experimental and older devices may run out of memory. Needs internet for the font and for online duels.
 
+- The first visit shows one button, **Play now**: Easy computer, first to 3. After a win against the computer, **Harder** goes one level up.
 - Against the computer (Easy, Medium, Hard, Brutal) or one friend: **Challenge a friend** makes the duel and copies its link (phones open their share sheet), and opening the link joins by itself. The 5-letter code can still be typed. Either of you can ask for a rematch, and duels won are counted until you disconnect. Never more than two players.
 - Four slots: 1 main gun, 2 pistol, 3 knife, 4 molotov (one a round). Q goes to the last one, the mouse wheel cycles. Every key and mouse button can be changed under **Keys and buttons** (`js/binds.js`).
 - 11 guns: AK-47, M4A4, M4A1-S, AWP, SSG 08, MP9, P90, USP-S, Glock-18, P250, Desert Eagle. Pick them on the Loadout page, or press B and a number during a round (counts now if it is the countdown, otherwise next round).

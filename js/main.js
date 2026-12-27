@@ -87,7 +87,7 @@ let bm=null;
 function botLob(t){const a=foe,e=a.eye(),yaw=Math.atan2(e.x-t.x,e.z-t.z),keep=[a.yaw,a.pitch],p=new V3(),d=new V3();let hit=null;a.yaw=yaw;
   for(const far of[true,false])for(let i=-6;i<=11&&!hit;i++){a.pitch=i*5*D2R;const q=MOL.throwOf(a,far);p.copy(q.pos);const v=q.vel.clone();for(let n=0;n<76;n++){d.copy(v).multiplyScalar(.025);const l=d.length();d.multiplyScalar(1/l);if(sweep(p,d,l,FIRE.r)<l){sw.ax!==1||v.y>0||p.y>1.2||Math.hypot(p.x-t.x,p.z-t.z)>1.6||(hit=q);break}p.addScaledVector(d,l);v.y-=FIRE.grav*.025}}
   a.yaw=keep[0];a.pitch=keep[1];return hit}
-function botMol(dt){if(!fires||G.cfg.range)return;if(!bm)bm={t:0,go:Math.random()<[.25,.45,.65,.8][clamp(+S.level|0,0,3)],w:0};if(foe.dead){foe.kn=0;return}
+function botMol(dt){if(!fires||G.cfg.range)return;if(!bm)bm={t:0,go:Math.random()<[.25,.45,.65,.8][clamp(+G.cfg.level|0,0,3)],w:0};if(foe.dead){foe.kn=0;return}
   if(bm.w>0){foe.in.fire=0;if((bm.w-=dt)<=0){foe.kn=0;foe.drawT=.6}else if(bm.q&&bm.w<.35){fires.throwIt(bm.q.pos,bm.q.vel,1,bm.q.seed);bm.q=null;foeS.slash(2);SFX.throwIt&&SFX.throwIt(foe.p)}return}
   const L=bot.last;if(!bm.go||!foe.nade||bot.see||!L||foe.relT>0){bm.t=0;return}const r=Math.hypot(L.x-foe.p.x,L.z-foe.p.z);if((bm.t+=dt)<.9||r<4.5)return;bm.t=.5;const q=botLob(L);if(!q)return;foe.nade=0;bm.q=q;bm.w=1;foe.kn=2}
 function burst(p){if(bot)bot.hear(p,false)}
@@ -179,7 +179,9 @@ function again(){if(G.st!=='end')return;if(!net.live||net.isHost&&!net.asks){rem
 // the button and the line above it. A friend on an older page cannot ask or answer: there the host just starts, as before
 function askUI(){const on=net.live,old=on&&!net.asks,b=$('#again'),had=b.disabled,d=net.duels;b.disabled=old?!net.isHost:on&&ask.me;
   b.textContent=old&&!net.isHost?'Waiting for the host':on&&ask.me?ask.foe?'Starting':'Waiting for '+net.foe:on&&ask.foe?'Accept rematch':'Rematch';
-  $('#eask').textContent=on&&ask.foe&&!ask.me?net.foe+' wants a rematch. '+(MOB?'Tap Accept rematch.':'Press Enter to accept.'):'';$('#eser').hidden=!on;$('#eser').textContent='Duels won: you '+d[0]+', '+net.foe+' '+d[1];if(!b.disabled&&(had||document.activeElement===document.body))b.focus()}
+  $('#eask').textContent=on&&ask.foe&&!ask.me?net.foe+' wants a rematch. '+(MOB?'Tap Accept rematch.':'Press Enter to accept.'):'';$('#harder').hidden=!canUp();if(canUp())$('#harder').textContent='Harder: '+LEVELS[+G.cfg.level+1].n;$('#eser').hidden=!on;$('#eser').textContent='Duels won: you '+d[0]+', '+net.foe+' '+d[1];if(!b.disabled&&(had||document.activeElement===document.body))b.focus()}
+// won against the computer: the next level up, with the same rules
+const canUp=()=>!net.live&&G.sc[0]>G.sc[1]&&+G.cfg.level<LEVELS.length-1;
 // they want another one. It can come while you are still looking at the last kill
 function asked(){if(ask.foe||!(G.st==='end'||G.st==='over'&&G.lap))return;ask.foe=true;if(net.isHost&&ask.me){rematch();return}if(!ask.me){SFX.beep(1);if(!document.hasFocus())title(net.foe+' wants a rematch')}
   if(G.st==='end')askUI();else{tipN++;$('#tip').textContent=net.foe+' wants a rematch. '+(MOB?'Tap Scoreboard.':'Press Enter for the scoreboard.')}}
@@ -310,7 +312,10 @@ function blocked(){const r=refused();$('#pfree').hidden=!r;if(r){$('#resume').cl
 $('#kopen').onclick=()=>kit(true);$('#kdone').onclick=()=>kit(false);
 $('#play').onclick=()=>{net.leave();enter(()=>startMatch(cfg()))};$('#range').onclick=()=>{net.leave();enter(()=>startMatch({...cfg(),range:1,mode:'own',map:1,hs:0}))};
 $('#begin').onclick=()=>{if(net.live)enter(()=>{const c=cfg();net.tx({k:'go',c});startMatch(c)})};
-$('#again').onclick=again;
+$('#again').onclick=again;$('#harder').onclick=()=>{if(G.st!=='end'||!canUp())return;G.cfg.level=+G.cfg.level+1;rematch()};
+// the first visit: one button, the rest of the menu behind the other
+const firstUp=on=>{$('#first').hidden=!on;$('#mainm').hidden=on;document.querySelectorAll('#menu>.foot,#menu>details').forEach(e=>e.hidden=on)};
+$('#now').onclick=()=>{save();firstUp(false);net.leave();enter(()=>startMatch({...cfg(),mode:'own',map:0,to:3,hs:0,level:0,bh:1}))};$('#more').onclick=()=>{save();firstUp(false);$('#play').focus()};
 $('#home').onclick=()=>{net.leave();toMenu()};$('#quit').onclick=()=>{net.leave();toMenu()};
 $('#resume').onclick=async()=>{SFX.init();const l=lock();full();await l;if(TEST){hide('#pause');G.pause=false}else need()};
 $('#pause').addEventListener('click',e=>{if(e.target===e.currentTarget)$('#resume').click()});
@@ -371,11 +376,11 @@ function syncX(){for(const f of XF)f();segs();prev();$('#xundo').disabled=!xold.
 $('#nm').value=S.name;
 
 /* ---------- start ---------- */
-(async()=>{const step=t=>{$('#lm').textContent=t;return new Promise(r=>setTimeout(r,15))};
-  try{await step('Loading arenas');await W.load();await step('Loading soldier and weapons');await Kit.load();foeS=new Soldier();W.scene.add(foeS.root);V=new View();V.build();vs.add(V.root);fx=new Fx(W.scene,vs);motes=new Motes(W.scene);ju=new Juice(W.scene);if(typeof KFX!=='undefined')kfx=new KFX(W.scene);ju.build(foeS);if(window.Fires||typeof Fires!=='undefined'){fires=new Fires(W.scene);fires.onBurst=burst}document.documentElement.style.setProperty('--foe',S.enemy);
-    await step('Warming up');size();loadMap(clamp(+S.map|0,0,2));stage();foeS.walk(foe,.016);for(const k in V.k)V.k[k].visible=true;for(const k in V.gh)for(const g of V.gh[k])g.visible=true;V.tr.visible=true;V.name='ak';V.stance();V.name=null;DODGE.cloud(S.knife);for(const o of[fx.vf,fx.vg,fx.ff,...fx.sm.map(q=>q.m)])o.visible=true;for(const a of['tr','ho','pf','cs','vc'])fx[a][0].m?fx[a][0].m.visible=true:fx[a][0].visible=true;const gm=Object.keys(Kit.guns).map(k=>{const g=Kit.gun(k,'foe');W.scene.add(g);return g}).concat(Object.keys(CLIPS).map(k=>{const g=Knife.make(k,'foe');W.scene.add(g);return g}));ju.hm.visible=true;ju.st[0].visible=true;ju.drop(cam.position,new V3(),{l:1,g:0,s:.01,c:[1,0,0],o:1,gr:1});ju.tick(.001,900);if(fires)fires.warm();LX.warm(V);kfx&&kfx.warm();post.begin();R.compile(W.scene,cam);R.compile(vs,vcam);R.render(W.scene,cam);R.clearDepth();R.render(vs,vcam);post.end(exp);for(const g of gm)W.scene.remove(g);icons(R);if(fires)fires.wipe();fx.wipe();ju.wipe();LX.hide();kfx&&kfx.wipe();fx.calm();for(const k in V.gh)for(const g of V.gh[k])g.visible=false;
-    segs();const j=new URLSearchParams(location.search).get('join');const jc=(j||'').toUpperCase().replace(/[^A-Z]/g,'');if(j){tab='friend';$('#cd').value=jc.slice(0,5)}lobby();document.body.classList.remove('loading');last=now();requestAnimationFrame(loop);
+(async()=>{const step=(t,p)=>{$('#lm').textContent=t;if(window.LOADP)LOADP(p);return new Promise(r=>setTimeout(r,15))};
+  try{await step('Loading arenas',.6);await W.load();await step('Loading soldier and weapons',.6);await Kit.load();foeS=new Soldier();W.scene.add(foeS.root);V=new View();V.build();vs.add(V.root);fx=new Fx(W.scene,vs);motes=new Motes(W.scene);ju=new Juice(W.scene);if(typeof KFX!=='undefined')kfx=new KFX(W.scene);ju.build(foeS);if(window.Fires||typeof Fires!=='undefined'){fires=new Fires(W.scene);fires.onBurst=burst}document.documentElement.style.setProperty('--foe',S.enemy);
+    await step('Warming up',.95);size();loadMap(clamp(+S.map|0,0,2));stage();foeS.walk(foe,.016);for(const k in V.k)V.k[k].visible=true;for(const k in V.gh)for(const g of V.gh[k])g.visible=true;V.tr.visible=true;V.name='ak';V.stance();V.name=null;DODGE.cloud(S.knife);for(const o of[fx.vf,fx.vg,fx.ff,...fx.sm.map(q=>q.m)])o.visible=true;for(const a of['tr','ho','pf','cs','vc'])fx[a][0].m?fx[a][0].m.visible=true:fx[a][0].visible=true;const gm=Object.keys(Kit.guns).map(k=>{const g=Kit.gun(k,'foe');W.scene.add(g);return g}).concat(Object.keys(CLIPS).map(k=>{const g=Knife.make(k,'foe');W.scene.add(g);return g}));ju.hm.visible=true;ju.st[0].visible=true;ju.drop(cam.position,new V3(),{l:1,g:0,s:.01,c:[1,0,0],o:1,gr:1});ju.tick(.001,900);if(fires)fires.warm();LX.warm(V);kfx&&kfx.warm();post.begin();R.compile(W.scene,cam);R.compile(vs,vcam);R.render(W.scene,cam);R.clearDepth();R.render(vs,vcam);post.end(exp);for(const g of gm)W.scene.remove(g);icons(R);if(fires)fires.wipe();fx.wipe();ju.wipe();LX.hide();kfx&&kfx.wipe();fx.calm();for(const k in V.gh)for(const g of V.gh[k])g.visible=false;
+    segs();const j=new URLSearchParams(location.search).get('join');const jc=(j||'').toUpperCase().replace(/[^A-Z]/g,'');if(j){tab='friend';$('#cd').value=jc.slice(0,5)}else if(NEW)firstUp(true);lobby();document.body.classList.remove('loading');last=now();requestAnimationFrame(loop);
     // an invite link joins by itself. The mouse and sound come with the Play button once the duel starts
     if(j){if(jc.length===5)joinDuel(jc);else $('#err').textContent='That invite link is not complete. Ask your friend for a new one.'}}
-  catch(e){console.error(e);$('#lm').textContent='The game could not start. Reload the page to try again. It needs a browser with 3D graphics switched on, such as Chrome or Edge.'}})();
+  catch(e){console.error(e);hide('#lb');$('#lm').textContent='The game could not start. Reload the page to try again. It needs a browser with 3D graphics switched on, such as Chrome or Edge.'}})();
 if(TEST)window.__g={G,me,foe,K,S,ST:()=>ST,RD:()=>RD,net,turn,run,start:startMatch,get bot(){return bot},get ju(){return ju},get fires(){return fires},toss,get foeS(){return foeS},fire(){buf=now();tryFire()},swap,stab,inspect,view,vcam,vs,trig(v){trig=v},V:()=>V,W,cam,R,over,matchEnd,toMenu,post,fx,kit,buy,buyPick,showcase};
