@@ -22,18 +22,23 @@ const GUNS={
  deagle:gun('Desert Eagle','pistol',{mag:7,gap:.225,dmg:53,arm:1.864,hd:3.9,fall:.85,ups:230,rel:2.1,auto:0,draw:.4,acc:[.0042,.00218,.0481,.04055,.07223,.002],rec:[.811,.45]},[1454,60,48.2,18])};
 const GID=Object.keys(GUNS),PRIM=GID.filter(k=>GUNS[k].c!=='pistol'),SEC=GID.filter(k=>GUNS[k].c==='pistol');
 const KNIFE={run:250*U,gap:.4,gap2:1,reach:1.75,reach2:1.6};
-// knife damage as in CS:GO: [no armour, armour]. A slash hits hardest when you have not just slashed
-const KDMG={first:[40,34],slash:[25,21],back:[90,76],stab:[65,55],stabBack:[180,153]};
-const knifeDmg=(stab,back,first,armor=true)=>KDMG[stab?back?'stabBack':'stab':back?'back':first?'first':'slash'][armor?1:0];
+// knife damage as in CS:GO, before armour. A slash hits hardest when you have not just slashed
+const KDMG={first:40,slash:25,back:90,stab:65,stabBack:180},KARM=1.7;
+const knifeRaw=(stab,back,first)=>KDMG[stab?back?'stabBack':'stab':back?'back':first?'first':'slash'];
 // rules both players share. bh: 1 bunny hopping servers (no speed limit while hopping), 0 matchmaking (jumping never beats running by more than a tenth)
 const RULE={bh:1},HOPMAX=360*U;
 const PART={head:4,chest:1,belly:1.25,leg:.75};
-// vests and helmets, except in pistol duels where nobody wears one
-const damage=(g,part,dist,armor=true)=>{const G=GUNS[g];let d=G.dmg*(part==='head'?G.hd:PART[part])*G.fall**(dist/(500*U));if(armor&&part!=='leg')d*=G.arm/2;return Math.max(1,Math.floor(d))};
+// what a bullet does before armour
+const rawDmg=(g,part,dist)=>{const G=GUNS[g];return G.dmg*(part==='head'?G.hd:PART[part])*G.fall**(dist/(500*U))};
+// CS:GO's vest and helmet: [health lost, armour left]. The gun's armour ratio says how much goes through, the armour wears down by half of what it stopped,
+// and once that is more than what is left the rest goes through in full. Legs are never covered
+const soak=(d,ratio,part,ar)=>{let h=d;if(ar>0&&part!=='leg'){h=d*ratio/2;const a=(d-h)/2;if(a>ar){h=d-ar*2;ar=0}else ar=Math.trunc(ar-a)}return[Math.max(1,Math.floor(h+1e-6)),ar]};
+// one bullet against full armour or none
+const damage=(g,part,dist,armor=true)=>soak(rawDmg(g,part,dist),GUNS[g].arm,part,armor?100:0)[0];
 class Actor{
   constructor(){this.p=new V3();this.pp=new V3();this.v=new V3();this.in={f:0,s:0,jump:0,crouch:0,walk:0,fire:0};this.spawn(['ak','usp'],0,0,0)}
   // lo: main gun and pistol. Slots are 0 main, 1 pistol, 2 knife, 3 molotov (nade: how many are left). kn: 0 gun, 1 knife, 2 molotov
-  spawn(lo,x,z,yaw){this.p.set(x,0,z);this.pp.copy(this.p);this.v.set(0,0,0);this.yaw=yaw;this.pitch=0;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.kn=0;this.nade=1;this.ck=0;this.nx=[0,0,0,0];this.use(lo[0]?0:1);this.lastSlot=lo[0]?1:2;this.hp=100;this.dead=false;this.cr=0;this.ground=true;this.gapT=0;this.relT=0;this.shot=0;this.since=9;this.zoom=this.rezoom=0;this.zoomT=9;this.tag=0;this.pen=0;this.tk=0;this.px=this.py=this.qx=this.qy=0;this.kx=this.ky=0;this.step=0;this.land=0;this.eyeY=EYE;this.drawT=.35;this.knT=0;this.up=this.pup=0;this.pcr=0;this.pstep=0;this.pkx=this.pky=0}
+  spawn(lo,x,z,yaw){this.p.set(x,0,z);this.pp.copy(this.p);this.v.set(0,0,0);this.yaw=yaw;this.pitch=0;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.kn=0;this.nade=1;this.ck=0;this.nx=[0,0,0,0];this.use(lo[0]?0:1);this.lastSlot=lo[0]?1:2;this.hp=this.ar=100;this.dead=false;this.cr=0;this.ground=true;this.gapT=0;this.relT=0;this.shot=0;this.since=9;this.zoom=this.rezoom=0;this.zoomT=9;this.tag=0;this.pen=0;this.tk=0;this.px=this.py=this.qx=this.qy=0;this.kx=this.ky=0;this.step=0;this.land=0;this.eyeY=EYE;this.drawT=.35;this.knT=0;this.up=this.pup=0;this.pcr=0;this.pstep=0;this.pkx=this.pky=0}
   use(s){this.slot=s;this.kn=s>1?s-1:0;if(s<2){this.gi=s;this.g=this.lo[s];this.G=GUNS[this.g]}}
   give(lo){const s=this.slot,l=this.lastSlot;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.use(s<2&&!lo[s]?1:s);this.lastSlot=l;this.relT=0;this.drawT=.35;this.zoom=this.rezoom=0}
   get ammo(){return this.mags[this.gi]}
