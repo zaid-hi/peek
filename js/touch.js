@@ -86,7 +86,7 @@ document.addEventListener('fullscreenchange',()=>{try{if(document.fullscreenElem
 
 /* ---------- aim help ---------- */
 const hA=new V3(),hB=new V3(),hC=new V3();
-function help(){fric=1;if(!AIM_HELP||G.st!=='live'||me.dead||foe.dead||!foeS||!foeS.headAt)return;const h=foeS.headAt;me.dir(0,0,hB);let best=9,d=1;
+function help(){fric=1;if(DM.on&&!me.dead)DM.look();if(!AIM_HELP||G.st!=='live'||me.dead||foe.dead||!foeS||!foeS.headAt)return;const h=foeS.headAt;me.dir(0,0,hB);let best=9,d=1;
   // the nearest of four points down the body, as an angle off the crosshair
   for(let i=0;i<4;i++){hA.set(h.x,h.y-i*.4,h.z).sub(view);const l=hA.length();if(l<.3)return;const a=Math.acos(clamp(hA.dot(hB)/l,-1,1));if(a<best){best=a;d=l}}
   const r=Math.max(.012,Math.atan(.3/d));if(best>r*2.4)return;if(!clear(view,h)&&!clear(view,hC.set(h.x,h.y-.45,h.z)))return;
@@ -98,7 +98,7 @@ function frame(){const on=G.on&&G.st!=='end',port=on&&innerHeight>innerWidth;
   if(playing()&&port)letGo();if(!playing()&&P.size)drop();
   if(G.st!==lst){lst=G.st;if(G.st==='count')K.c=0;if(G.st==='over'&&G.lap){tipN++;$('#tip').textContent=me.dead?'Tap Scoreboard to go on.':'It is over. Shoot, hop, inspect. Tap Scoreboard when you are done.'}}
   help();if(!trig){E.fire.classList.remove('on');E.fire2.classList.remove('on')}
-  const mode=me.kn===2?2:me.kn?1:0,shop=(G.st==='count'||G.st==='over'&&!G.lap)&&!me.dead||buyT>0,skip=G.st==='over'&&!!G.lap,k=[on?1:0,port?1:0,mode,!mode&&me.G.scope?1:0,shop?1:0,skip?1:0,K.c?1:0].join('');
+  const mode=me.kn===2?2:me.kn?1:0,shop=(G.st==='count'||DM.on&&G.st==='live'||G.st==='over'&&!G.lap)&&!me.dead||buyT>0,skip=G.st==='over'&&!!G.lap,k=[on?1:0,port?1:0,mode,!mode&&me.G.scope?1:0,shop?1:0,skip?1:0,K.c?1:0].join('');
   if(k===ui)return;ui=k;B.classList.toggle('tplay',on);B.classList.toggle('tport',port);
   E.fire.innerHTML=E.fire2.innerHTML=mode===2?'Throw':mode?'Slash':IC.fire;E.ads.hidden=!mode&&!me.G.scope;E.ads.textContent=mode===2?'Lob':mode?'Stab':'Scope';
   E.rel.hidden=!!mode;E.buy.hidden=!on||!shop;E.skip.hidden=!on||!skip;E.duck.classList.toggle('on',!!K.c)}

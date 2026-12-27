@@ -7,7 +7,7 @@ const PSND={magout:1,magin:1,slideback:1,sliderel:1,boltup:1,boltback:1,boltfwd:
 // moments of a bolt cycle, 0 to 1 (when it starts and ends comes from the gun animations' GA table, if loaded), and reloads when no gun animation table (RELEV) is loaded
 const BOLTS=[[.25,'boltup'],[.42,'boltback'],[.72,'boltfwd'],[.84,'boltdown']],RELS={pistol:[[.1,'cloth'],[.2,'magout'],[.56,'magin'],[.6,'tap'],[.78,'sliderel']],sniper:[[.05,'cloth'],[.16,'magout'],[.44,'magin'],[.6,'boltup'],[.68,'boltback'],[.83,'boltfwd'],[.9,'boltdown']],rifle:[[.08,'cloth'],[.2,'magout'],[.52,'magin'],[.55,'tap'],[.74,'charge'],[.82,'boltfwd']]};
 class Audio3{
-  constructor(){this.b={};this.last={};this.vo=[[],[]];this.fires={};this.ex=0;this.ez=0;this.ey=0;this.lag=0;this.ready=typeof ASSETS==='undefined'?Promise.resolve():this.load()}
+  constructor(){this.b={};this.last={};this.vo=[[],[],[],[],[]];/* whose sound it is: 0 you, 1 the opponent, 3 and 4 two more in a deathmatch */this.who=1;this.fires={};this.ex=0;this.ez=0;this.ey=0;this.lag=0;this.ready=typeof ASSETS==='undefined'?Promise.resolve():this.load()}
   // decoding needs no click from the player, so it runs while the menu loads. Guns first, the browser decodes on its own thread
   async load(){let c;try{c=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,48000)}catch(e){return}const L=Object.keys(ASSETS).filter(k=>k.endsWith('.snd'));
     for(let i=0;i<L.length;i+=6){await Promise.all(L.slice(i,i+6).map(async k=>{try{this.b[k.slice(0,-4)]=await c.decodeAudioData(bytes(k).buffer);delete ASSETS[k]}catch(e){}}));await new Promise(r=>setTimeout(r))}}
@@ -50,7 +50,7 @@ class Audio3{
   duck(v,len){if(this.lg==='deagle')v=Math.max(v,.6);const g=this.gb.gain,t=this.t;g.cancelScheduledValues(t);g.setTargetAtTime(v,t,.004);g.setTargetAtTime(1,t+len,.05)}
   far(at){return Math.hypot(at.x-this.ex,at.y-this.ey,at.z-this.ez)}
   // Each shooter has one shot and one echo sounding. A new shot takes the place of the last one, so a spray stays clean and only the final shot rings out
-  shot(g,at){if(!this.c)return;const D=GSND[g];if(!D||!this.b[g+'1'])return this.shot0(g,at);const w=at?1:0,o=this.vo[w],G=GUNS[g],r=.985+Math.random()*.03,q=G.quiet;this.cutoff(o[0],.012);this.cutoff(o[1],.028);
+  shot(g,at){if(!this.c)return;const D=GSND[g];if(!D||!this.b[g+'1'])return this.shot0(g,at);const w=at?this.who:0,o=this.vo[w],G=GUNS[g],r=.985+Math.random()*.03,q=G.quiet;this.cutoff(o[0],.012);this.cutoff(o[1],.028);
     if(at){const d=this.far(at),lp=clamp(20000*Math.exp(-d/(q?14:26)),1400,20000);
       // air eats the top end with distance, and the echo grows against the shot
       o[0]=this.play(this.pick(g,D[4]),D[1],at,{rate:r*.985,far:q?7:10,lp,bus:this.gb});o[1]=this.play(D[2],D[3]*1.2,at,{rate:r,far:q?6:20,lp:Math.max(1800,lp*.7),bus:this.gb})}
@@ -67,7 +67,7 @@ class Audio3{
   gun(g,part,at,when=0,v=1){const k=part==='cloth'?this.pick('cloth',2):part;return this.play(k,(PSND[part]||1)*v*(at?1.7:1.15),at,{rate:(PRATE[g]||1)*(.97+Math.random()*.06),when,far:2,rev:at?.12:.05})}
   dry(){if(!this.play('dry',1,null,{rate:.97+Math.random()*.06})&&this.c)this.click(this.t,2600,.25)}
   // RELEV comes from the gun animations, so hands and sound agree
-  reload(g,at){if(!this.c)return;const w=at?1:0,G=GUNS[g];this.hush(w);if(!w)this.hush(2);if(!this.b.magin)return this.reload0(g,at);const L=typeof RELEV!=='undefined'&&RELEV[g]||RELS[G.c]||RELS.rifle;this.rl[w]=L.map(([k,p])=>this.gun(g,p,at,k*G.rel))}
+  reload(g,at){if(!this.c)return;const w=at?this.who:0,G=GUNS[g];this.hush(w);if(!w)this.hush(2);if(!this.b.magin)return this.reload0(g,at);const L=typeof RELEV!=='undefined'&&RELEV[g]||RELS[G.c]||RELS.rifle;this.rl[w]=L.map(([k,p])=>this.gun(g,p,at,k*G.rel))}
   // stops a reload that was called off. 0 mine, 1 theirs, 2 my bolt after a shot
   hush(w){const L=this.rl=this.rl||[],x=L[w];if(!w)this.hush(2);if(!x)return;L[w]=null;if(Array.isArray(x))for(const q of x)this.cutoff(q,.01);else x.gain.setTargetAtTime(0,this.t,.01)}
   draw(c){if(!this.c)return;if(!this.b.grab)return this.draw0(c);const P=(n,v,when,rate)=>this.play(n,v,null,{when,rate,rev:.05});P(this.pick('cloth',2),1,0);
@@ -98,7 +98,7 @@ class Audio3{
   sizzle(){if(this.c&&this.t-(this.sz||-9)>.16){this.sz=this.t;this.play('sizzle',.8,null,{rate:.9+Math.random()*.2})}}
   beep(hi){if(!this.c)return;const t=this.t,d=this.dst(null,.1);this.tone(d,t,hi?.28:.09,'sine',hi?1040:690,hi?1035:688,.16)}
   // the older sounds, made from noise and tones. Only used when a recording is not there
-  reload0(g,at){if(!this.c)return;const w=at?1:0;const t=this.t,l=GUNS[g].rel,v=at?.9:.4,d=this.rl[w]=this.dst(at,.1,2);for(const[k,f]of GUNS[g].c==='sniper'?[[.08,1400],[.3,2200],[.42,2100],[.55,2200],[.68,2100],[.88,1500]]:[[.16,1500],[.3,900],[.62,1100],[.66,1900],[.75,1300],[.82,1800]])this.click(t+k*l,f,v,at,d)}
+  reload0(g,at){if(!this.c)return;const w=at?this.who:0;const t=this.t,l=GUNS[g].rel,v=at?.9:.4,d=this.rl[w]=this.dst(at,.1,2);for(const[k,f]of GUNS[g].c==='sniper'?[[.08,1400],[.3,2200],[.42,2100],[.55,2200],[.68,2100],[.88,1500]]:[[.16,1500],[.3,900],[.62,1100],[.66,1900],[.75,1300],[.82,1800]])this.click(t+k*l,f,v,at,d)}
   draw0(c){if(!this.c)return;const t=this.t,d=this.dst(null,.1);if(c==='knife'){this.air(d,t,.16,1800,5200,2600,.12,3);this.tone(d,t+.05,.3,'sine',3950,3930,.035);this.tone(d,t+.05,.2,'sine',6120,6090,.02)}else if(c==='sniper'){this.noise(d,t+.05,.16,'bandpass',900,2100,2,.22);this.click(t+.24,1500,.3);this.click(t+.31,2300,.2)}else if(c==='pistol'){this.click(t+.08,2100,.22);this.noise(d,t+.13,.05,'bandpass',2600,3600,3,.2)}else{this.noise(d,t+.03,.09,'lowpass',900,400,1,.22);this.click(t+.13,1700,.27)}}
   knife0(k,at){if(!this.c)return;const t=this.t,d=this.dst(at,.1,2),j=.95+Math.random()*.1;d.gain.value=.55;if(k==='snap'){this.noise(d,t,.02,'bandpass',4200*j,3000,3,.9);this.tone(d,t,.05,'triangle',2900*j,2700*j,.13);this.tone(d,t+.004,.14,'sine',5300*j,5250*j,.05);this.noise(d,t+.012,.03,'bandpass',1500,900,2,.6)}else if(k==='flip'){this.noise(d,t,.014,'bandpass',5200*j,4200,4,.5);this.tone(d,t,.03,'triangle',3600*j,3300*j,.08);this.air(d,t,.16,900,2100*j,900,.35)}else if(k==='toss'){this.noise(d,t,.02,'bandpass',2600*j,1800,3,.35);this.air(d,t,.42,500,1500*j,600,.5)}else this.air(d,t,.3,700,1900*j,800,.5)}
   cut0(back){if(!this.c)return;const t=this.t,d=this.dst(null,.08);this.noise(d,t,.09,'lowpass',2300,260,1,1.1);this.noise(d,t+.01,.13,'bandpass',900,420,1.4,.8);this.tone(d,t,.09,'sine',150,52,.7);if(back)this.tone(d,t,.2,'sine',2350,2280,.25)}

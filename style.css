@@ -126,3 +126,6 @@ body.mob #turn{display:none;position:fixed;inset:0;z-index:30;background:var(--i
 #xset>div{--xh:clamp(104px,27vh,200px);width:min(760px,100%);grid-template-columns:minmax(0,1fr);scroll-padding-top:calc(var(--xh) + 8px)}#xset #xp{display:block;height:var(--xh)}#xset .acts{margin:0}#xundo:disabled{opacity:.4;cursor:default}
 #xpre{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}#xpre button{display:grid;justify-items:center;padding:0;overflow:hidden;font-size:13px;line-height:1.2;background:linear-gradient(#6f7c79 0 54px,#5a5e55 54px) top/100% 68px no-repeat}#xpre canvas{width:88px;height:68px;display:block}#xpre span{width:100%;padding:5px 2px 6px}
 #xpre .on{border-color:var(--och);box-shadow:0 0 0 1px var(--och)}#xpre .on span{background:var(--och);color:#211805}
+/* deathmatch: who has how many kills */
+#lead{display:none;position:absolute;top:18px;left:24px;list-style:none;padding:0;gap:4px;font-size:15px;font-weight:650}body.dm #lead{display:grid}#lead li{display:flex;justify-content:space-between;gap:24px;min-width:120px;padding:3px 10px;border-radius:4px;background:#0d1716a8}#lead b{font-variant-numeric:tabular-nums}#lead .me{background:var(--pl);color:var(--ink);text-shadow:none}
+body.mob #lead{display:none}

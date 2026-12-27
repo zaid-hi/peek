@@ -1,0 +1,46 @@
+// Deathmatch: you and three computer players, everyone against everyone, back in the fight a moment after dying.
+// The rest of the game knows one opponent (foe, foeS, bot in main.js). DM.use points those at one of the three, DM.each does something for all of them in turn.
+const DM={on:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:['Kane','Rio','Ash'],k:0,d:0,rt:0,safe:0,life:0,
+  use(q){const c=this.cur;if(c===q)return;if(c){c.gap=seenGap;c.seen=RD.seen;c.first=RD.first;c.step=stepF}this.cur=q;foe=q.a;foeS=q.s;bot=q.bot;seenGap=q.gap;RD.seen=q.seen;RD.first=q.first;stepF=q.step;SFX.who=q.who},
+  each(f){if(!this.on)return f();const keep=this.cur;for(const q of this.all){this.use(q);f(q)}this.use(keep)},
+  start(cfg){const M=MAPS[+cfg.map];if(!this.all.length)this.all=this.NAMES.map((name,i)=>({name,i,a:i?new Actor():foe,s:i?new Soldier():foeS,who:[1,3,4][i]}));
+    for(const q of this.all){if(!q.s.root.parent)W.scene.add(q.s.root);q.s.root.visible=true;q.s.col.value.set(S.enemy);q.bot=new Bot(q.a,+cfg.level,M);/* less waiting in corners than in a duel */q.bot.mood.hold*=.35;q.bot.onReload=()=>SFX.reload(q.a.g,q.a.p);Object.assign(q,{k:0,d:0,gap:1,seen:0,first:0,step:0,rt:0,tg:null,tT:0})}
+    this.on=true;this.cur=this.killer=null;this.k=this.d=this.life=0;this.safe=0;this.use(this.all[0]);document.body.classList.add('dm')},
+  off(){if(!this.on)return;for(const q of this.all)SFX.hush(q.who);this.use(this.all[0]);this.on=false;this.cur=null;SFX.who=1;for(const q of this.all.slice(1))q.s.root.visible=false;document.body.classList.remove('dm')},
+  // after round() has cleared the arena: everybody to a place of their own
+  begin(){for(const q of this.all)q.a.dead=true;me.dead=true;this.mine();this.safe=0;for(const q of this.all)this.back(q);const t=$('#tip').textContent;if(t)tipFor(t);this.board();
+    banner('Deathmatch','Everyone for themselves. First to '+G.cfg.dk+' kills. A kill heals you and fills your magazine.'+(+G.cfg.hs?' Headshots only, but knives still count.':''))},
+  living(but){return[me,...this.all.map(q=>q.a)].filter(a=>a!==but&&!a.dead)},
+  // somewhere far from the others and out of their sight
+  spot(who){const g=this.all[0].bot.grid,L=this.living(who),e=new V3();let b=[0,0],bs=-1e9;for(let n=0;n<70;n++){const i=Math.floor(Math.random()*g.f.length);if(g.f[i])continue;const[x,z]=g.at(i);if(fires&&fires.near(x,z,2.5))continue;let s=12;e.set(x,1.5,z);for(const a of L){const d=Math.hypot(a.p.x-x,a.p.z-z);s=Math.min(s,d);if(clear(a.eye(),e))s-=6}s+=Math.random();if(s>bs){bs=s;b=[x,z]}}return b},
+  place(a,lo){const[x,z]=this.spot(a);a.spawn(lo,x,z,Math.atan2(x,z));a.ar=armor()?100:0;a.hat=false},
+  mine(){this.place(me,loadout(2*this.life++,S.prim,S.sec));this.safe=1.2;this.killer=null;me.in.jump=0;if(+G.cfg.hs)me.nade=0;if(+S.ch)K.c=0;buf=buf2=0;rel=null;kHit=null;combo=0;stepM=0;hurtA=dirA=0;G.ks=0;RD.shots=RD.hits=RD.took=RD.dealt=0;V.held=false;V.show(me.g);acc=0},
+  back(q){const R=l=>l[Math.floor(Math.random()*l.length)];this.place(q.a,loadout(2*Math.floor(Math.random()*999),R(PRIM),R(SEC)));if(G.cfg.mode==='snipe')q.a.give([R(['awp','scout']),q.a.lo[1]]);q.a.nade=0;q.a.kk=R(KID);q.a.kcn=q.a.ktr=-1;q.s.revive();q.s.helmet(armor());q.s.walk(q.a,.016);q.bot.reset(1);this.forget(q.bot);q.tg=null;q.tT=0;q.gap=1;if(q===this.cur)seenGap=1},
+  // it has no idea where anybody is: every place is as likely as the next
+  forget(b){b.see=false;b.seen=b.lost=0;b.aimAt=undefined;b.last=null;b.pl=null;b.path=[];b.ang=-1;for(let k=0;k<b.F.n;k++)b.b[k]=Math.random();let s=0;for(const v of b.b)s+=v;for(let k=0;k<b.F.n;k++)b.b[k]/=s;b.top()},
+  heal(a){a.hp=Math.min(100,a.hp+this.HEAL);if(armor())a.ar=Math.min(100,a.ar+this.HEAL);if(a.relT<=0&&a.gi!==undefined)a.mags[a.gi]=a.G.mag},
+  tick(dt){if(G.st!=='live')return;if(this.safe>0)this.safe-=dt;if(me.dead&&(this.rt-=dt)<=0)this.mine();for(const q of this.all)if(q.a.dead&&(q.rt-=dt)<=0)this.back(q)},
+  // who this one is after: whoever it can see, and it stays with them while it can
+  target(q,dt){q.bot.age=Math.min(q.bot.age,30);/* the hurry at the end of a duel round is not for here */if((q.tT-=dt)>0&&q.tg&&!q.tg.dead)return q.tg;q.tT=.12;const a=q.a,e=a.eye(),h=new V3();let best=null,bd=1e9,near=null,nd=1e9;
+    for(const t of this.living(a)){const d=Math.hypot(t.p.x-a.p.x,t.p.z-a.p.z);if(d<nd){nd=d;near=t}if(Math.abs(wrap(Math.atan2(a.p.x-t.p.x,a.p.z-t.p.z)-a.yaw))>1.15)continue;if(!clear(e,h.set(t.p.x,t.p.y+lerp(1.7,1.24,t.cr),t.p.z))&&!clear(e,h.set(t.p.x,t.p.y+lerp(1.25,.85,t.cr),t.p.z)))continue;const w=d*(t===q.tg?.6:1);if(w<bd){bd=w;best=t}}
+    // somebody new: it has to react all over again
+    const n=best||(q.tg&&!q.tg.dead?q.tg:near)||q.tg||me;if(n!==q.tg){const old=q.tg;q.tg=n;const b=q.bot;if(best){b.see=false;b.seen=b.lost=0;b.aimAt=undefined}else if(old)this.forget(b)}return n},
+  // one of the three fires: the nearest body in the way takes it, yours or anybody's
+  shoot(){const s=this.cur,a=s.a;if(!a.canFire())return;const zm=+a.zoom,d=a.shoot(),o=a.eye(),wd=cast(o,d,200),wb=hitInfo.b,ax=hitInfo.ax,sg=hitInfo.s;let h=null,v=null;
+    for(const t of this.living(a)){const r=rayCaps(o,d,plainCaps(t),h?h.t:wd);if(r){h=r;v=t}}
+    const end=o.clone().addScaledVector(d,h?h.t:wd);foeShot(end,!h&&wb,ax,sg);for(const q of this.all)if(q!==s&&!q.a.dead)q.bot.hear(a.p,q.a===v);
+    if(!h||G.st!=='live'||v===me&&this.safe>0)return;const dm=+G.cfg.hs?(h.part==='head'?100:0):wear(v,rawDmg(a.g,h.part,h.t),a.G.arm,h.part);if(!dm)return;if(v===me){hurtMe(dm,d,h.part,a.g,zm===0);return}
+    const q=this.all.find(q=>q.a===v);v.hp-=dm;v.tag=Math.min(1,v.tag+.5);q.s.flinch(h.part,d);ju.blood(end,d,0);if(v.hp>0)return;
+    v.dead=true;SFX.hush(q.who);q.s.die(v.v,d,h.part,PUSH[a.g]||1);ju.feed(s.name,a.g,q.name,h.part==='head',0,'',GUNS[a.g].c==='sniper'&&!zm);this.fell(q);s.k++;this.heal(a);this.board()},
+  fell(q){q.d++;q.rt=1.4+Math.random()*1.2},
+  // called by finish(): 0 you got the one in foe, 1 you died
+  score(w){if(w===0){this.fell(this.cur);this.k++;if(!me.dead)this.heal(me);RD.shots=RD.hits=0}
+    else{this.d++;this.rt=1.7;const own=RD.by==='self';this.killer=own?null:this.cur;if(!own){this.cur.k++;this.heal(this.cur.a)}rel=null;kHit=null;trig=trig2=false;tipFor(own?'You burned in your own fire.':this.cur.name+' got you with the '+this.cur.a.G.n+'.')}this.board()},
+  rank(){return[{name:'You',k:this.k,d:this.d,me:1},...this.all].sort((a,b)=>b.k-a.k||a.d-b.d)},
+  board(){const r=this.rank(),o=r.find(q=>!q.me);G.sc=[this.k,o.k];put('#n1',o.name);$('#lead').replaceChildren(...r.map(q=>{const l=document.createElement('li'),b=document.createElement('b');l.textContent=q.name;b.textContent=q.k;l.append(b);if(q.me)l.className='me';return l}));if(G.st==='live'&&r[0].k>=+G.cfg.dk)this.end()},
+  title(){const i=this.rank().findIndex(q=>q.me);return i?'You came '+['','second','third','last'][i]:'You won the deathmatch'},
+  end(){G.st='over';G.lap=true;G.t=4.5;fx.mark.visible=false;const r=this.rank();tipN++;$('#tip').textContent=MOB?'':'Enter for the scoreboard';banner(this.title(),r.map(q=>q.name+' '+q.k).join(', '))},
+  // your bullet or blade is about to land: point foe at the living one nearest along it
+  aim(o,d,max){let b=null,t=max;for(const q of this.all)if(!q.a.dead){const h=rayCaps(o,d,q.s.caps,t);if(h){t=h.t;b=q}}if(b)this.use(b)},
+  // the living one closest to your crosshair, for the aim help on phones
+  look(){let b=null,m=9;const d=me.dir(),v=new V3();for(const q of this.all)if(!q.a.dead&&q.s.headAt){const a=v.copy(q.s.headAt).sub(view).normalize().angleTo(d);if(a<m&&clear(view,q.s.headAt)){m=a;b=q}}if(b)this.use(b)}};
