@@ -144,7 +144,14 @@ let hurtA=0,dirA=0,deadT=0,lowA=0,lowT=0;
 // red edges while your health is low: faint from 35, strong near nothing, with a slow heartbeat below 20
 function lowHp(dt){const h=me.hp,on=!me.dead&&h>0&&h<=35&&(G.st==='live'||G.st==='over'),to=on?.42+.5*(1-h/35):0;lowA+=(to-lowA)*(1-Math.exp(-dt*(on?7:4)));lowT+=dt;const b=h<20&&on&&!matchMedia('(prefers-reduced-motion:reduce)').matches?.82+.18*Math.pow(.5+.5*Math.sin(lowT*5.6),2):1,v=lowA<.005?0:Math.round(lowA*b*50)/50;if(T.low!==v){T.low=v;$('#low').style.opacity=v}}
 function botFire(){if(DM.on)return DM.shoot();const a=foe;if(!a.canFire())return;const zm=+a.zoom,d=a.shoot(),o=a.eye(),wd=cast(o,d,200),wb=hitInfo.b,ax=hitInfo.ax,sg=hitInfo.s,h=me.dead?null:rayCaps(o,d,plainCaps(me),wd),end=o.clone().addScaledVector(d,h?h.t:wd);foeShot(end,!h&&wb,ax,sg);if(h){const dm=+G.cfg.hs?(h.part==='head'?100:0):wear(me,rawDmg(a.g,h.part,h.t),a.G.arm,h.part);if(dm)hurtMe(dm,d,h.part,a.g,zm===0)}}
-function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());if(!foe.G.quiet)fx.flashFoe(m);fx.tracer(m,end,.016);SFX.shot(foe.g,m);if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
+function following(q){
+  return DM.team&&DM.ally(q)&&q.name&&!q.a.dead&&me.dead&&G.st==='live'&&deadT>.55;
+}
+function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;if(following(DM.cur)&&V.name===foe.g){
+    foe.since=0;foe.gapT=foe.G.gap;V.fire();
+    if(+S.vm)fx.flashMe(HOLD[foe.g].fl);
+  }
+  foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());if(!foe.G.quiet)fx.flashFoe(m);fx.tracer(m,end,.016);SFX.shot(foe.g,m);if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
 
 /* ---------- rounds ---------- */
 function startMatch(cfg){DM.off();T['#n1']=undefined;tally();G.lap=G.cnt=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(!$('#kit').hidden)kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room?6:big?3:0),cfg.range);
@@ -214,7 +221,9 @@ const net=new Net({ready(first){if(first){noJoin();$('#err').textContent='';if(n
     else if(m.k==='h'&&m.r===G.r&&fin(m.v)&&isFinite(m.d)){const d=okHit(m);if(d)hurtMe(d,new V3(...m.v),okP(m),m.g==='kar'&&foe.kn===1?foe.kk:okG(m.g),m.z===0)}
     else if(m.k==='dead'&&G.st==='live'&&m.r===G.r&&!foe.dead&&fin(m.v)){foeDies(new V3(...m.v),okP(m));if(net.isHost)judge(0)}
     else if(m.k==='f'&&fin(m.e)&&!foe.dead){Crowd.drop(m.spec);foeShot(new V3(...m.e),m.w,clamp(m.n&&m.n[0]|0,0,2),m.n&&m.n[1]<0?-1:1);}
-    else if(m.k==='kn'){const a=clamp(m.a|0,0,4);if(foe.kn===2){if(a<4)foeS.slash(2);return}if(!foe.dead){if(a<4){foeS.slash(a);SFX.swing(a,foe.p)}else SFX.knife('flip',foe.p)}}
+    else if(m.k==='kn'){const a=clamp(m.a|0,0,4);if(foe.kn===2){if(a<4)foeS.slash(2);return}if(!foe.dead){
+      if(following(DM.cur)&&foe.kn===1&&V.name===foe.kk){if(a<4)V.attack(a);else V.look()}
+      if(a<4){foeS.slash(a);SFX.swing(a,foe.p)}else SFX.knife('flip',foe.p)}}
     else if(m.k==='mo'&&m.r===G.r&&fires&&fin(m.p)&&fin(m.v)&&!foe.nadeU&&!+G.cfg.hs&&Math.hypot(m.p[0]-foe.p.x,m.p[1]-foe.p.y-1.5,m.p[2]-foe.p.z)<4){foe.nadeU=1;fires.throwIt(new V3(...m.p),new V3(...m.v).clampLength(0,30),1,m.s|0,Math.min(.15,(net.ping||0)/2000));foeS.slash(2);SFX.throwIt&&SFX.throwIt(foe.p)}
     else if(m.k==='rl'){foe.relT=foe.G.rel;SFX.reload(foe.g,foe.p)}}});
 // the word to start took half a ping to get here, so count from when it was said: both can shoot at the same moment
@@ -240,7 +249,7 @@ function simTick(dt){const freeze=G.st==='count',I=me.in;if(G.st==='end')return;
   if(fires)fires.tick(dt);fire(dt);
   if(DM.on&&!DM.team)DM.tick(dt);
   DM.each(q=>{if(bot){bot.tick(dt,q?DM.target(q,dt):me,G.st==='live');if(G.st==='live'&&!q)botMol(dt);if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.land){SFX.land(foe.p);foe.land=0}}}
-  else if(net.live){foe.relT=Math.max(0,foe.relT-dt);if(foe.ground)foe.step+=foe.speed*dt}
+  else if(net.live){foe.pstep=foe.step;foe.since+=dt;foe.gapT=Math.max(0,foe.gapT-dt);foe.relT=Math.max(0,foe.relT-dt);if(foe.ground)foe.step+=foe.speed*dt}
   if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15)}if(foe.step<stepF)stepF=0})}
 function loop(t){requestAnimationFrame(loop);if(PIC.q.length||ENG.want)PIC.tick();prevTick();const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;run(dt)}
 function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
@@ -248,10 +257,9 @@ function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
   if(MOB)TOUCH.frame();
   const k=acc/TICK;
   const mate=DM.team&&DM.all[2];
-  const follow=mate&&mate.name&&!mate.a.dead&&me.dead&&G.st==='live'&&deadT>.55;
+  const follow=following(mate);
   if(mate?.shade)for(const mesh of mate.shade)mesh.visible=!!mate.name&&!mate.a.dead&&!follow;
-  if(follow)put('#following','Spectating · '+mate.name);
-  $('#following').hidden=!follow;
+
   if(!G.on){if(showing)showcase(dt);else if(foeS){foeS.walk(foe,dt);const M=MAPS[G.mapI],a=2.5+Math.sin(now()*.00016)*.35-.55,f=foe.p,rx=innerWidth>900?-.72:innerWidth>700&&innerWidth>innerHeight?-775/innerHeight:0;vA.set(f.x-Math.sin(a)*2.9,f.y+1.15,f.z-Math.cos(a)*2.9);cam.position.copy(vA);vB.set(f.x,f.y+1.42,f.z);const r=new V3(Math.cos(a),0,-Math.sin(a)).multiplyScalar(-rx);cam.fov=46;cam.lookAt(vB.add(r));cam.updateProjectionMatrix()}}
   else if(!idle){
     if(DM.team)DM.each(q=>{if(!foe.dead)q.remote.apply(foe)});else if(net.live&&!foe.dead)remote.apply(foe);if(LUX[foe.kk])luxPaint('foe',foe.kk,net.live?FINU.kfoe.value:0);
@@ -263,9 +271,16 @@ function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
     if(follow){mate.a.eye(view,1);yaw=mate.a.yaw;pitch=mate.a.pitch;roll=0}
     cam.position.copy(view);cam.rotation.set(pitch,yaw,roll,'YXZ');if(+S.cm&&!me.dead&&!me.zoom&&V.punch)cam.translateZ(V.punch.z||0);const tf=vfov(me.zoom?me.G.scope[me.zoom-1]:S.fov)+(me.zoom?0:fa);cam.fov=me.zoom||me.zoomT<.12?lerp(cam.fov,tf,1-Math.exp(-dt*55)):tf;cam.updateProjectionMatrix();
     SFX.ear(view,yaw,pitch);if(G.st==='live')DM.each(q=>{if(!DM.ally(q))sight(dt)})}
+  if(follow){
+    const a=mate.a,weapon=a.kn===2?'Molotov':a.kn?KNAME[a.kk]:a.relT>0?'Reloading':a.G.n;
+    put('#following','Spectating · '+mate.name+' · '+weapon+' · '+Math.ceil(a.hpSeen)+' HP');
+  }
+  if($('#following').hidden===!!follow)$('#following').hidden=!follow;
   cam.updateMatrixWorld();fx.tick(idle?0:dt);kfx&&kfx.tick(idle?0:dt);ju.tick(idle?0:slowT>0?dt*.35:dt,post.rt.height*.5/Math.tan(cam.fov*D2R/2));if(fires){fires.draw(idle?0:dt,k);MOL.glow(V,fx.vl)}
-  const scoped=G.on&&!!me.zoom;$('#scope').hidden=!scoped;if(scoped){const q=Math.min(5,Math.max(0,me.spread()-.004)*70);if(Math.abs(q-scB)>.15){scB=q;$('#scope').style.setProperty('--b',q.toFixed(1)+'px')}}const hands=G.on?!me.dead&&!scoped:showing;motes.tick(idle?0:dt,cam.position,post.rt.height);
-  if(hands){if(G.on)V.update(me,idle?0:dt,mdx/Math.max(dt,.004)*.0166,mdy/Math.max(dt,.004)*.0166,k);V.root.quaternion.copy(cam.quaternion);V.root.visible=!!+S.vm||!!showing;vcam.quaternion.copy(cam.quaternion);if(frame%6===0||me.pp.distanceToSquared(me.p)>0)vsunT=cast(cam.position,W.sd,40)<40?.05:1;vsun.intensity=lerp(vsun.intensity,W.sun.intensity*vsunT,Math.min(1,dt*12));vsun.position.copy(W.sd).multiplyScalar(2).add(_vc.set(.03,-.12,-.36).applyQuaternion(cam.quaternion));vsun.target.position.copy(_vc);if(!idle){V.root.updateMatrixWorld(true);fx.hands(V.kn?null:V.muzzle(_vm),V.kn?0:V.heat,dt)}}
+  const scoped=G.on&&!!me.zoom;$('#scope').hidden=!scoped;if(scoped){const q=Math.min(5,Math.max(0,me.spread()-.004)*70);if(Math.abs(q-scB)>.15){scB=q;$('#scope').style.setProperty('--b',q.toFixed(1)+'px')}}const hands=G.on?(follow||!me.dead)&&!scoped:showing;motes.tick(idle?0:dt,cam.position,post.rt.height);
+  if(hands){
+    if(follow)V.update(mate.a,dt,0,0,1);
+    else if(G.on)V.update(me,idle?0:dt,mdx/Math.max(dt,.004)*.0166,mdy/Math.max(dt,.004)*.0166,k);V.root.quaternion.copy(cam.quaternion);V.root.visible=!!+S.vm||!!showing;vcam.quaternion.copy(cam.quaternion);if(frame%6===0||me.pp.distanceToSquared(me.p)>0)vsunT=cast(cam.position,W.sd,40)<40?.05:1;vsun.intensity=lerp(vsun.intensity,W.sun.intensity*vsunT,Math.min(1,dt*12));vsun.position.copy(W.sd).multiplyScalar(2).add(_vc.set(.03,-.12,-.36).applyQuaternion(cam.quaternion));vsun.target.position.copy(_vc);if(!idle){V.root.updateMatrixWorld(true);fx.hands(V.kn?null:V.muzzle(_vm),V.kn?0:V.heat,dt)}}
   Crowd.tick(dt);post.begin();
   if(follow)mate.s.root.visible=false;
   R.render(W.scene,cam);

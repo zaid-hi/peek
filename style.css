@@ -175,3 +175,6 @@ body.mob #score{pointer-events:auto;touch-action:none}body.mob #board{top:50%;le
 #stands button{position:absolute;right:8px;top:14px}
 #following{z-index:8;bottom:15%;left:50%;transform:translateX(-50%);color:#65e6ff;pointer-events:none}
 #audience{color:#71efbb}
+
+#following:not([hidden]) ~ #hud :is(#sl,#am,#hp){display:none}
+#following{width:max-content;max-width:94%;text-align:center;bottom:5%}
