@@ -104,10 +104,15 @@ const Town={
   // wall pieces around the openings
   const rows=[...new Set(cut.map(c=>c.row))];let yb=0;for(const y of rows){const R=cut.filter(c=>c.row===y),a=Math.min(...R.map(c=>c.y0)),b=R[0].y1;this.pane(T,F,wall,0,len,yb,a,0);let u=0;for(const c of R){this.pane(T,F,wall,u,c.u0,a,b,0);if(c.y0>a)this.pane(T,F,wall,c.u0,c.u1,a,c.y0,0);u=c.u1}this.pane(T,F,wall,u,len,a,b,0);yb=b}
   this.pane(T,F,wall,0,len,yb,h,0);
-  for(const c of cut){const q=r(),s={...st,closed:!c.door&&q<.28,open:q>=.28&&q<.8&&!c.door,bars:!c.door&&q>=.8};this.hole(T,F,c.u0,c.u1,c.y0,c.y1,wall,s);
+  for(const c of cut){const q=r(),s={...st,closed:!c.door&&q<.28,open:q>=.28&&q<.8&&!c.door,bars:!c.door&&q>=.8};c.watch=s.open&&c.row===4.75;this.hole(T,F,c.u0,c.u1,c.y0,c.y1,wall,s);
    if(c.door){const a=c.u0-.55,b=c.u1+.55;this.slab(T,F,'trim',a,b,c.y0-.2,c.y0-.04,0,.95,.5);for(const u of[a+.15,b-.27])this.slab(T,F,'trim',u,u+.12,c.y0-.42,c.y0-.2,0,.6,.5);this.rail(T,F,a+.02,b-.02,c.y0-.04,.93);for(let u=a+.22;u<b-.15;u+=.3+r()*.4)if(r()<.62){const z=1+r()*.35,f=r()<.5?'bush':'flower';T.put('pot',F,u,c.y0-.04,.74,0,z);T.put(f,F,u,c.y0-.04,.74,.01+r()*6,z*1.1)}}
    else if(r()<.26)T.put('ac',F,(c.u0+c.u1)/2+(r()-.5)*.2,c.y0-1.16)
-   else if(r()<.3)for(const u of[.2,.5,.8])if(r()<.8){T.put('pot',F,c.u0+(c.u1-c.u0)*u,c.y0,.09,0,.5);T.put(r()<.6?'flower':'bush',F,c.u0+(c.u1-c.u0)*u,c.y0,.09,.01+r()*6,.72)}}
+   else if(r()<.3)for(const u of[.2,.5,.8])if(r()<.8){c.watch=false;T.put('pot',F,c.u0+(c.u1-c.u0)*u,c.y0,.09,0,.5);T.put(r()<.6?'flower':'bush',F,c.u0+(c.u1-c.u0)*u,c.y0,.09,.01+r()*6,.72)}}
+  // One unobstructed window per inward-facing facade.
+  if(T.M===MAPS[0]&&n[0]*x0+n[1]*z0<0){
+   const c=cut.find(c=>c.watch);
+   if(c)Crowd.add(T.g,F,(c.u0+c.u1)/2,c.y0);
+  }
   // a string course and a drainpipe
   this.slab(T,F,'trim',0,len,4.28,4.42,-.02,.06,.5);if(len>4&&r()<.75){const u=r()<.5?.22:len-.22;const at=(d,y)=>[F.o[0]+F.u[0]*u+n[0]*d,y,F.o[1]+F.u[1]*u+n[1]*d];T.spout(at(.1,.2),at(.1,h-.62),at(-.06,h-.42),.05,FAR);for(let y=4.6;y<h-.7;y+=1.9)this.slab(T,F,'iron',u-.075,u+.075,y,y+.035,0,.16)}},
  // sides: which faces can be seen, as [nx,nz]
@@ -134,4 +139,62 @@ const Town={
    // gable end
    const y0=h-.02,y1=h+H-th+.02;T.tri('h'+T.hi,[P(-A,y0,s*(Bn-g)),P(A,y0,s*(Bn-g)),P(0,y1,s*(Bn-g))],D(0,0,s));for(const t of[1,-1])T.tri('h'+T.hi,[P(t*A,y0,s*(Bn-g)),P(t*A,h+H*e/X-th+.02,s*(Bn-g)),P(0,y1,s*(Bn-g))],D(0,0,s))}
   const r=this.r;if(r()<.8){const cx=x+(r()-.5)*w*.4,cz=z+(r()-.5)*d*.4;this.box(T,'cap',[cx-.28,h,cz-.28],[cx+.28,h+H+.75,cz+.28],.4);this.box(T,'trim',[cx-.36,h+H+.75,cz-.36],[cx+.36,h+H+.84,cz+.36]);T.aerial(cx+.1,h+H+.8,cz,1.5+r(),r()*3)}}
+};
+
+// Decorative targets stay outside the player, bot and scoring systems.
+const Crowd={
+ people:[],ray:new THREE.Raycaster(),time:0,
+ clear(){this.people.length=0},
+ add(group,F,u,y){
+  const id=this.people.length,[nx,nz]=F.n;
+  const x=F.o[0]+F.u[0]*u,z=F.o[1]+F.u[1]*u;
+  if(nx?Math.abs(x)>9||Math.abs(z)>12:Math.abs(z)>14||Math.abs(x)>7)return;
+  const shirt=[0xe5a739,0x439995,0xede2c7,0x8571ac][id%4],skin=[0xb86c44,0xe3a579,0x905238][id%3],hair=0x302328;
+  // Bake the rounded parts into one mesh per person.
+  const pos=[],colors=[];
+  const part=(color,x,y,z,w,h,d,tilt=0)=>{
+   const geo=new THREE.SphereGeometry(1,12,8).scale(w,h,d).rotateX(tilt).translate(x,y,z);
+   const p=geo.attributes.position,c=new THREE.Color(color);
+   for(const i of geo.index.array){pos.push(p.getX(i),p.getY(i),p.getZ(i));colors.push(c.r,c.g,c.b)}
+   geo.dispose()
+  };
+  part(shirt,0,.19,.055,.245,.32,.15,.22);
+  part(skin,0,.47,.12,.09,.13,.085);
+  part(skin,0,.61,.16,.143,.18,.149);
+  part(hair,0,.714,.13,.154,.11,.16);
+  part(skin,0,.57,.301,.031,.039,.032);
+  for(const s of[-1,1]){
+   part(hair,s*.054,.615,.299,.018,.014,.009);
+   part(skin,s*.14,.59,.15,.027,.045,.03);
+   part(shirt,s*.224,.256,.085,.084,.19,.087,-.25);
+   part(skin,s*.238,.115,.204,.068,.073,.152);
+   part(skin,s*.215,.094,.337,.073,.065,.077)
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+  this.mat??=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88});
+  const m=new THREE.Mesh(geo,this.mat);
+  m.userData={own:true,id,down:null};m.position.set(x,y,z);m.rotation.order='YXZ';m.rotation.y=Math.atan2(nx,nz);
+  group.add(m);this.people.push(m)
+ },
+ reset(){for(const m of this.people){m.visible=true;m.userData.down=null;m.scale.y=1}},
+ drop(id){if(Number.isInteger(id)){const m=this.people[id];if(m&&m.userData.down===null)m.userData.down=0}},
+ hit(o,d,max){
+  if(!this.people.length)return null;
+  this.ray.set(o,d);this.ray.far=max;
+  const h=this.ray.intersectObjects(this.people,false).find(h=>h.object.userData.down===null);
+  if(h)this.drop(h.object.userData.id);
+  return h
+ },
+ tick(dt){
+  this.time+=dt;
+  for(const m of this.people){
+   const a=m.userData;if(!m.visible)continue;
+   if(a.down===null){m.rotation.z=.065*Math.sin(this.time*1.4+a.id*3);continue}
+   a.down+=dt;
+   const t=Math.min(1,a.down/.32);
+   m.rotation.z=t*.65;m.scale.y=Math.max(.01,1-t*t);m.visible=t<1
+  }
+ }
 };
