@@ -120,7 +120,7 @@ const foeN=()=>DM.on?DM.cur.name:$('#n1').textContent;
 function landed(dm,head,g){mark(head,false);RD.hits++;RD.dealt=(RD.dealt||0)+Math.min(dm,Math.max(0,net.live?(foe.hpSeen??100):foe.hp));LH={g,head};LH.at=now();if(dm)ju.number(dm,head,!net.live&&dm>=foe.hp&&!head)}
 let LH={},slowT=0;const fovP=new Spr(13,.62);
 // bullets and blades still move somebody who is already down
-function bodyShot(o,d,max,pow){if(DM.on){for(const q of DM.all)if(q.a.dead&&q.s.fall){const t=q.s.shove(o,d,max,pow);if(t){ju.blood(_vb.copy(o).addScaledVector(d,t),d,0);return t}}return 0}const t=foe.dead&&foeS.fall?foeS.shove(o,d,max,pow):null;if(t===null)return 0;ju.blood(_vb.copy(o).addScaledVector(d,t),d,0);return t}
+function bodyShot(o,d,max,pow){if(DM.on){for(const q of DM.all)if((!DM.team||q.name)&&q.a.dead&&q.s.fall){const t=q.s.shove(o,d,max,pow);if(t){ju.blood(_vb.copy(o).addScaledVector(d,t),d,0);return t}}return 0}const t=foe.dead&&foeS.fall?foeS.shove(o,d,max,pow):null;if(t===null)return 0;ju.blood(_vb.copy(o).addScaledVector(d,t),d,0);return t}
 const _vb=new V3();
 function tryFire(){if(!hot()||me.dead||me.kn)return;if(me.ammo===0&&me.relT<=0){if(buf){SFX.dry();buf=0}reload();return}if(!me.canFire())return;buf=0;
   const zoomed=me.zoom,air=!me.ground,d=me.shoot(),o=view.clone(),wd=cast(o,d,200),wb=hitInfo.b,ax=hitInfo.ax,sg=hitInfo.s,live=G.st==='live';if(DM.on){DM.aim(o,d,wd);DM.safe=0}const h=DM.ally(DM.cur)||foe.dead||!live?null:rayCaps(o,d,foeS.caps,wd),bt=h?0:bodyShot(o,d,wd,PUSH[me.g]||1);if(live){ST.shots++;RD.shots++}
@@ -168,7 +168,7 @@ function over(w,why){G.st='over';/* with the 1.5 s countdown: about 3.5 s from a
   tipN++;$('#tip').textContent=done?me.dead?'Press Enter for the scoreboard':'It is over. Shoot, hop, inspect. Enter for the scoreboard':'';banner(done?G.sc[0]>G.sc[1]?'You won the duel':'You lost the duel':w===0?'Round won':w===1?'Round lost':'Draw',p);if(w===0&&!why&&RD.part!=='self')$('#ban').classList.add('late');/* first the fall, then the words */hud()}
 function next(){if(DM.on&&!DM.team){matchEnd();return}const to=+G.cfg.to;if(G.sc[0]>=to||G.sc[1]>=to){matchEnd();return}if(net.live){if(net.isHost){net.tx({k:'round',r:G.r+1});round(G.r+1)}else G.t=9}else round(G.r+1)}
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
-function matchEnd(){G.st='end';banner('');buy(0);if(fires)for(const f of fires.fire)if(f&&f.on)fires.out(f);/* or it crackles on behind the scoreboard */const win=G.sc[0]>G.sc[1];if(document.pointerLockElement)document.exitPointerLock();locked=false;document.body.classList.remove('free');$('#eh').textContent=DM.team?(win?'Your team won':'Your team lost'):DM.on?DM.title():win?'You won the duel':'You lost the duel';$('#es').textContent=DM.team?G.sc.join(' to ')+' with '+DM.all[2].name:DM.on?DM.rank().map(q=>q.name+' '+q.k).join(', ')+'. You died '+DM.d+(DM.d===1?' time.':' times.')+DM.tie():G.sc.join(' to ')+' against '+$('#n1').textContent+', '+MAPS[G.mapI].name;
+function matchEnd(){G.st='end';banner('');buy(0);if(fires)for(const f of fires.fire)if(f&&f.on)fires.out(f);/* or it crackles on behind the scoreboard */const win=G.sc[0]>G.sc[1];if(document.pointerLockElement)document.exitPointerLock();locked=false;document.body.classList.remove('free');$('#eh').textContent=DM.team?(win?'Your team won':'Your team lost'):DM.on?DM.title():win?'You won the duel':'You lost the duel';$('#es').textContent=DM.team?G.sc.join(' to ')+(DM.all[2].name?' with '+DM.all[2].name:' · Solo'):DM.on?DM.rank().map(q=>q.name+' '+q.k).join(', ')+'. You died '+DM.d+(DM.d===1?' time.':' times.')+DM.tie():G.sc.join(' to ')+' against '+$('#n1').textContent+', '+MAPS[G.mapI].name;
   const o=avg(ST.off),t=avg(ST.react),ac=ST.shots?ST.hits/ST.shots*100:null,hs=ST.hits?ST.heads/ST.hits*100:null;let B={};try{B=JSON.parse(localStorage.getItem('peek-best')||'{}')}catch(e){}
   const rows=[['Accuracy',ac,'%',1,0],['Hits to the head',hs,'%',1,0],['Crosshair off the head at first sight',o,'°',-1,1],['First sight to first hit',t,' ms',-1,0]];$('#et').replaceChildren(...rows.map(([n,v,u,s,d],i)=>{if(v!==null&&ST.shots>=8&&(B[i]===undefined||(v-B[i])*s>0))B[i]=v;const r=document.createElement('tr'),f=x=>x===null||x===undefined?'None yet':x.toFixed(d)+u;for(const[t,x]of[['th',n],['td',f(v)],['td',f(B[i])]]){const c=document.createElement(t);c.textContent=x;r.append(c)}return r}));try{localStorage.setItem('peek-best',JSON.stringify(B))}catch(e){}
   $('#ec').textContent=o!==null&&o>7?'Work on this: keep your crosshair at head height on the corner they will step out from.':ac!==null&&ac<20&&ST.shots>15?'Work on this: stop moving before you fire, and shoot in short bursts.':hs!==null&&hs<25&&ST.hits>5?'Work on this: aim higher. Four in five of your hits landed below the head.'.replace('Four in five',Math.round(100-hs)+'%'):'';
@@ -317,12 +317,43 @@ document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{cons
 document.querySelectorAll('.sw button').forEach(b=>b.style.setProperty('--c',b.dataset.v));
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;lobby()});
 function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)});$('#bot').hidden=tab!=='bot';$('#friend').hidden=tab!=='friend';$('#lvrow').hidden=tab!=='bot';modes();title(net.live&&net.isHost&&!G.on?net.foe+' is here':'');const joining=!!coming&&!net.live,on=!!net.code||joining;$('#enter').hidden=on;$('#lobby').hidden=!on;$('#setup').hidden=tab==='friend'&&on&&!net.isHost;
-  $('#krow').hidden=false;if(on){$('#leave').textContent=joining?'Cancel':'Leave';$('#lt').textContent=joining?'Joining your friend. This takes a few seconds.':net.live?(net.isHost?net.foe+' is here. Pick the rules and start.':'Connected to '+net.foe+'. They start the duel, then you press Play.'):sent||(WEB?'Send the link to your friend. They join by opening it, or with this code:':'Send this code to your friend. They type it in under Friend.');$('#code').textContent=net.code;$('#code').hidden=$('#copy').hidden=net.live||joining;$('#begin').hidden=!(net.live&&net.isHost);$('#begin').textContent=net.room?'Start 2v2':'Start duel';
-  if(net.room){
-    const names=net.room.names,n=names.filter(Boolean).length,[a,b,c,d]=names.map(x=>x||'Open');
-    $('#lt').textContent=n+'/4 · '+a+' + '+b+' vs '+c+' + '+d+(n<4?' · Share this code':net.isHost?'':' · Waiting for host');
-    $('#code').hidden=$('#copy').hidden=n===4;
-  }}}
+  if(on&&tab==='friend'&&!$('#mainm').classList.contains('waiting'))$('#menu').scrollTop=0;
+  $('#mainm').classList.toggle('waiting',tab==='friend'&&on);
+  if(!on)return;
+  const team=net.room,host=net.isHost;
+  const names=team?team.names:host?[net.name,net.live?net.foe:null]:[net.foe,net.name];
+  const meId=team?team.id:host?0:1,n=names.filter(Boolean).length;
+  const mode=team?(n===3?'2v1':'2v2'):'duel';
+  $('#roomTitle').textContent=joining?'Joining room…':team?'Team room':'Duel room';
+  $('#count').textContent=joining?'':n+' / '+names.length+' players';
+  $('#sides').hidden=joining;
+  $('#sides').replaceChildren(...[0,1].map(side=>{
+    const col=document.createElement('div'),size=names.length/2;
+    const label=document.createElement('b');
+    label.textContent=(meId<size?0:1)===side?(team?'Your team':'You'):(team?'Rivals':'Opponent');
+    col.append(label);
+    for(let i=side*size;i<(side+1)*size;i++){
+      const row=document.createElement('div'),tag=document.createElement('small');
+      row.textContent=names[i]||'Open seat';
+      if(!names[i])row.className='vacant';
+      tag.textContent=[team&&i===meId?'You':'',i===0?'Host':''].filter(Boolean).join(' · ');
+      if(tag.textContent)row.append(tag);
+      col.append(row);
+    }
+    return col;
+  }));
+  $('#code').textContent=net.code;
+  $('#inviteRow').hidden=joining||n===names.length;
+  $('#leave').textContent=joining?'Cancel':'Leave';
+  $('#begin').hidden=joining||!host;
+  $('#begin').disabled=!net.live;
+  $('#begin').textContent=team&&n<3?'Start match':'Start '+mode;
+  $('#lt').textContent=joining?'Connecting to the host…':
+    team&&n<3?(n===1?'Invite two more players to start.':'Invite one more player to start.'):
+    !team&&n<2?'Share the link or room code with a friend.':
+    !host?'Waiting for the host to start. Press Play when prompted.':
+    n===3?'Start 2v1 now or invite a fourth for 2v2.':'Everyone’s here. Start when you’re ready.';
+}
 let keyLock=false;async function full(){if(TEST)return;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(navigator.keyboard&&navigator.keyboard.lock){await navigator.keyboard.lock([...new Set(['ControlLeft','ControlRight','KeyW','KeyS','KeyD','KeyA','KeyR','KeyC','KeyF','KeyB','KeyQ','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Space','Tab','ShiftLeft',...BIND.codes()])]);keyLock=true}}catch(e){}}
 const cfg=()=>({dm:S.gm==='dm'&&tab==='bot'?1:0,dk:+S.dk,mode:S.mode,map:+S.map,to:+S.to,hs:+S.hs,ar:+S.ar,level:+S.level,bh:+S.bh,seed:1+Math.floor(Math.random()*1e8)});
 async function enter(f){SFX.init();const l=lock();f();full();await l;need()}
@@ -333,7 +364,7 @@ function need(){setTimeout(()=>{if(G.on&&!locked&&G.st!=='end'){if($('#pause').h
 function blocked(){const r=refused();$('#pfree').hidden=!r;if(r){$('#resume').classList.remove('big');$('#resume').textContent='Try the mouse again';$('#pfree').focus();$('#ph').textContent='This browser is holding your mouse';$('#pp').textContent='It looks like a preview or built-in browser, and those do not let games use the mouse. For proper aim, open Peek in Chrome or Edge. Or play here without it: move the mouse to turn, and hold it near an edge to keep turning.'}else if($('#resume').textContent!=='Play'){$('#resume').classList.add('big');$('#resume').textContent='Resume';$('#ph').textContent='Click to take the mouse';$('#pp').textContent='Browsers wait about a second after Esc before a game can use the mouse again. Press Resume.'}}
 $('#kopen').onclick=()=>kit(true);$('#kdone').onclick=()=>kit(false);
 $('#play').onclick=()=>{net.leave();enter(()=>startMatch(cfg()))};$('#range').onclick=()=>{net.leave();enter(()=>startMatch({...cfg(),dm:0,range:1,mode:'own',map:1,hs:0}))};
-$('#begin').onclick=()=>{if(net.live)enter(()=>{const c=cfg(),old=c.map>=net.maps;if(old)c.map=0;net.tx({k:'go',c});startMatch(c);if(old)tipFor('Your friend has an older page without that arena, so this is Courtyard. Reloading their page fixes it.')})};
+$('#begin').onclick=()=>{if(net.live&&net.isHost)enter(()=>{const c=cfg(),old=c.map>=net.maps;if(old)c.map=0;net.tx({k:'go',c});startMatch(c);if(old)tipFor('Your friend has an older page without that arena, so this is Courtyard. Reloading their page fixes it.')})};
 $('#again').onclick=again;/* Enter still held from skipping the last kill is not a yes */$('#end').addEventListener('keydown',e=>{if(e.repeat&&e.key==='Enter')e.preventDefault()});$('#harder').onclick=()=>{if(G.st!=='end'||!canUp())return;G.cfg.level=+G.cfg.level+1;rematch()};
 // the first visit: one button, the rest of the menu behind the other
 const firstUp=on=>{$('#first').hidden=!on;$('#mainm').hidden=on;document.querySelectorAll('#menu>.foot,#menu>details').forEach(e=>e.hidden=on)};
@@ -345,13 +376,13 @@ $('#pfree').onclick=()=>{SFX.init();free=true;freeOn()};
 const nm=()=>{S.name=cleanName($('#nm').value,'');save();return S.name||'Player'};
 const busy=async(b,t,f)=>{const o=b.textContent;$('#err').textContent='';b.disabled=true;b.textContent=t;try{await f()}catch(e){$('#err').textContent=e.message||'Something went wrong. Try again.'}b.disabled=false;b.textContent=o;lobby()};
 // Invites. Phones open their own share sheet, computers copy the link. If the browser refuses, the button for it is right there.
-const WEB=location.protocol.startsWith('http'),SHEET=MOB&&WEB&&!!navigator.share,INV=SHEET?'Send invite':WEB?'Copy link':'Copy code';let sent='';$('#copy').textContent=INV;
+const WEB=location.protocol.startsWith('http'),SHEET=MOB&&WEB&&!!navigator.share,INV=SHEET?'Send invite':WEB?'Copy link':'Copy code';$('#copy').textContent=INV;
 async function invite(){const code=net.code,t=WEB?location.origin+location.pathname+'?join='+code:code,b=$('#copy');$('#err').textContent='';
-  if(SHEET)try{await navigator.share({title:'Peek',text:net.room?'Join my 2v2 in Peek':'Duel me in Peek',url:t});sent='Waiting for your friend to open the link. They can also type this code:';lobby();return}catch(e){if(e&&e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(t);sent=WEB?'Link copied. Paste it to your friend. They join by opening it, or with this code:':'Code copied. Send it to your friend. They type it in under Friend.';b.textContent=WEB?'Link copied':'Code copied';setTimeout(()=>b.textContent=INV,1600)}
-  catch(e){sent='';if(net.code)$('#err').textContent='Press '+INV+', or read out the code.'}lobby()}
-$('#hostTeam').onclick=()=>{SFX.init();noJoin();busy($('#hostTeam'),'Creating',async()=>{sent='';if(await net.host(nm(),true))invite()})};
-$('#host').onclick=()=>{SFX.init();noJoin();busy($('#host'),'Creating',async()=>{sent='';if(await net.host(nm()))invite()})};
+  if(SHEET)try{await navigator.share({title:'Peek',text:net.room?'Join my team room in Peek':'Duel me in Peek',url:t});lobby();return}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t);b.textContent=WEB?'Link copied':'Code copied';setTimeout(()=>b.textContent=INV,1600)}
+  catch(e){if(net.code)$('#err').textContent='Press '+INV+', or read out the code.'}lobby()}
+$('#hostTeam').onclick=()=>{SFX.init();noJoin();busy($('#hostTeam'),'Creating',async()=>{if(await net.host(nm(),true))invite()})};
+$('#host').onclick=()=>{SFX.init();noJoin();busy($('#host'),'Creating',async()=>{if(await net.host(nm()))invite()})};
 $('#chal').onclick=()=>{tab='friend';lobby();if(coming||net.live)return;if(net.code)invite();else $('#host').click()};
 $('#nm').onchange=()=>net.rename(nm());
 // Joining, from a link or a typed code. coming: the attempt under way

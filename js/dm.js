@@ -2,7 +2,7 @@
 // The rest of the game knows one opponent (foe, foeS, bot in main.js). DM.use points those at one of the three, DM.each does something for all of them in turn.
 const DM={on:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:['Kane','Rio','Ash'],k:0,d:0,rt:0,safe:0,life:0,
   use(q){const c=this.cur;if(c===q)return;if(c){c.gap=seenGap;c.seen=RD.seen;c.first=RD.first;c.step=stepF}this.cur=q;foe=q.a;foeS=q.s;bot=q.bot;seenGap=q.gap;RD.seen=q.seen;RD.first=q.first;stepF=q.step;SFX.who=q.who},
-  each(f){if(!this.on)return f();const keep=this.cur;for(const q of this.all){this.use(q);f(q)}this.use(keep)},
+  each(f){if(!this.on)return f();const keep=this.cur;for(const q of this.all){if(this.team&&!q.name)continue;this.use(q);f(q)}this.use(keep)},
   ally(q){return this.team&&q===this.all[2]},
   enemies(){return this.team?this.all.slice(0,2):this.all},
   models(){if(!this.all.length)this.all=this.NAMES.map((name,i)=>({name,i,a:i?new Actor():foe,s:i?new Soldier():foeS,who:[1,3,4][i]}));},
@@ -54,10 +54,12 @@ const DM={on:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:['Kane','R
 const Teams={
   start(){
     const {id,names}=net.room,other=(id^2)&2;
+    // Keep the first model on a real rival even if a guest left seat 2.
+    const ids=names[other]?[other,other+1,id^1]:[other+1,other,id^1];
     DM.models();DM.on=DM.team=true;DM.safe=0;DM.cur=null;
     DM.all.forEach((q,i)=>{
-      q.id=[other,other+1,id^1][i];q.name=names[q.id];q.remote=new Remote();
-      q.gap=1;q.seen=q.first=q.step=0;q.bot=null;q.s.root.visible=true;if(!q.s.root.parent)W.scene.add(q.s.root);
+      q.id=ids[i];q.name=names[q.id];q.remote=new Remote();
+      q.gap=1;q.seen=q.first=q.step=0;q.bot=null;q.s.root.visible=!!q.name;if(!q.name){q.a.dead=true;return}if(!q.s.root.parent)W.scene.add(q.s.root);
     });
     DM.use(DM.all[0]);
     $('#n0').textContent='Your team';$('#n1').textContent='Rivals';
@@ -77,11 +79,14 @@ const Teams={
       seenGap=1;RD.seen=RD.first=stepF=0;
     });
     this.status();
-    banner('2v2 · First to '+G.cfg.to,DM.all[2].name+' is your teammate in blue. Take out both rivals.');
+    const [a,b,m]=DM.all;
+    banner((m.name?2:1)+'v'+(b.name?2:1)+' · First to '+G.cfg.to,
+      m.name?m.name+' is your teammate in blue.':'You’re solo. Take out both rivals.');
   },
   status(){
     const [a,b,m]=DM.all;
-    $('#tip').textContent=(m.a.dead?m.name+' is out':'With '+m.name)+' · '+[a,b].filter(q=>!q.a.dead).length+' rivals left';
+    const left=[a,b].filter(q=>!q.a.dead).length;
+    $('#tip').textContent=(!m.name?'Solo':m.a.dead?m.name+' is out':'With '+m.name)+' · '+left+(left===1?' rival left':' rivals left');
   },
   receive(from,m){
     if(!net.room||!m||from===net.room.id)return;

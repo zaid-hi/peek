@@ -71,6 +71,7 @@ class TeamRoom{
     c.on('data',m=>{
       if(this.links[id]!==c||this.net.room!==this||!m)return;
       c.seen=performance.now();
+      if(m.k==='hi'&&G.on&&!this.names[id]){this.send(c,{k:'full'});setTimeout(()=>c.close(),500);return}
       if(m.k==='hi'&&!G.on){this.names[id]=cleanName(m.n,'Player '+(id+1));this.roster()}
       if(m.k==='pi')this.send(c,{k:'po',t:m.t});
       if(m.k==='team'&&this.names[id])this.route(id,m.data);
@@ -78,19 +79,19 @@ class TeamRoom{
   }
   drop(c){
     const i=this.links.indexOf(c);if(i<0||this.net.room!==this)return;
-    delete this.links[i];this.names[i]=null;c.close();
-    if(G.on){this.net.leave();this.net.on.end('A player left the 2v2 match.')}else this.roster();
+    delete this.links[i];c.close();if(!this.names[i])return;this.names[i]=null;
+    if(G.on){this.net.leave();this.net.on.end('A player left the team match.')}else this.roster();
   }
   roster(){
     this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names})});
-    this.net.ok=this.names.every(Boolean);this.net.foe=this.names[2]||'Other team';lobby();
+    this.net.ok=this.names.filter(Boolean).length>=3;this.net.foe=this.names[2]||this.names[3]||'Other team';lobby();
   }
   route(from,m){
     if(!m||!['s','h','dead','f','kn','rl','go','round','end'].includes(m.k))return;
     if(from&&['go','round','end'].includes(m.k))return;
     if(m.k==='h'&&(!Number.isInteger(m.to)||m.to<0||m.to>3||(from>>1)===(m.to>>1)))return;
     const packet={k:'team',from,data:m};
-    this.links.forEach((c,i)=>{if(i!==from&&(m.k!=='h'||i===m.to))this.send(c,packet)});
+    this.links.forEach((c,i)=>{if(this.names[i]&&i!==from&&(m.k!=='h'||i===m.to))this.send(c,packet)});
     if(from&&(m.k!=='h'||m.to===0))Teams.receive(from,m);
   }
   tx(m){

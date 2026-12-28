@@ -135,3 +135,25 @@ body.mob #lead{display:none}
 /* loadout on an upright screen: your hands on top, the list under them */
 @media(orientation:portrait) and (max-width:900px){#menu.kon{top:34dvh;width:100%;background:var(--ink)}#menu.kon>*{max-width:none}#menu.kon #kdone{position:sticky;bottom:-8px;z-index:2;width:100%;box-shadow:0 0 0 14px var(--ink),0 24px 0 14px var(--ink)}}
 @media(orientation:portrait) and (max-width:480px){#kit .cards[data-key=knife]{grid-template-columns:repeat(4,1fr)}}
+
+#mainm.waiting #friend{order:-1;display:flex;flex-direction:column}
+.waiting #nmr{order:1;margin:8px 0 0}
+.waiting #err:empty{display:none}
+#lobby{display:grid;gap:12px;padding:16px;background:#11201fee;border:1px solid var(--line);border-radius:8px}
+#lobby header,#inviteRow,#sides>div>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#roomTitle{font-size:23px;font-weight:800}
+#count,#sides small{color:var(--och);font-weight:700}
+#sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#sides>div{padding:10px 12px;background:#78ddff0c;border-top:3px solid #79dbe8}
+#sides>div b{color:#91e2ec}
+#sides>div:last-child{background:#ff91660c;border-color:#ff9166}
+#sides>div:last-child b{color:#ffac8b}
+#sides b,#inviteRow>div{font-size:12px;text-transform:uppercase;letter-spacing:.09em;font-weight:700}
+#sides>div>div{padding:6px 0;overflow-wrap:anywhere;font-weight:650}
+#sides>div>div+div{border-top:1px solid var(--line)}
+#sides .vacant,#inviteRow>div{color:var(--dim)}
+#inviteRow{border-bottom:1px solid var(--line);padding-bottom:10px}
+#lobby #code{display:block;color:var(--pl);font-size:30px}
+#lobby .acts{margin:0}
+#begin{flex:1;padding:10px}
+@media(max-width:480px){#lobby{padding:10px;gap:8px}#sides>div{padding:6px}#sides{gap:6px}#sides small{width:100%}#copy{padding-inline:10px}}
