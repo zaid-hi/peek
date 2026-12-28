@@ -9,7 +9,7 @@ const DM={on:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:['Kane','R
   start(cfg){const M=MAPS[G.mapI];this.models();
     for(const q of this.all){q.name=this.NAMES[q.i];if(!q.s.root.parent)W.scene.add(q.s.root);q.s.root.visible=true;q.s.col.value.set(S.enemy);q.bot=new Bot(q.a,+cfg.level,M);/* less waiting in corners than in a duel */q.bot.mood.hold*=.35;q.bot.onReload=()=>SFX.reload(q.a.g,q.a.p);Object.assign(q,{k:0,d:0,gap:1,seen:0,first:0,step:0,rt:0,tg:null,tT:0})}
     this.on=true;this.cur=this.killer=null;this.k=this.d=this.life=0;this.safe=0;this.use(this.all[0]);document.body.classList.add('dm')},
-  off(){if(!this.on)return;for(const q of this.all)SFX.hush(q.who);this.use(this.all[0]);this.team=this.on=false;this.cur=null;SFX.who=1;for(const q of this.all.slice(1))q.s.root.visible=false;document.body.classList.remove('dm')},
+  off(){if(!this.on)return;for(const q of this.all)SFX.hush(q.who);this.use(this.all[0]);for(const mesh of this.all[2]?.shade||[])mesh.visible=false;this.team=this.on=false;this.cur=null;SFX.who=1;for(const q of this.all.slice(1))q.s.root.visible=false;document.body.classList.remove('dm')},
   // after round() has cleared the arena: everybody to a place of their own
   begin(){for(const q of this.all)q.a.dead=true;me.dead=true;this.mine();this.safe=0;for(const q of this.all)this.back(q);const t=$('#tip').textContent;if(t)tipFor(t);this.board();
     banner('Deathmatch','Everyone for themselves. First to '+G.cfg.dk+' kills. A kill heals you and fills your magazine.'+(+G.cfg.hs?' Headshots only, but knives still count.':''))},
@@ -61,6 +61,18 @@ const Teams={
       q.id=ids[i];q.name=names[q.id];q.remote=new Remote();
       q.gap=1;q.seen=q.first=q.step=0;q.bot=null;q.s.root.visible=!!q.name;if(!q.name){q.a.dead=true;return}if(!q.s.root.parent)W.scene.add(q.s.root);
     });
+    // Reuse the teammate's animated skeleton. Only draw fragments behind cover.
+    const mate=DM.all[2];
+    if(mate.name&&mate.s.g&&!mate.shade){
+      const skin=[],blue=new THREE.MeshBasicMaterial({color:0x35dbff,depthFunc:THREE.GreaterDepth,
+        depthWrite:false,transparent:true,opacity:.48,fog:false,polygonOffset:true,polygonOffsetUnits:-4});
+      mate.s.g.traverse(o=>{if(o.isSkinnedMesh)skin.push(o)});
+      mate.shade=skin.map(o=>{
+        const copy=new THREE.SkinnedMesh(o.geometry,blue);
+        copy.bind(o.skeleton,o.bindMatrix);copy.frustumCulled=false;
+        o.add(copy);return copy;
+      });
+    }
     DM.use(DM.all[0]);
     $('#n0').textContent='Your team';$('#n1').textContent='Rivals';
   },

@@ -247,6 +247,11 @@ function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
   if(G.on&&!idle){acc+=dt;while(acc>=TICK){simTick(TICK);acc-=TICK}G.t-=dt;clock(dt)}
   if(MOB)TOUCH.frame();
   const k=acc/TICK;
+  const mate=DM.team&&DM.all[2];
+  const follow=mate&&mate.name&&!mate.a.dead&&me.dead&&G.st==='live'&&deadT>.55;
+  if(mate?.shade)for(const mesh of mate.shade)mesh.visible=!!mate.name&&!mate.a.dead&&!follow;
+  if(follow)put('#following','Spectating · '+mate.name);
+  $('#following').hidden=!follow;
   if(!G.on){if(showing)showcase(dt);else if(foeS){foeS.walk(foe,dt);const M=MAPS[G.mapI],a=2.5+Math.sin(now()*.00016)*.35-.55,f=foe.p,rx=innerWidth>900?-.72:innerWidth>700&&innerWidth>innerHeight?-775/innerHeight:0;vA.set(f.x-Math.sin(a)*2.9,f.y+1.15,f.z-Math.cos(a)*2.9);cam.position.copy(vA);vB.set(f.x,f.y+1.42,f.z);const r=new V3(Math.cos(a),0,-Math.sin(a)).multiplyScalar(-rx);cam.fov=46;cam.lookAt(vB.add(r));cam.updateProjectionMatrix()}}
   else if(!idle){
     if(DM.team)DM.each(q=>{if(!foe.dead)q.remote.apply(foe)});else if(net.live&&!foe.dead)remote.apply(foe);if(LUX[foe.kk])luxPaint('foe',foe.kk,net.live?FINU.kfoe.value:0);
@@ -255,14 +260,19 @@ function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
     if(+S.cm&&!me.dead){view.y+=camD.to(0,dt);roll=camR.to(0,dt);/* only a knife slash rolls the picture; walking never does, as in CS */const u=V.punch;if(u&&!me.zoom){pitch+=(u.p||0)*D2R;yaw+=(u.y||0)*D2R;roll+=(u.r||0)*D2R}}
     const fa=+S.cm&&!me.zoom?fovP.to(clamp((me.speed-6.6)*1.7,0,8),dt):fovP.to(0,dt);
     if(me.dead){deadT+=dt;const u=1-Math.exp(-deadT*5);view.y=lerp(view.y,me.p.y+.35,u);roll=u*.32;vA.copy(foe.p);vA.y+=1.2;vA.sub(view);if(deadT>.25&&(!DM.on||DM.killer)){const w=1-Math.exp(-dt*5);me.yaw=wrap(me.yaw+wrap(Math.atan2(-vA.x,-vA.z)-me.yaw)*w);me.pitch=lerp(me.pitch,Math.atan2(vA.y,Math.hypot(vA.x,vA.z)),w)}}
+    if(follow){mate.a.eye(view,1);yaw=mate.a.yaw;pitch=mate.a.pitch;roll=0}
     cam.position.copy(view);cam.rotation.set(pitch,yaw,roll,'YXZ');if(+S.cm&&!me.dead&&!me.zoom&&V.punch)cam.translateZ(V.punch.z||0);const tf=vfov(me.zoom?me.G.scope[me.zoom-1]:S.fov)+(me.zoom?0:fa);cam.fov=me.zoom||me.zoomT<.12?lerp(cam.fov,tf,1-Math.exp(-dt*55)):tf;cam.updateProjectionMatrix();
     SFX.ear(view,yaw,pitch);if(G.st==='live')DM.each(q=>{if(!DM.ally(q))sight(dt)})}
   cam.updateMatrixWorld();fx.tick(idle?0:dt);kfx&&kfx.tick(idle?0:dt);ju.tick(idle?0:slowT>0?dt*.35:dt,post.rt.height*.5/Math.tan(cam.fov*D2R/2));if(fires){fires.draw(idle?0:dt,k);MOL.glow(V,fx.vl)}
   const scoped=G.on&&!!me.zoom;$('#scope').hidden=!scoped;if(scoped){const q=Math.min(5,Math.max(0,me.spread()-.004)*70);if(Math.abs(q-scB)>.15){scB=q;$('#scope').style.setProperty('--b',q.toFixed(1)+'px')}}const hands=G.on?!me.dead&&!scoped:showing;motes.tick(idle?0:dt,cam.position,post.rt.height);
   if(hands){if(G.on)V.update(me,idle?0:dt,mdx/Math.max(dt,.004)*.0166,mdy/Math.max(dt,.004)*.0166,k);V.root.quaternion.copy(cam.quaternion);V.root.visible=!!+S.vm||!!showing;vcam.quaternion.copy(cam.quaternion);if(frame%6===0||me.pp.distanceToSquared(me.p)>0)vsunT=cast(cam.position,W.sd,40)<40?.05:1;vsun.intensity=lerp(vsun.intensity,W.sun.intensity*vsunT,Math.min(1,dt*12));vsun.position.copy(W.sd).multiplyScalar(2).add(_vc.set(.03,-.12,-.36).applyQuaternion(cam.quaternion));vsun.target.position.copy(_vc);if(!idle){V.root.updateMatrixWorld(true);fx.hands(V.kn?null:V.muzzle(_vm),V.kn?0:V.heat,dt)}}
-  Crowd.tick(dt);post.begin();R.render(W.scene,cam);if(hands){R.clearDepth();R.render(vs,vcam)}post.end(exp);SHARE.frame(dt);
+  Crowd.tick(dt);post.begin();
+  if(follow)mate.s.root.visible=false;
+  R.render(W.scene,cam);
+  if(follow)mate.s.root.visible=true;
+  if(hands){R.clearDepth();R.render(vs,vcam)}post.end(exp);SHARE.frame(dt);
   mdx=mdy=0;
-  if(mk>0)mk-=dt;cross();hurtA=Math.max(0,hurtA-dt*1.6);dirA=Math.max(0,dirA-dt*1.1);if(G.on){$('#hurt').style.opacity=me.dead?.75:hurtA*.8;lowHp(dt);$('#dir').style.opacity=dirA;hud()}
+  if(mk>0)mk-=dt;cross();hurtA=Math.max(0,hurtA-dt*1.6);dirA=Math.max(0,dirA-dt*1.1);if(G.on){$('#hurt').style.opacity=follow?0:me.dead?.75:hurtA*.8;lowHp(dt);$('#dir').style.opacity=dirA;hud()}
   if(net.live&&G.on){netT+=dt;if(netT>=(DM.team?1/30:1/128)){netT=DM.team?netT% (1/30):netT>.02?0:netT-1/128;if(G.st!=='end'&&(!DM.team||!me.dead))sendState()}}
   fpsN++;fpsT+=dt;if(fpsT>.5){const q=net.live&&net.c?(performance.now()-net.c.seen)/1000:0;$('#net').classList.toggle('bad',q>1.4);$('#net').textContent=q>1.4?'Connection lost, waiting for '+net.foe+' ('+Math.max(1,Math.ceil(12-q))+')':[+S.fps?Math.round(fpsN/fpsT)+' fps':'',net.live&&net.ping?Math.round(net.ping)+' ms':''].filter(Boolean).join('  ');G.fps=fpsN/fpsT;fpsN=fpsT=0;
     if(G.on&&G.st!=='end'&&!G.pause&&document.hasFocus()&&S.q<2){autoRes(G.fps)}}}
@@ -344,7 +354,8 @@ function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList
     return col;
   }));
   $('#code').textContent=net.code;
-  $('#inviteRow').hidden=joining||n===names.length;
+  $('#inviteRow').hidden=joining;
+  $('#audience').textContent=host?Stands.count():'';
   $('#leave').textContent=joining?'Cancel':'Leave';
   $('#begin').hidden=joining||!host;
   $('#begin').disabled=!net.live;
@@ -390,7 +401,7 @@ $('#nm').onchange=()=>net.rename(nm());
 let coming=null;async function joinDuel(c){const me=coming={};let bad='';$('#err').textContent='';lobby();try{await net.join(c,nm())}catch(e){bad=e.message}if(coming!==me)return;coming=null;lobby();if(bad)$('#err').textContent=bad}
 // once used, the code leaves the address, so a reload does not look for a duel that is gone
 const noJoin=()=>{try{const u=new URL(location.href);if(u.searchParams.has('join')){u.searchParams.delete('join');history.replaceState(null,'',u)}}catch(e){}};
-$('#jf').onsubmit=e=>{e.preventDefault();const c=$('#cd').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==5){$('#err').textContent='The code is 5 letters.';return}SFX.init();joinDuel(c)};
+$('#jf').onsubmit=e=>{e.preventDefault();const c=$('#cd').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==5){$('#err').textContent='The code is 5 letters.';return}if(e.submitter?.id==='watch')return Stands.watch(c);SFX.init();joinDuel(c)};
 $('#leave').onclick=()=>{coming=null;net.leave();noJoin();$('#err').textContent='';lobby()};
 $('#copy').onclick=()=>invite();
 const openSet=()=>{hide('#pause');show('#set');prev();$('#n-sens').focus()};$('#open').onclick=openSet;$('#pset').onclick=openSet;

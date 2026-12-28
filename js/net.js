@@ -10,7 +10,7 @@ class Net{
   say(e){const t=e&&e.type;return t==='peer-unavailable'?new Error('No duel is waiting with that code. It may be over, or your friend closed the page. Ask them for a new link.'):t?new Error('Could not reach the matching service. Check your internet and try again.'):e}
   async host(name,team=false){this.leave();const me=this.tok={};this.name=name;let p,code;for(let i=0;!p;i++){code=Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>ABC[v%24]).join('');try{p=await this.open(PRE+code)}catch(e){if(this.tok!==me)return null;if(e.type!=='unavailable-id'||i>4)throw this.say(e)}}
     if(this.tok!==me){p.destroy();return null}this.peer=p;this.code=code;this.isHost=true;if(team)this.room=new TeamRoom(this);p.on('disconnected',()=>setTimeout(()=>{if(this.peer===p&&!p.destroyed)p.reconnect()},1500));
-    p.on('connection',c=>{c.on('open',()=>{if(this.peer!==p)return c.close();if(this.room)return this.room.accept(c);if(this.c&&this.c!==c){c.send({k:'full'});setTimeout(()=>c.close(),500);return}this.c=c;this.wire(c)})});return code}
+    p.on('connection',c=>{c.on('open',()=>{if(this.peer!==p)return c.close();if(c.metadata?.watch===1)return Stands.accept(p,c);if(this.room)return this.room.accept(c);if(this.c&&this.c!==c){c.send({k:'full'});setTimeout(()=>c.close(),500);return}this.c=c;this.wire(c)})});return code}
   async join(code,name){this.leave();const me=this.tok={};this.name=name;let p;try{p=await this.open(undefined)}catch(e){if(this.tok!==me)return;throw this.say(e)}if(this.tok!==me){p.destroy();return}this.peer=p;this.code=code;
     try{await new Promise((y,x)=>{const t=setTimeout(()=>x(new Error('Found the duel but could not connect. A strict office or mobile network can block this. Try another Wi-Fi.')),20000),fin=(f,v)=>{clearTimeout(t);f(v)};p.on('error',e=>fin(x,this.say(e)));const c=p.connect(PRE+code,{serialization:'json',reliable:true});c.on('open',()=>{this.c=c;this.wire(c);this.tx({k:'hi',n:this.name,a:1,m:MAPS.length})});this.yes=()=>fin(y);this.no=m=>fin(x,new Error(m));c.on('close',()=>fin(x,new Error('The duel closed.')))})}
     catch(e){if(this.tok===me)this.leave();throw e}}
@@ -38,7 +38,7 @@ class Net{
   state(d){if(this.room)return this.tx({k:"s",d});const f=this.fast;if(f&&f.readyState==='open'){if(f.bufferedAmount<4000)f.send(JSON.stringify(d))}else this.tx({k:'s',d})}
   rename(n){this.name=n;if(this.room&&this.isHost){this.room.names[0]=n;this.room.roster();return}if(this.ok)this.tx({k:this.isHost?'ok':'hi',n,a:1,m:MAPS.length})}
   // an empty message: a join given up on purpose, nothing to tell the player
-  leave(){this.tok=null;const p=this.peer,no=this.no;this.no=null;this.reset();if(p)p.destroy();if(no)no('')}
+  leave(){if(this.isHost)Stands.stop();this.tok=null;const p=this.peer,no=this.no;this.no=null;this.reset();if(p)p.destroy();if(no)no('')}
 }
 // The other player's movement, drawn a moment behind so it stays smooth. The delay adapts to the connection.
 class Remote{
