@@ -155,7 +155,7 @@ function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;if(following(
 
 /* ---------- rounds ---------- */
 function startMatch(cfg){DM.off();T['#n1']=undefined;tally();G.lap=G.cnt=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(!$('#kit').hidden)kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room?6:big?3:0),cfg.range);
-  if(net.room){Teams.start();round(0);return}
+  if(net.room){net.room.shift=net.room.readyMask=0;Teams.start();round(0);return}
   if(cfg.dm&&!net.live){DM.start(cfg);round(0);DM.begin();return}
   bot=net.live?null:cfg.range?new Target(foe):new Bot(foe,+cfg.level,MAPS[+cfg.map]);if(bot)bot.onReload=()=>SFX.reload(foe.g,foe.p);round(0)}
 // the range is the Depot with the middle cleared
@@ -168,7 +168,7 @@ function hint(r){tipN++;if(G.cfg.range){$('#tip').textContent=MOB?'Spray the wal
 function judge(i){if(!net.isHost||G.st!=='live')return;G.deaths[i===1?0:1]=1;if(!G.jt)G.jt=setTimeout(()=>{G.jt=0;if(G.st!=='live')return;const[a,b]=G.deaths;finish(a&&b?2:a?1:0)},170)}
 // w: 0 you, 1 them, 2 nobody
 function finish(w,why){if(G.st!=='live')return;if(DM.on){DM.score(w);return}if(G.cfg.range){if(w===0)G.sc[0]++;hud();return}if(w<2)G.sc[w]++;if(net.live&&net.isHost)net.tx({k:'end',r:G.r,w:w===2?2:1-w,sc:[G.sc[1],G.sc[0]],why});over(w,why)}
-function over(w,why){G.st='over';/* with the 1.5 s countdown: about 3.5 s from a kill to the next round */G.t=2;const to=+G.cfg.to,done=G.lap=G.sc[0]>=to||G.sc[1]>=to;if(done)G.t=me.dead?3.6:net.live?8:20;G.w=w;
+function over(w,why){G.st='over';/* with the 1.5 s countdown: about 3.5 s from a kill to the next round */G.t=2;const to=+G.cfg.to,done=G.lap=G.sc[0]>=to||G.sc[1]>=to;if(done&&!DM.team)G.t=me.dead?3.6:net.live?8:20;G.w=w;
   if(DM.team){$('#tip').textContent='';banner(w===2?'Draw':w===0?'Your team won':'Your team lost',why==='time'?'Time up · Combined health decides the round':G.sc.join(' to '));hud();return}let p='';if(why==='time')p=w===2?'Time ran out with equal health. Nobody scores.':'Time ran out. More health wins.';else if(w===2)p='You killed each other. Nobody scores.';
   else if(w===0)p=RD.part==='self'?'They burned in their own fire':RD.part==='fire'?'Burned':RD.part==='back'?'Stabbed in the back':RD.part==='knife'?'Knife kill':(RD.part==='head'?'Headshot':'Killed')+(RD.shots===1?' with one bullet':' with '+RD.shots+' bullets')+(RD.kill?', '+Math.round(RD.kill)+' ms after first sight':'');else{const h=Math.max(0,Math.round(net.live?(foe.hpSeen??100):foe.hp));p=(RD.by==='head'?'Headshot. ':RD.by==='back'?'Stabbed in the back. ':RD.by==='knife'?'Knifed. ':RD.by==='self'?'You burned in your own fire. ':RD.by==='fire'?'Burned. ':'')+(h>=100?'You did no damage.':'They had '+h+' health left.')}
   if(w===0)p+=RD.took?'. They did '+Math.min(100,Math.round(RD.took))+' damage to you.':'. They never touched you.';else if(w===1&&RD.dealt)p='You did '+Math.round(RD.dealt)+' damage'+(RD.hits?' in '+RD.hits+(RD.hits===1?' hit. ':' hits. '):' with fire. ')+p;
@@ -189,10 +189,45 @@ const ask={me:false,foe:false};
 // a finished duel counts once for the two of you, also when the next one starts before the result page came up
 function tally(){if(!G.on||!G.lap||G.cnt)return;G.cnt=true;if(net.live&&!net.room)net.duels[G.sc[0]>G.sc[1]?0:1]++}
 const reseed=()=>1+Math.floor(Math.random()*1e8);
-function rematch(){enter(()=>{G.cfg.seed=reseed();if(net.live)net.tx({k:'go',c:G.cfg});startMatch(G.cfg)})}
-function again(){if(G.st!=='end')return;if(!net.live||net.isHost&&!net.asks){rematch();return}if(!net.asks||ask.me)return;SFX.init();ask.me=true;net.tx({k:'re'});if(net.isHost&&ask.foe)rematch();else askUI()}
+function teamResult(){
+  const room=net.room,host=net.isHost,order=room.order();
+  const own=order.indexOf(room.id)>>1;
+  const sides=[own,1-own].map((side,i)=>{
+    const col=document.createElement('div'),label=document.createElement('b');
+    label.textContent=i?'Rivals':'Your team';col.append(label);
+    for(const id of order.slice(side*2,side*2+2)){
+      if(!room.names[id])continue;
+      const row=document.createElement('div');
+      row.textContent=room.names[id]+(id===room.id?' (you)':'');
+      if(room.readyMask&(1<<id)){
+        const tag=document.createElement('small');tag.textContent='Ready';row.append(tag);
+      }
+      col.append(row);
+    }
+    return col;
+  });
+  $('#lineup').replaceChildren(...sides);
+  $('#swapTeams').hidden=!host;
+  $('#again').disabled=!host&&(!room.canReady||ask.me);
+  $('#again').textContent=host?'Rematch':!room.canReady?'Waiting for host':ask.me?'Ready':'Ready for rematch';
+  $('#eask').textContent=host?'Start anytime or swap teams to try another lineup.':'Waiting for the host to start.';
+}
+function rematch(){enter(()=>{if(net.room)net.room.applyLineup();G.cfg.seed=reseed();if(net.live)net.tx({k:'go',c:G.cfg});startMatch(G.cfg)})}
+function again(){if(G.st!=='end')return;
+  if(net.room){
+    if(net.isHost)return rematch();
+    if(!net.room.canReady||ask.me)return;
+    SFX.init();ask.me=true;net.room.send(net.c,{k:'ready'});teamResult();return
+  }
+  if(!net.live||net.isHost&&!net.asks){rematch();return}if(!net.asks||ask.me)return;SFX.init();ask.me=true;net.tx({k:'re'});if(net.isHost&&ask.foe)rematch();else askUI()}
 // the button and the line above it. A friend on an older page cannot ask or answer: there the host just starts, as before
-function askUI(){const on=net.live,old=on&&!net.asks,b=$('#again'),had=b.disabled,d=net.duels;b.disabled=old?!net.isHost:on&&ask.me;
+function askUI(){
+  $('#end').classList.toggle('teamEnd',!!net.room);
+  $('#nextTeams').hidden=!net.room;
+  $('#swapTeams').hidden=true;
+  $('#home').textContent=net.room?'Leave room':'Menu';
+  if(net.room){$('#harder').hidden=$('#eser').hidden=true;teamResult();return}
+  const on=net.live,old=on&&!net.asks,b=$('#again'),had=b.disabled,d=net.duels;b.disabled=old?!net.isHost:on&&ask.me;
   b.textContent=old&&!net.isHost?'Waiting for the host':on&&ask.me?ask.foe?'Starting':'Waiting for '+net.foe:on&&ask.foe?'Accept rematch':'Rematch';
   $('#eask').textContent=on&&ask.foe&&!ask.me?net.foe+' wants a rematch. '+(MOB?'Tap Accept rematch.':'Press Enter to accept.'):'';$('#harder').hidden=!canUp();if(canUp())$('#harder').textContent='Harder: '+LEVELS[+G.cfg.level+1].n;$('#eser').hidden=!on||!!net.room;$('#eser').textContent='Duels won: you '+d[0]+', '+net.foe+' '+d[1];if(!b.disabled&&(had||document.activeElement===document.body))b.focus()}
 // won against the computer: the next level up, with the same rules
@@ -392,6 +427,10 @@ function blocked(){const r=refused();$('#pfree').hidden=!r;if(r){$('#resume').cl
 $('#kopen').onclick=()=>kit(true);$('#kdone').onclick=()=>kit(false);
 $('#play').onclick=()=>{net.leave();enter(()=>startMatch(cfg()))};$('#range').onclick=()=>{net.leave();enter(()=>startMatch({...cfg(),dm:0,range:1,mode:'own',map:1,hs:0}))};
 $('#begin').onclick=()=>{if(net.live&&net.isHost)enter(()=>{const c=cfg(),old=c.map>=net.maps;if(old)c.map=0;net.tx({k:'go',c});startMatch(c);if(old)tipFor('Your friend has an older page without that arena, so this is Courtyard. Reloading their page fixes it.')})};
+$('#swapTeams').onclick=()=>{
+  if(G.st!=='end'||!net.isHost||!net.room)return;
+  net.room.shift=(net.room.shift+1)%3;net.room.preview();
+};
 $('#again').onclick=again;/* Enter still held from skipping the last kill is not a yes */$('#end').addEventListener('keydown',e=>{if(e.repeat&&e.key==='Enter')e.preventDefault()});$('#harder').onclick=()=>{if(G.st!=='end'||!canUp())return;G.cfg.level=+G.cfg.level+1;rematch()};
 // the first visit: one button, the rest of the menu behind the other
 const firstUp=on=>{$('#first').hidden=!on;$('#mainm').hidden=on;document.querySelectorAll('#menu>.foot,#menu>details').forEach(e=>e.hidden=on)};

@@ -178,3 +178,14 @@ body.mob #score{pointer-events:auto;touch-action:none}body.mob #board{top:50%;le
 
 #following:not([hidden]) ~ #hud :is(#sl,#am,#hp){display:none}
 #following{width:max-content;max-width:94%;text-align:center;bottom:5%}
+
+#end.teamEnd :is(#eh,#es,#nextTeams,#eask,.acts){order:-1}
+#nextTeams{display:grid;gap:6px}
+#lineup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#lineup>div{padding:8px 10px;background:#78ddff0c;border-top:3px solid #79dbe8;overflow-wrap:anywhere}
+#lineup>div+div{background:#ff91660c;border-color:#ff9166}
+#lineup b{color:var(--dim);font-size:13px}
+#lineup small{color:var(--och);margin-left:6px}
+#end.teamEnd #eask{color:var(--dim);font-size:14px}
+#end.teamEnd .acts{margin:0}
+#end.teamEnd .acts button{padding:10px 8px}

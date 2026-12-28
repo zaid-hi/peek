@@ -22,8 +22,14 @@ class Net{
       if(m.k==='seats'&&!this.isHost&&Array.isArray(m.names)&&m.names.length===4&&[1,2,3].includes(m.id)){
         const first=!this.ok;
         if(!this.room){this.room=new TeamRoom(this);clearInterval(this.room.beat)}
+        this.room.canReady=m.rematch===1;
         this.room.id=m.id;this.room.names=m.names.map(n=>n?cleanName(n,'Player'):null);
         this.foe=this.room.names[0];this.ok=true;this.yes();this.on.ready(first);return
+      }
+      if(m.k==='lineup'&&this.room&&[0,1,2].includes(m.shift)){
+        this.room.shift=m.shift;this.room.readyMask=m.ready&14;
+        if(G.st==='end')teamResult();
+        return
       }
       if(m.k==='team'&&this.room){Teams.receive(m.from,m.data);return}
       const first=!this.ok;/* both also come again when somebody changes their name */if(m.k==='hi'||m.k==='ok'){this.asks=m.a===1;/* how many arenas their page has: one from before the last three doesn't say */this.maps=m.m|0||6}
@@ -57,6 +63,7 @@ class Remote{
 class TeamRoom{
   constructor(net){
     this.net=net;this.id=0;this.names=[net.name,null,null,null];this.links=[];
+    this.shift=0;this.readyMask=0;
     this.beat=setInterval(()=>this.links.forEach(c=>{
       if(performance.now()-c.seen>15000)this.drop(c);
       else this.send(c,{k:'pi',t:performance.now()});
@@ -69,7 +76,11 @@ class TeamRoom{
     this.links[id]=c;c.seen=performance.now();
     c.on('close',()=>this.drop(c));c.on('error',()=>this.drop(c));
     c.on('data',m=>{
-      if(this.links[id]!==c||this.net.room!==this||!m)return;
+      const id=this.links.indexOf(c); // A rematch can move this connection to another seat.
+      if(id<1||this.net.room!==this||!m)return;
+      if(m.k==='ready'&&G.lap&&this.names[id]){
+        this.readyMask|=1<<id;this.preview();
+      }
       c.seen=performance.now();
       if(m.k==='hi'&&G.on&&!this.names[id]){this.send(c,{k:'full'});setTimeout(()=>c.close(),500);return}
       if(m.k==='hi'&&!G.on){this.names[id]=cleanName(m.n,'Player '+(id+1));this.roster()}
@@ -82,8 +93,23 @@ class TeamRoom{
     delete this.links[i];c.close();if(!this.names[i])return;this.names[i]=null;
     if(G.on){this.net.leave();this.net.on.end('A player left the team match.')}else this.roster();
   }
+  // Rotate the three guest seats, including any vacancy. Keep the host at 0.
+  order(){return [0,1+this.shift,1+(this.shift+1)%3,1+(this.shift+2)%3]}
+  preview(){
+    this.links.forEach(c=>this.send(c,{k:'lineup',shift:this.shift,ready:this.readyMask}));
+    if(G.st==='end')teamResult();
+  }
+  applyLineup(){
+    if(!this.shift)return;
+    const order=this.order();
+    this.names=order.map(i=>this.names[i]);
+    const links=[];
+    this.links.forEach((c,id)=>{links[order.indexOf(id)]=c});
+    this.links=links;
+    this.roster();
+  }
   roster(){
-    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names})});
+    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,rematch:1})});
     this.net.ok=this.names.filter(Boolean).length>=3;this.net.foe=this.names[2]||this.names[3]||'Other team';lobby();
   }
   route(from,m){
