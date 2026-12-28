@@ -24,9 +24,9 @@ const SHARE={W:1200,H:630,url:'https://zaid-hi.github.io/peek/',st:null,busy:fal
   // an empty frame is no background
   seen(){if(!this.ok)return false;const c=document.createElement('canvas');c.width=16;c.height=8;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(this.c,0,0,16,8);const d=x.getImageData(0,0,16,8).data;let n=0;for(let i=0;i<d.length;i+=4)n+=d[i]+d[i+1]+d[i+2];return n/d.length*4/3>6},
   // the words, read at once because a rematch clears the score
-  words(){const[a,b]=G.sc,win=a>b,B=ST.best,m=net.live?$('#n1').textContent:LEVELS[G.cfg.level].n+' computer',o={a,b,win,foe:m,me:net.live?$('#n0').textContent:'',acc:ST.shots?Math.round(ST.hits/ST.shots*100)+'%':'',heads:ST.heads,g:B&&B.g||''};
-    if(win&&!b)Object.assign(o,{t:'Flawless',ms:0,g:''});else if(B)Object.assign(o,{t:B.t,ms:B.ms});else Object.assign(o,{t:win?'Duel won':b-a===1?'One round short':'Can you do better?',ms:0});
-    o.pic=o.g||me.lo[0]||me.lo[1];o.say=(win?'I won ':'I lost ')+a+' to '+b+' against '+(net.live?m:'the '+m)+'. Your turn.';return o},
+  words(){const dm=DM.on,[a,b]=G.sc,win=dm?DM.rank()[0].me===1:a>b,B=ST.best,m=net.live?$('#n1').textContent:dm?'three '+LEVELS[G.cfg.level].n+' computers':LEVELS[G.cfg.level].n+' computer',o={a,b,win,foe:m,me:net.live?$('#n0').textContent:'',acc:ST.shots?Math.round(ST.hits/ST.shots*100)+'%':'',heads:ST.heads,g:B&&B.g||''};
+    if(win&&!b)Object.assign(o,{t:'Flawless',ms:0,g:''});else if(B)Object.assign(o,{t:B.t,ms:B.ms});else Object.assign(o,{t:win?dm?'Deathmatch won':'Duel won':b-a===1?dm?'One kill short':'One round short':'Can you do better?',ms:0});
+    o.pic=o.g||me.lo[0]||me.lo[1];o.say=dm?(win?'I won a deathmatch':'I lost a deathmatch')+' against '+m+' with '+a+(a===1?' kill':' kills')+'. Your turn.':(win?'I won ':'I lost ')+a+' to '+b+' against '+(net.live?m:'the '+m)+'. Your turn.';return o},
   async make(){const o=this.words(),frame=this.seen(),W=this.W,H=this.H,c=document.createElement('canvas');this.say=o.say;c.width=W;c.height=H;const x=c.getContext('2d'),
       F=(w,s,wide)=>(wide?'expanded ':'')+w+' '+s+'px Archivo,"Segoe UI",sans-serif',PL='#f1e8d8',DIM='#c9c5b5',OCH='#f3b53a';
     const all=o.t+o.me+o.foe+'0123456789',late=new Promise(r=>setTimeout(r,1500));await Promise.race([Promise.all([F(800,64,1),F(600,26)].map(f=>document.fonts.load(f,all))).catch(()=>{}),late]);
