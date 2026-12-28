@@ -15,6 +15,8 @@ try{const o=JSON.parse(localStorage.getItem('peek'));if(o&&!('cf'in o))Object.as
 try{const o=JSON.parse(localStorage.getItem('peek'));if(o&&!o.xst)S.cx=S.cr=0}catch(e){}
 // the gap used to be counted differently
 try{const o=localStorage.getItem('peek');if(o&&!/"xv"/.test(o))S.cg=clamp(Math.round(((+S.cg+1)*1.2-4)*2)/2,-4,20)}catch(e){}
+// nothing saved yet: a first visit. A browser that cannot save gets the usual menu
+const NEW=(()=>{try{return!localStorage.getItem('peek')}catch(e){return false}})();
 if(MOB)S.q=0;
 if(!['own','pistol','snipe','mix'].includes(S.mode))S.mode='own';if(S.gm!=='dm')S.gm='duel';if(![10,20,30].includes(+S.dk))S.dk=20;
 const save=()=>{try{localStorage.setItem('peek',JSON.stringify(S))}catch(e){}};
@@ -28,9 +30,11 @@ const slim=t=>{if(MOB)t.onUpdate=()=>{const c=t.image;t.onUpdate=null;if(c&&c.ge
 // Safari has no canvas filters, so do the sum by hand there
 function tone(x,sat,br,draw){if('filter'in x){x.filter=`saturate(${sat}) brightness(${br})`;draw();x.filter='none';return}
   draw();const{width:w,height:h}=x.canvas,d=x.getImageData(0,0,w,h),p=d.data;for(let i=0;i<p.length;i+=4){const l=(p[i]*.213+p[i+1]*.715+p[i+2]*.072)*(1-sat);p[i]=(p[i]*sat+l)*br;p[i+1]=(p[i+1]*sat+l)*br;p[i+2]=(p[i+2]*sat+l)*br}x.putImageData(d,0,0)}
+// the loading bar (index.html) moves on with every picture and model that is ready
+const made={n:0,of:Object.keys(window.ASSETS||{}).filter(k=>!k.endsWith('.snd')).length||1},loadUp=()=>{made.n++;if(window.LOADP)LOADP(.6+.32*Math.min(1,made.n/made.of))};
 const texC={};
 const tex=(n,srgb,rep)=>texC[n]||(texC[n]=(async()=>{await turnIn();let im;try{im=await createImageBitmap(new Blob([bytes(n)],{type:mime(n)}))}finally{if(!im)turnOut()}const k=MOB?Math.min(1,(/^sky/.test(n)?2048:/_a$/.test(n)?256:512)/im.width):1,c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(MOB){im.close();delete ASSETS[n]}turnOut();
-  const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.flipY=!!rep;t.anisotropy=MOB?4:8;slim(t);if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})());
+  const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.flipY=!!rep;t.anisotropy=MOB?4:8;slim(t);if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;loadUp();return t})());
 // Models are stored packed (tools/squeeze.py says how). This turns one back into an ordinary GLB.
 async function unpack(b){const u=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()),n=new DataView(u.buffer).getUint32(0,true),j=JSON.parse(new TextDecoder().decode(u.subarray(4,4+n))),L=j.buffers[0].byteLength,g=new ArrayBuffer(28+n+L),d=new DataView(g),B=28+n;let p=4+n;
   [0x46546C67,2,28+n+L,n,0x4E4F534A].forEach((v,i)=>d.setUint32(i*4,v,true));new Uint8Array(g,20,n).set(u.subarray(4,4+n));d.setUint32(20+n,L,true);d.setUint32(24+n,0x4E4942,true);
@@ -42,7 +46,7 @@ async function unpack(b){const u=new Uint8Array(await new Response(new Blob([b])
   return g}
 // all start straight away, so nothing waits for its turn
 const packed={};for(const n in window.ASSETS||{})if(n.endsWith('.glb')){packed[n]=unpack(bytes(n));packed[n].catch(()=>{})}
-const glb=async n=>{const g=await(packed[n]||unpack(bytes(n)));delete packed[n];return new Promise((y,x)=>new THREE.GLTFLoader().parse(g,'',y,x))};
+const glb=async n=>{const g=await(packed[n]||unpack(bytes(n)));delete packed[n];return new Promise((y,x)=>new THREE.GLTFLoader().parse(g,'',o=>{loadUp();y(o)},x))};
 const pbr=async(n,rep,o={})=>{const[d,m,a]=await Promise.all([tex(n+'_d',true,rep),tex(n+'_n',false,rep),ASSETS[n+'_a']?tex(n+'_a',false,rep):null]);
   return new THREE.MeshStandardMaterial({map:d,normalMap:m,...(a?{roughnessMap:a,metalnessMap:a,metalness:1,roughness:1}:{roughness:.85}),...o})};
 // Rays against the solid boxes of the current map. Returns distance or Infinity.

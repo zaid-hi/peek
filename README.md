@@ -4,7 +4,8 @@
 
 **Play:** https://zaid-hi.github.io/peek/ or double-click `index.html`, in Chrome or Edge. Use a mouse and keyboard on desktop. On phones and tablets, tap **Try it on this phone** and turn the device sideways. Touch controls are experimental and older devices may run out of memory. Needs internet for the font and for online duels.
 
-- Against the computer (Easy, Medium, Hard, Brutal) or one friend with a 5-letter code. Never more than two players.
+- The first visit shows one button, **Play now**: Easy computer, first to 3. After a win against the computer, **Harder** goes one level up.
+- Against the computer (Easy, Medium, Hard, Brutal) or one friend: **Challenge a friend** makes the duel and copies its link (phones open their share sheet), and opening the link joins by itself. The 5-letter code can still be typed. Either of you can ask for a rematch, and duels won are counted until you disconnect. Never more than two players.
 - Four slots: 1 main gun, 2 pistol, 3 knife, 4 molotov (one a round). Q goes to the last one, the mouse wheel cycles. Every key and mouse button can be changed under **Keys and buttons** (`js/binds.js`).
 - The computer keeps a map of where you could be (from what it saw and heard), and picks plans: rush, flank, hold an angle, peek, fall back. In a fight it strafes, stops, shoots and takes cover. It runs with its knife out, hops, and remembers where it met you in earlier rounds. Levels are at the top of `js/bot.js`.
 - 11 guns: AK-47, M4A4, M4A1-S, AWP, SSG 08, MP9, P90, USP-S, Glock-18, P250, Desert Eagle. Pick them on the Loadout page, or press B and a number during a round (counts now if it is the countdown, otherwise next round).
@@ -21,6 +22,7 @@
 - Crouch: Ctrl or C, hold or press on and off. Outside full screen Ctrl+W still closes the tab, that belongs to the browser.
 - After the last kill you can keep shooting until the result page. Enter skips.
 - Movement: running with the knife is faster (6.35 against 5.46 m/s with the rifle). "Camera motion" in settings turns off the lean, kick and landing dip.
+- When somebody needs one more round, the round opens with "Match point" and whose it is.
 - Rounds last 60 seconds. Both positions are revealed for the last 20.
 
 ## Files
