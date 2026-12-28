@@ -12,7 +12,7 @@ class Net{
     if(this.tok!==me){p.destroy();return null}this.peer=p;this.code=code;this.isHost=true;if(team)this.room=new TeamRoom(this);p.on('disconnected',()=>setTimeout(()=>{if(this.peer===p&&!p.destroyed)p.reconnect()},1500));
     p.on('connection',c=>{c.on('open',()=>{if(this.peer!==p)return c.close();if(c.metadata?.watch===1)return Stands.accept(p,c);if(this.room)return this.room.accept(c);if(this.c&&this.c!==c){c.send({k:'full'});setTimeout(()=>c.close(),500);return}this.c=c;this.wire(c)})});return code}
   async join(code,name){this.leave();const me=this.tok={};this.name=name;let p;try{p=await this.open(undefined)}catch(e){if(this.tok!==me)return;throw this.say(e)}if(this.tok!==me){p.destroy();return}this.peer=p;this.code=code;
-    try{await new Promise((y,x)=>{const t=setTimeout(()=>x(new Error('Found the duel but could not connect. A strict office or mobile network can block this. Try another Wi-Fi.')),20000),fin=(f,v)=>{clearTimeout(t);f(v)};p.on('error',e=>fin(x,this.say(e)));const c=p.connect(PRE+code,{serialization:'json',reliable:true});c.on('open',()=>{this.c=c;this.wire(c);this.tx({k:'hi',n:this.name,a:1,m:MAPS.length})});this.yes=()=>fin(y);this.no=m=>fin(x,new Error(m));c.on('close',()=>fin(x,new Error('The duel closed.')))})}
+    try{await new Promise((y,x)=>{const t=setTimeout(()=>x(new Error('Found the duel but could not connect. A strict office or mobile network can block this. Try another Wi-Fi.')),20000),fin=(f,v)=>{clearTimeout(t);f(v)};p.on('error',e=>fin(x,this.say(e)));const c=p.connect(PRE+code,{serialization:'json',reliable:true});c.on('open',()=>{this.c=c;this.wire(c);this.tx({k:'hi',n:this.name,a:1,f:1,m:MAPS.length})});this.yes=()=>fin(y);this.no=m=>fin(x,new Error(m));c.on('close',()=>fin(x,new Error('The duel closed.')))})}
     catch(e){if(this.tok===me)this.leave();throw e}}
   wire(c){c.seen=performance.now();
     // movement goes on its own channel that never waits for a lost packet
@@ -24,7 +24,7 @@ class Net{
         if(!this.room){this.room=new TeamRoom(this);clearInterval(this.room.beat)}
         this.room.canReady=m.rematch===1;
         this.room.id=m.id;this.room.names=m.names.map(n=>n?cleanName(n,'Player'):null);
-        this.foe=this.room.names[0];this.ok=true;this.yes();this.on.ready(first);return
+        this.room.ffa=m.ffa===1;this.foe=this.room.names[0];this.ok=true;this.yes();this.on.ready(first);Party.sync();return
       }
       if(m.k==='lineup'&&this.room&&[0,1,2].includes(m.shift)){
         this.room.shift=m.shift;this.room.readyMask=m.ready&14;
@@ -33,16 +33,16 @@ class Net{
       }
       if(m.k==='team'&&this.room){Teams.receive(m.from,m.data);return}
       const first=!this.ok;/* both also come again when somebody changes their name */if(m.k==='hi'||m.k==='ok'){this.asks=m.a===1;/* how many arenas their page has: one from before the last three doesn't say */this.maps=m.m|0||6}
-      if(m.k==='hi'&&this.isHost){this.foe=cleanName(m.n,'Guest');this.ok=true;this.tx({k:'ok',n:this.name,a:1,m:MAPS.length});this.on.ready(first)}
+      if(m.k==='hi'&&this.isHost){this.foe=cleanName(m.n,'Guest');this.ok=true;this.tx({k:'ok',n:this.name,a:1,f:1,m:MAPS.length});this.on.ready(first)}
       else if(m.k==='ok'&&!this.isHost){this.foe=cleanName(m.n,'Host');this.ok=true;this.yes();this.on.ready(first)}
-      else if(m.k==='full'){this.no&&this.no('That room is full.')}
+      else if(m.k==='full'){this.no&&this.no(m.on===1?'That match has already started. Ask the host to let you in before the next one.':'That room is full.')}
       else if(m.k==='pi')this.tx({k:'po',t:m.t});else if(m.k==='po'){const r=performance.now()-m.t;this.ping=this.ping?this.ping*.7+r*.3:r}
       else if(m.k==='s')this.on.state(m.d);else if(this.ok)this.on.msg(m)});
-    const lost=()=>{if(this.c!==c)return;const was=this.ok;if(!was&&this.isHost){this.c=this.fast=null;clearInterval(this.hb);return}if(!was&&this.no)this.no('The duel closed.');this.leave();if(was)this.on.end('Your opponent left.')};c.on('close',lost);c.on('error',lost);
+    const lost=()=>{if(this.c!==c)return;const was=this.ok,room=this.room;if(!was&&this.isHost){this.c=this.fast=null;clearInterval(this.hb);return}if(!was&&this.no)this.no('The duel closed.');this.leave();if(was)this.on.end(room?'The host left.':'Your opponent left.')};c.on('close',lost);c.on('error',lost);
     this.hb=setInterval(()=>{this.tx({k:'pi',t:performance.now()});if(performance.now()-c.seen>12000)lost()},1000)}
   tx(m){if(this.room&&!['hi','pi','po'].includes(m.k))return this.room.tx(m);try{if(this.c&&this.c.open)this.c.send(m)}catch(e){}}
   state(d){if(this.room)return this.tx({k:"s",d});const f=this.fast;if(f&&f.readyState==='open'){if(f.bufferedAmount<4000)f.send(JSON.stringify(d))}else this.tx({k:'s',d})}
-  rename(n){this.name=n;if(this.room&&this.isHost){this.room.names[0]=n;this.room.roster();return}if(this.ok)this.tx({k:this.isHost?'ok':'hi',n,a:1,m:MAPS.length})}
+  rename(n){this.name=n;if(this.room&&this.isHost){this.room.names[0]=n;this.room.roster();return}if(this.ok)this.tx({k:this.isHost?'ok':'hi',n,a:1,f:1,m:MAPS.length})}
   // an empty message: a join given up on purpose, nothing to tell the player
   leave(){if(this.isHost)Stands.stop();this.tok=null;const p=this.peer,no=this.no;this.no=null;this.reset();if(p)p.destroy();if(no)no('')}
 }
@@ -62,7 +62,7 @@ class Remote{
 // movement and effects. Damage goes only to the opponent the shooter hit.
 class TeamRoom{
   constructor(net){
-    this.net=net;this.id=0;this.names=[net.name,null,null,null];this.links=[];
+    this.net=net;this.id=0;this.ffa=false;/* seats whose page is from before free for all */this.old=[];this.names=[net.name,null,null,null];this.links=[];
     this.shift=0;this.readyMask=0;
     this.beat=setInterval(()=>this.links.forEach(c=>{
       if(performance.now()-c.seen>15000)this.drop(c);
@@ -72,7 +72,7 @@ class TeamRoom{
   send(c,m){if(c?.open)try{c.send(m)}catch{}}
   accept(c){
     const id=[1,2,3].find(i=>!this.links[i]);
-    if(!id||G.on){this.send(c,{k:'full'});setTimeout(()=>c.close(),500);return}
+    if(!id||G.on){this.send(c,{k:'full',on:id?1:0});setTimeout(()=>c.close(),500);return}
     this.links[id]=c;c.seen=performance.now();
     c.on('close',()=>this.drop(c));c.on('error',()=>this.drop(c));
     c.on('data',m=>{
@@ -82,16 +82,17 @@ class TeamRoom{
         this.readyMask|=1<<id;this.preview();
       }
       c.seen=performance.now();
-      if(m.k==='hi'&&G.on&&!this.names[id]){this.send(c,{k:'full'});setTimeout(()=>c.close(),500);return}
-      if(m.k==='hi'&&!G.on){this.names[id]=cleanName(m.n,'Player '+(id+1));this.roster()}
+      if(m.k==='hi'&&G.on&&!this.names[id]){this.send(c,{k:'full',on:1});setTimeout(()=>c.close(),500);return}
+      if(m.k==='hi'&&!G.on){this.names[id]=cleanName(m.n,'Player '+(id+1));this.old[id]=m.f!==1;this.roster()}
       if(m.k==='pi')this.send(c,{k:'po',t:m.t});
       if(m.k==='team'&&this.names[id])this.route(id,m.data);
     });
   }
   drop(c){
     const i=this.links.indexOf(c);if(i<0||this.net.room!==this)return;
-    delete this.links[i];c.close();if(!this.names[i])return;this.names[i]=null;
-    if(G.on){this.net.leave();this.net.on.end('A player left the team match.')}else this.roster();
+    delete this.links[i];c.close();if(!this.names[i])return;this.names[i]=null;this.readyMask&=~(1<<i);
+    if(G.on&&DM.ffa&&this.names.filter(Boolean).length>1){this.roster();Party.sync();return}
+    if(G.on){const all=DM.ffa;this.net.leave();this.net.on.end(all?'Everyone else left.':'A player left the team match.')}else this.roster();
   }
   // Rotate the three guest seats, including any vacancy. Keep the host at 0.
   order(){return [0,1+this.shift,1+(this.shift+1)%3,1+(this.shift+2)%3]}
@@ -102,27 +103,29 @@ class TeamRoom{
   applyLineup(){
     if(!this.shift)return;
     const order=this.order();
-    this.names=order.map(i=>this.names[i]);
+    this.names=order.map(i=>this.names[i]);this.old=order.map(i=>this.old[i]);
     const links=[];
     this.links.forEach((c,id)=>{links[order.indexOf(id)]=c});
     this.links=links;
     this.roster();
   }
   roster(){
-    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,rematch:1})});
-    this.net.ok=this.names.filter(Boolean).length>=3;this.net.foe=this.names[2]||this.names[3]||'Other team';lobby();
+    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,ffa:this.ffa?1:0,rematch:1})});
+    this.net.ok=this.names.filter(Boolean).length>=(this.ffa?2:3)&&!(this.ffa&&this.stale());this.net.foe=this.names[2]||this.names[3]||'Other team';lobby();
   }
+  // the first player whose page has to be reloaded before a free for all
+  stale(){return this.names.find((n,i)=>i&&n&&this.old[i])}
   route(from,m){
-    if(!m||!['s','h','dead','f','kn','rl','go','round','end'].includes(m.k))return;
-    if(from&&['go','round','end'].includes(m.k))return;
-    if(m.k==='h'&&(!Number.isInteger(m.to)||m.to<0||m.to>3||(from>>1)===(m.to>>1)))return;
+    if(!m||!['s','h','dead','f','kn','rl','go','round','end','up','deal','clock'].includes(m.k))return;
+    if(from&&['go','round','end','deal','clock'].includes(m.k))return;
+    if(m.k==='h'&&(!Number.isInteger(m.to)||m.to<0||m.to>3||(this.ffa?from===m.to:(from>>1)===(m.to>>1))))return;
     const packet={k:'team',from,data:m};
     this.links.forEach((c,i)=>{if(this.names[i]&&i!==from&&(m.k!=='h'||i===m.to))this.send(c,packet)});
     if(from&&(m.k!=='h'||m.to===0))Teams.receive(from,m);
   }
   tx(m){
     if(m.k==='h')m.to=DM.cur.id;
-    if(!['go','round'].includes(m.k))m.r=G.r;
+    if(!['go','round'].includes(m.k))m.r=DM.ffa?G.cfg.seed:G.r;if(m.k==='s'&&DM.ffa)m.ar=me.ar;
     if(this.id===0)this.route(0,m);
     else this.send(this.net.c,{k:'team',data:m});
   }

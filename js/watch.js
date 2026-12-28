@@ -32,11 +32,12 @@ const Stands={
           call=peer.call(c.peer,this.stream);
           call.on('error',c.drop);call.on('close',c.drop);
         }
+        const list=DM.ffa&&DM.rank().map(q=>(q.me?net.name:q.name)+' '+q.k).join('  ·  ');
         const names=net.room?['Host team','Rivals']:[net.name,net.foe];
-        const score=G.on?names[0]+'  '+G.sc.join(' – ')+'  '+names[1]:'Waiting for players';
+        const score=G.on&&list?list:G.on?names[0]+'  '+G.sc.join(' – ')+'  '+names[1]:'Waiting for players';
         const phase=!G.on?'Waiting for the host to start':G.st==='end'?'Match over':
-          G.st==='over'?'Round over':G.st==='count'?'Starting in '+Math.ceil(G.t):
-          'Round '+(G.r+1)+' · '+$('#clock').textContent+' · '+(me.dead?'Out':Math.ceil(me.hp)+' HP');
+          G.st==='over'?(list?'Match over':'Round over'):G.st==='count'?'Starting in '+Math.ceil(G.t):
+          (list?'':'Round '+(G.r+1)+' · ')+$('#clock').textContent+' · '+(me.dead?'Out':Math.ceil(me.hp)+' HP');
         c.send({score,phase,host:DM.team&&me.dead&&G.st==='live'&&deadT>.55&&DM.all[2].name&&!DM.all[2].a.dead?DM.all[2].name:net.name,playing:G.on});
       }catch{c.drop()}
     };

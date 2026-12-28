@@ -120,14 +120,14 @@ const foeN=()=>DM.on?DM.cur.name:$('#n1').textContent;
 function landed(dm,head,g){mark(head,false);RD.hits++;RD.dealt=(RD.dealt||0)+Math.min(dm,Math.max(0,net.live?(foe.hpSeen??100):foe.hp));LH={g,head};LH.at=now();if(dm)ju.number(dm,head,!net.live&&dm>=foe.hp&&!head)}
 let LH={},slowT=0;const fovP=new Spr(13,.62);
 // bullets and blades still move somebody who is already down
-function bodyShot(o,d,max,pow){if(DM.on){for(const q of DM.all)if((!DM.team||q.name)&&q.a.dead&&q.s.fall){const t=q.s.shove(o,d,max,pow);if(t){ju.blood(_vb.copy(o).addScaledVector(d,t),d,0);return t}}return 0}const t=foe.dead&&foeS.fall?foeS.shove(o,d,max,pow):null;if(t===null)return 0;ju.blood(_vb.copy(o).addScaledVector(d,t),d,0);return t}
+function bodyShot(o,d,max,pow){if(DM.on){for(const q of DM.all)if(q.name&&q.a.dead&&q.s.fall){const t=q.s.shove(o,d,max,pow);if(t){ju.blood(_vb.copy(o).addScaledVector(d,t),d,0);return t}}return 0}const t=foe.dead&&foeS.fall?foeS.shove(o,d,max,pow):null;if(t===null)return 0;ju.blood(_vb.copy(o).addScaledVector(d,t),d,0);return t}
 const _vb=new V3();
 function tryFire(){if(!hot()||me.dead||me.kn)return;if(me.ammo===0&&me.relT<=0){if(buf){SFX.dry();buf=0}reload();return}if(!me.canFire())return;buf=0;
   const zoomed=me.zoom,air=!me.ground,d=me.shoot(),o=view.clone(),wd=cast(o,d,200),wb=hitInfo.b,ax=hitInfo.ax,sg=hitInfo.s,live=G.st==='live';if(DM.on){DM.aim(o,d,wd);DM.safe=0}const h=DM.ally(DM.cur)||foe.dead||!live?null:rayCaps(o,d,foeS.caps,wd),bt=h?0:bodyShot(o,d,wd,PUSH[me.g]||1);if(live){ST.shots++;RD.shots++}
   const watcher=!h&&!bt&&Crowd.hit(o,d,wd);
   const end=o.clone().addScaledVector(d,h?h.t:bt||watcher?.distance||Math.min(wd,200));SFX.shot(me.g);V.fire(me.lk);const m=V.muzzle();if(!zoomed&&+S.vm)fx.flashMe(HOLD[me.g].fl);const mw=m.applyQuaternion(IDQ).add(cam.position);if(!me.G.quiet)fx.lit(mw);fx.tracer(zoomed?o.clone().add(new V3(0,-.12,0)):mw,end,.009);
   if(me.G.c!=='sniper'&&!zoomed)fx.shell(V.port().add(cam.position),new V3(Math.cos(me.yaw),0,-Math.sin(me.yaw)),me.v);
-  if(h){const head=h.part==='head',helm=head&&foe.ar>0,raw=rawDmg(me.g,h.part,h.t),dm=+G.cfg.hs?head?100:0:wear(foe,raw,me.G.arm,h.part);if(head)foe.hat=helm;if(DM.on&&foe.hp>=100)RD.shots=1;ju.blood(end,d,head?1:0);if(dm){if(helm)ju.sparks(end,d);ST.hits++;if(head)ST.heads++;landed(dm,head,me.g);RD.head=head;Object.assign(LH,{zoom:zoomed,air,last:!me.ammo});SFX.hit(head,helm);foeS.flinch(h.part,d);if(RD.seen&&!RD.first){RD.first=1;ST.react.push(now()-RD.seen)}
+  if(h){const head=h.part==='head',helm=head&&foe.ar>0,raw=rawDmg(me.g,h.part,h.t),dm=+G.cfg.hs?head?100:0:wear(foe,raw,me.G.arm,h.part);if(head)foe.hat=helm;if(DM.on&&(net.live?(foe.hpSeen??100):foe.hp)>=100)RD.shots=1;ju.blood(end,d,head?1:0);if(dm){if(helm)ju.sparks(end,d);ST.hits++;if(head)ST.heads++;landed(dm,head,me.g);RD.head=head;Object.assign(LH,{zoom:zoomed,air,last:!me.ammo});SFX.hit(head,helm);foeS.flinch(h.part,d);if(RD.seen&&!RD.first){RD.first=1;ST.react.push(now()-RD.seen)}
     if(net.live)net.tx({k:'h',r:G.r,d:dm,b:raw,p:h.part,g:me.g,z:zoomed?1:0,v:[d.x,d.y,d.z]});else hurtFoe(dm,d,h.part)}}
   else if(watcher){ju.blood(end,d,0);SFX.hit(false,false)}
   else if(wb&&!bt){const n=new V3();n.setComponent(ax,sg);fx.wall(end,n,wb.k);SFX.wall(end,wb.k)}
@@ -139,7 +139,7 @@ function foeDies(d,part){BOARD.died(1,part==='self');if(part==='self'){foe.dead=
   const g=part==='fire'?'mol':LH.g||me.g,head=part==='head',n=G.ks=(G.ks||0)+1,pow=PUSH[g]||1;foe.dead=true;SFX.hush(SFX.who);if(head&&foe.hat)ju.popHelmet(foeS,d,pow);const at=foeS.wp(head?'Head':'Spine2');foeS.die(foe.v,d,part,pow);if(part!=='fire')ju.blood(at,d,2);mark(head,true);slowT=.02;if(+S.cm)fovP.v-=head?95:60;SFX.kill(head,n);RD.kill=RD.seen?now()-RD.seen:0;RD.part=part;
   G.kc=now();ju.card(n,head,part==='fire'?'Burned':part==='back'?'Backstab':part==='knife'?'Knife kill':GUNS[g]&&GUNS[g].c==='sniper'&&!LH.zoom?'No scope':LH.air?'Mid-air '+(head?'headshot':'kill'):head&&RD.shots===1?'One tap':head?'Headshot':LH.last?'Last bullet':'Kill');const ns=GUNS[g]&&GUNS[g].c==='sniper'&&!LH.zoom;ju.feed((DM.team?net.name:$('#n0').textContent),g,foeN(),head,1,'',ns);if(Object.hasOwn(KNAME,g))LX.kill(g,at,d);SHARE.kill(g,part,n,ns)}
 function hurtMe(dm,d,part,g=foe.kn?foe.kk:foe.g,ns=false){if(me.dead||G.st!=='live'||DM.on&&DM.safe>0&&part!=='self')return;me.hp-=dm;me.tag=Math.min(1,me.tag+.5);RD.took=(RD.took||0)+Math.min(dm,me.hp+dm);SFX.hurt(part==='head');hurtA=Math.min(1,hurtA+.35+dm/140);const a=wrap(Math.atan2(d.x,d.z)-me.yaw);$('#dir').style.transform=`rotate(${-a}rad)`;dirA=1;
-  if(me.hp<=0){me.hp=0;me.dead=true;me.zoom=0;if(!DM.on||DM.team)buy(0);SFX.hush(0);BOARD.died(0,part==='self');RD.by=part;G.ks=0;ju.feed(part==='self'?(DM.team?net.name:$('#n0').textContent):foeN(),part==='fire'||part==='self'?'mol':g,(DM.team?net.name:$('#n0').textContent),part==='head',0,'',ns&&part!=='fire'&&part!=='self'&&!!GUNS[g]&&GUNS[g].c==='sniper');deadT=0;if(DM.team)return Teams.died(d,part,g);if(net.live){net.tx({k:'dead',r:G.r,v:[d.x,d.y,d.z],p:part});if(net.isHost)judge(1)}else finish(1)}}
+  if(me.hp<=0){me.hp=0;me.dead=true;me.zoom=0;if(!DM.on||DM.team)buy(0);SFX.hush(0);BOARD.died(0,part==='self');RD.by=part;G.ks=0;ju.feed(part==='self'?(DM.team?net.name:$('#n0').textContent):foeN(),part==='fire'||part==='self'?'mol':g,(DM.team?net.name:$('#n0').textContent),part==='head',0,'',ns&&part!=='fire'&&part!=='self'&&!!GUNS[g]&&GUNS[g].c==='sniper');deadT=0;if(DM.team)return Teams.died(d,part,g);if(DM.ffa)return Party.died(d,part,g);if(net.live){net.tx({k:'dead',r:G.r,v:[d.x,d.y,d.z],p:part});if(net.isHost)judge(1)}else finish(1)}}
 let hurtA=0,dirA=0,deadT=0,lowA=0,lowT=0;
 // red edges while your health is low: faint from 35, strong near nothing, with a slow heartbeat below 20
 function lowHp(dt){const h=me.hp,on=!me.dead&&h>0&&h<=35&&(G.st==='live'||G.st==='over'),to=on?.42+.5*(1-h/35):0;lowA+=(to-lowA)*(1-Math.exp(-dt*(on?7:4)));lowT+=dt;const b=h<20&&on&&!matchMedia('(prefers-reduced-motion:reduce)').matches?.82+.18*Math.pow(.5+.5*Math.sin(lowT*5.6),2):1,v=lowA<.005?0:Math.round(lowA*b*50)/50;if(T.low!==v){T.low=v;$('#low').style.opacity=v}}
@@ -154,8 +154,10 @@ function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;if(following(
   foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());if(!foe.G.quiet)fx.flashFoe(m);fx.tracer(m,end,.016);SFX.shot(foe.g,m);if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
 
 /* ---------- rounds ---------- */
-function startMatch(cfg){DM.off();T['#n1']=undefined;tally();G.lap=G.cnt=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(!$('#kit').hidden)kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room?6:big?3:0),cfg.range);
-  if(net.room){net.room.shift=net.room.readyMask=0;Teams.start();round(0);return}
+function startMatch(cfg){DM.off();T['#n1']=undefined;tally();G.lap=G.cnt=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(!$('#kit').hidden)kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room&&!cfg.ffa?6:big||cfg.ffa?3:0),cfg.range);
+  if(net.room)net.room.shift=net.room.readyMask=0;
+  if(net.room&&cfg.ffa){Party.start();round(0);Party.begin();return}
+  if(net.room){Teams.start();round(0);return}
   if(cfg.dm&&!net.live){DM.start(cfg);round(0);DM.begin();return}
   bot=net.live?null:cfg.range?new Target(foe):new Bot(foe,+cfg.level,MAPS[+cfg.map]);if(bot)bot.onReload=()=>SFX.reload(foe.g,foe.p);round(0)}
 // the range is the Depot with the middle cleared
@@ -191,10 +193,11 @@ function tally(){if(!G.on||!G.lap||G.cnt)return;G.cnt=true;if(net.live&&!net.roo
 const reseed=()=>1+Math.floor(Math.random()*1e8);
 function teamResult(){
   const room=net.room,host=net.isHost,order=room.order();
-  const own=order.indexOf(room.id)>>1;
-  const sides=[own,1-own].map((side,i)=>{
+  const own=order.indexOf(room.id)>>1,ffa=room.ffa;
+  $('#lineup').classList.toggle('ffa',ffa);
+  const sides=(ffa?[0,1]:[own,1-own]).map((side,i)=>{
     const col=document.createElement('div'),label=document.createElement('b');
-    label.textContent=i?'Rivals':'Your team';col.append(label);
+    if(!ffa){label.textContent=i?'Rivals':'Your team';col.append(label)}
     for(const id of order.slice(side*2,side*2+2)){
       if(!room.names[id])continue;
       const row=document.createElement('div');
@@ -207,10 +210,10 @@ function teamResult(){
     return col;
   });
   $('#lineup').replaceChildren(...sides);
-  $('#swapTeams').hidden=!host;
+  $('#swapTeams').hidden=!host||ffa;
   $('#again').disabled=!host&&(!room.canReady||ask.me);
   $('#again').textContent=host?'Rematch':!room.canReady?'Waiting for host':ask.me?'Ready':'Ready for rematch';
-  $('#eask').textContent=host?'Start anytime or swap teams to try another lineup.':'Waiting for the host to start.';
+  $('#eask').textContent=host?ffa?'Start anytime.':'Start anytime or swap teams to try another lineup.':'Waiting for the host to start.';
 }
 function rematch(){enter(()=>{if(net.room)net.room.applyLineup();G.cfg.seed=reseed();if(net.live)net.tx({k:'go',c:G.cfg});startMatch(G.cfg)})}
 function again(){if(G.st!=='end')return;
@@ -247,7 +250,7 @@ const okHit=m=>{const d=okDm(m),p=okP(m);if(!d||!Number.isFinite(m.b)||me.dead||
 const okLo=l=>Array.isArray(l)&&PRIM.includes(l[0])&&SEC.includes(l[1])?[l[0],l[1]]:null;
 const net=new Net({ready(first){if(first){noJoin();$('#err').textContent='';if(net.isHost){tab='friend';SFX.beep(1)}}sayLo();lobby()},state(d){if(remote.push(d))foe.hpSeen=d[10]},end(m){if(G.on)toMenu(m);else{$('#err').textContent=m;lobby()}},
   msg(m){const fin=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
-    if(m.k==='go'&&!net.isHost&&m.c){const c=m.c,yes=ask.me;startMatch({seed:clamp(c.seed|0,1,1e9),mode:['own','pistol','snipe','mix'].includes(c.mode)?c.mode:'own',map:arena(c.map),to:clamp(c.to|0,1,30),bh:c.bh===0?0:1,hs:c.hs?1:0,ar:c.ar===undefined?+(c.mode!=='pistol'):c.ar?1:0,level:0});early();if(!document.hasFocus())title('Duel starting');if(!locked&&!TEST){openPause();/* you asked for it, so go straight in if the browser gives the mouse back */if(yes)lock()}}
+    if(m.k==='go'&&!net.isHost&&m.c){const c=m.c,yes=ask.me;startMatch({seed:clamp(c.seed|0,1,1e9),mode:['own','pistol','snipe','mix'].includes(c.mode)?c.mode:'own',map:arena(c.map),to:clamp(c.to|0,1,30),bh:c.bh===0?0:1,hs:c.hs?1:0,ffa:c.ffa&&net.room?1:0,dk:clamp(c.dk|0,1,99)||20,ar:c.ar===undefined?+(c.mode!=='pistol'):c.ar?1:0,level:0});early();if(!document.hasFocus())title(net.room?'Match starting':'Duel starting');if(!locked&&!TEST){openPause();/* you asked for it, so go straight in if the browser gives the mouse back */if(yes)lock()}}
     if(m.k==='lo'){ENG.foe=ENG.clean(m.e);net.foeLo=okLo(m.l)||net.foeLo;return}
     if(!G.on)return;
     if(m.k==='re'){asked();return}
@@ -297,7 +300,7 @@ function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
 
   if(!G.on){if(showing)showcase(dt);else if(foeS){foeS.walk(foe,dt);const M=MAPS[G.mapI],a=2.5+Math.sin(now()*.00016)*.35-.55,f=foe.p,rx=innerWidth>900?-.72:innerWidth>700&&innerWidth>innerHeight?-775/innerHeight:0;vA.set(f.x-Math.sin(a)*2.9,f.y+1.15,f.z-Math.cos(a)*2.9);cam.position.copy(vA);vB.set(f.x,f.y+1.42,f.z);const r=new V3(Math.cos(a),0,-Math.sin(a)).multiplyScalar(-rx);cam.fov=46;cam.lookAt(vB.add(r));cam.updateProjectionMatrix()}}
   else if(!idle){
-    if(DM.team)DM.each(q=>{if(!foe.dead)q.remote.apply(foe)});else if(net.live&&!foe.dead)remote.apply(foe);if(LUX[foe.kk])luxPaint('foe',foe.kk,net.live?FINU.kfoe.value:0);
+    if(DM.team||DM.ffa)DM.each(q=>{if(!foe.dead)q.remote.apply(foe)});else if(net.live&&!foe.dead)remote.apply(foe);if(LUX[foe.kk])luxPaint('foe',foe.kk,net.live?FINU.kfoe.value:0);
     if(DM.on||foe.dead)slowT-=dt;DM.each(()=>{if(foe.dead)foeS.fall&&foeS.drop(slowT>0?dt*.35:dt);else{const q=foe.p.clone();if(bot)foe.p.lerpVectors(foe.pp,q,k);foeS.walk(foe,dt);foe.p.copy(q)}});if(DM.on&&me.dead&&DM.killer)DM.use(DM.killer);
     me.eye(view,k);let yaw=me.yaw-lerp(me.pkx,me.kx,k)*D2R,pitch=me.pitch+lerp(me.pky,me.ky,k)*D2R,roll=0;
     if(+S.cm&&!me.dead){view.y+=camD.to(0,dt);roll=camR.to(0,dt);/* only a knife slash rolls the picture; walking never does, as in CS */const u=V.punch;if(u&&!me.zoom){pitch+=(u.p||0)*D2R;yaw+=(u.y||0)*D2R;roll+=(u.r||0)*D2R}}
@@ -323,7 +326,7 @@ function run(dt){const idle=G.pause&&!net.live&&G.on;if(!idle)edge(dt);
   if(hands){R.clearDepth();R.render(vs,vcam)}post.end(exp);SHARE.frame(dt);
   mdx=mdy=0;
   if(mk>0)mk-=dt;cross();hurtA=Math.max(0,hurtA-dt*1.6);dirA=Math.max(0,dirA-dt*1.1);if(G.on){$('#hurt').style.opacity=follow?0:me.dead?.75:hurtA*.8;lowHp(dt);$('#dir').style.opacity=dirA;hud()}
-  if(net.live&&G.on){netT+=dt;if(netT>=(DM.team?1/30:1/128)){netT=DM.team?netT% (1/30):netT>.02?0:netT-1/128;if(G.st!=='end'&&(!DM.team||!me.dead))sendState()}}
+  if(net.live&&G.on){netT+=dt;if(netT>=(net.room?1/30:1/128)){netT=net.room?netT% (1/30):netT>.02?0:netT-1/128;if(G.st!=='end'&&(!net.room||!me.dead))sendState()}}
   fpsN++;fpsT+=dt;if(fpsT>.5){const q=net.live&&net.c?(performance.now()-net.c.seen)/1000:0;$('#net').classList.toggle('bad',q>1.4);$('#net').textContent=q>1.4?'Connection lost, waiting for '+net.foe+' ('+Math.max(1,Math.ceil(12-q))+')':[+S.fps?Math.round(fpsN/fpsT)+' fps':'',net.live&&net.ping?Math.round(net.ping)+' ms':''].filter(Boolean).join('  ');G.fps=fpsN/fpsT;fpsN=fpsT=0;
     if(G.on&&G.st!=='end'&&!G.pause&&document.hasFocus()&&S.q<2){autoRes(G.fps)}}}
 // lower resolution when slow, back up after a good spell. If two steps down change nothing the limit is elsewhere (battery saver, 30 fps screen), so go back to sharp
@@ -338,7 +341,7 @@ function sight(dt){if(foe.dead||me.dead)return;const h=foeS.headAt;vA.subVectors
 function clock(dt){const c=$('#clock');
   if(G.st==='count'){const n=Math.ceil(G.t);if(n!==G.last&&n>0&&n<=3){G.last=n;SFX.beep()}c.textContent=Math.max(1,n);c.className='hot';if(G.t<=0){G.st='live';G.t=DM.on&&!DM.team?DM.TIME:60;seenGap=1;SFX.beep(1);banner('');buf=0;buy(0)}}
   else if(G.st==='live'&&G.cfg.range){c.textContent='Range';c.className='';G.t=60}
-  else if(G.st==='live'){const n=Math.max(0,Math.ceil(G.t));c.textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');c.className=n<=20?'hot':'';if(DM.on){if(G.t<=0){if(DM.team)Teams.timeout();else DM.end()}return}if(G.t<53&&G.r<5)$('#tip').textContent='';
+  else if(G.st==='live'){const n=Math.max(0,Math.ceil(G.t));c.textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');c.className=n<=20?'hot':'';if(DM.on){if(G.t<=0){if(DM.team)Teams.timeout();else if(DM.ffa)Party.end();else DM.end()}return}if(G.t<53&&G.r<5)$('#tip').textContent='';
     if(G.t<=0&&(!net.live||net.isHost)&&!G.jt){const f=net.live?(foe.hpSeen??100):foe.hp;finish(me.hp===f?2:me.hp>f?0:1,'time')}}
   else if(G.st==='over'&&G.t<=0)next()}
 const T={};const put=(s,v)=>{if(T[s]!==v){T[s]=v;$(s).textContent=v}};
@@ -362,18 +365,18 @@ const kills=()=>+S.kct||S.knife==='ovr'?' Knife kills so far: '+(+S.kks||0)+'.':
 const stats=()=>{const k=showing==='sec'?S.sec:S.prim,g=GUNS[k];$('#kst').textContent=showing==='knife'?KNAME[S.knife]+'. '+ky('fire')+' slashes for '+soak(KDMG.first,KARM,'chest',+S.ar?100:0)[0]+', '+ky('alt',1)+' stabs for '+soak(KDMG.stab,KARM,'chest',+S.ar?100:0)[0]+'. A stab in the back kills. '+ky('inspect')+' inspects it, as often as you press.'+kills():g.n+'. '+g.mag+' rounds, '+Math.round(1/g.gap*60)+' a minute. One headshot '+(damage(k,'head',10,+S.ar)>=100?'kills':'does '+damage(k,'head',10,+S.ar))+(damage(k,'chest',10,+S.ar)>=100?', and so does one to the body':', '+Math.ceil(100/damage(k,'chest',10,+S.ar))+' to the body')+'. Speed '+g.ups+'.'};
 const kname=()=>{$('#kn').textContent=[GUNS[S.prim].n,GUNS[S.sec].n,KNAME[S.knife]].join(', ')};
 const show=s=>$(s).hidden=false;function hide(s){$(s).hidden=true}
-function openPause(){if(!G.on||G.st==='end'||!$('#set').hidden||!$('#xset').hidden||!$('#bset').hidden)return;G.pause=true;sensUI();const first=net.live&&G.r===0&&G.st==='count';$('#ph').textContent=first?'Duel starting':net.live?'Duel in progress':'Paused';$('#pp').textContent=first?MOB?'Tap Play to join in.':'Press Play so the game can use your mouse.':net.live?'The duel keeps running while this is open.':'';$('#resume').textContent=first?'Play':'Resume';$('#pfree').hidden=true;$('#resume').classList.add('big');show('#pause');$('#resume').focus()}
+function openPause(){if(!G.on||G.st==='end'||!$('#set').hidden||!$('#xset').hidden||!$('#bset').hidden)return;G.pause=true;sensUI();const first=net.live&&G.r===0&&G.st==='count';$('#ph').textContent=first?(net.room?'Match starting':'Duel starting'):net.live?(net.room?'Match in progress':'Duel in progress'):'Paused';$('#pp').textContent=first?MOB?'Tap Play to join in.':'Press Play so the game can use your mouse.':net.live?'The '+(net.room?'match':'duel')+' keeps running while this is open.':'';$('#resume').textContent=first?'Play':'Resume';$('#pfree').hidden=true;$('#resume').classList.add('big');show('#pause');$('#resume').focus()}
 let tab='bot';
 // the name of the browser tab, for a player who is looking at another one
 const title=t=>{document.title=t?t+' - Peek':'Peek'};addEventListener('focus',()=>{if(G.on)title('')});
 $('[data-key=knife]').replaceChildren(...KORD.map(k=>{const b=document.createElement('button');if(LUX[k])b.className='lux';b.dataset.v=k;b.textContent=KNAME[k];return b}));document.querySelectorAll('[data-key=prim],[data-key=sec],[data-key=knife]').forEach(g=>g.classList.add('cards'));if(!KNAME[S.knife])S.knife='fly';
 function modes(){
-  const xl=net.room&&tab==='friend';
+  const room=tab==='friend'&&net.room,ffa=!!room&&room.ffa,xl=room&&!ffa;
   for(const btn of document.querySelectorAll('[data-key=map] button'))if(+btn.dataset.v>=9)btn.hidden=!!xl;
   if(xl&&+S.map>=9){S.map=0;if(!G.on){loadMap(0);stage()}}
-  $("#arenaLabel").textContent=net.room&&tab==="friend"?"XL arena":"Arena";const d=S.gm==='dm'&&tab==='bot';$('#gmrow').hidden=tab!=='bot';$('#torow').hidden=d;$('#dkrow').hidden=!d;$('#lvn').textContent=d?'Opponents':'Opponent';$('#play').textContent=d?'Start deathmatch':'Start duel'}
+  $("#arenaLabel").textContent=xl?"XL arena":"Arena";$('#rmrow').hidden=!room;const d=S.gm==='dm'&&tab==='bot'||ffa;$('#gmrow').hidden=tab!=='bot';$('#torow').hidden=d;$('#dkrow').hidden=!d;$('#lvn').textContent=d?'Opponents':'Opponent';$('#play').textContent=d?'Start deathmatch':'Start duel'}
 function segs(){kname();modes();$('#rfin').hidden=!!LUX[S.knife];$('#rglow').hidden=!LUX[S.knife];$('#rkct').hidden=S.knife==='ovr';document.querySelectorAll('.seg').forEach(g=>{const k=g.dataset.key;g.querySelectorAll('button').forEach(b=>{const on=String(S[k])===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})})}
-document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.key,v=b.dataset.v;S[k]=typeof DEF[k]==='number'?+v:v;save();segs();if(k==='knife')$(LUX[v]?'#rglow':'#rfin').scrollIntoView({block:'nearest'});
+document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.key,v=b.dataset.v;S[k]=typeof DEF[k]==='number'?+v:v;save();if(k==='rm'&&net.room&&net.isHost&&!G.on){net.room.ffa=v==='ffa';net.room.roster()}segs();if(k==='knife')$(LUX[v]?'#rglow':'#rfin').scrollIntoView({block:'nearest'});
   if(k==='map'&&!G.on){loadMap(+v);stage()}if(['prim','sec','knife','kfin','kglow','gfin','kct','ktr'].includes(k)){startShow(k==='kfin'||k==='kglow'||k==='kct'||k==='ktr'?'knife':k==='gfin'?(showing==='sec'?'sec':'prim'):k);stats();if(k==='kfin'||k==='kglow'||k==='gfin')PIC.again($('#kit'));if(k==='ktr')showCut=3;ENG.look();if(k==='prim'||k==='sec')sayLo()}if(k==='enemy'){if(DM.on)DM.each(q=>{if(!DM.ally(q))foeS.col.value.set(v)});else foeS.col.value.set(v);document.documentElement.style.setProperty('--foe',v)}if(k==='q')size();if(XK.includes(k))prev()}));
 document.querySelectorAll('.sw button').forEach(b=>b.style.setProperty('--c',b.dataset.v));
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;lobby()});
@@ -381,17 +384,17 @@ function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList
   if(on&&tab==='friend'&&!$('#mainm').classList.contains('waiting'))$('#menu').scrollTop=0;
   $('#mainm').classList.toggle('waiting',tab==='friend'&&on);
   if(!on)return;
-  const team=net.room,host=net.isHost;
+  const team=net.room,host=net.isHost,ffa=!!team&&team.ffa;
   const names=team?team.names:host?[net.name,net.live?net.foe:null]:[net.foe,net.name];
   const meId=team?team.id:host?0:1,n=names.filter(Boolean).length;
-  const mode=team?(n===3?'2v1':'2v2'):'duel';
-  $('#roomTitle').textContent=joining?'Joining room…':team?'Team room':'Duel room';
+  const mode=ffa?'free for all':team?(n===3?'2v1':'2v2'):'duel';
+  $('#roomTitle').textContent=joining?'Joining room…':ffa?'Free for all':team?'Team room':'Duel room';
   $('#count').textContent=joining?'':n+' / '+names.length+' players';
-  $('#sides').hidden=joining;
+  $('#sides').hidden=joining;$('#sides').classList.toggle('ffa',ffa);
   $('#sides').replaceChildren(...[0,1].map(side=>{
     const col=document.createElement('div'),size=names.length/2;
     const label=document.createElement('b');
-    label.textContent=(meId<size?0:1)===side?(team?'Your team':'You'):(team?'Rivals':'Opponent');
+    label.textContent=ffa?'':(meId<size?0:1)===side?(team?'Your team':'You'):(team?'Rivals':'Opponent');
     col.append(label);
     for(let i=side*size;i<(side+1)*size;i++){
       const row=document.createElement('div'),tag=document.createElement('small');
@@ -409,15 +412,18 @@ function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList
   $('#leave').textContent=joining?'Cancel':'Leave';
   $('#begin').hidden=joining||!host;
   $('#begin').disabled=!net.live;
-  $('#begin').textContent=team&&n<3?'Start match':'Start '+mode;
+  $('#begin').textContent=team&&!ffa&&n<3?'Start match':'Start '+mode;
   $('#lt').textContent=joining?'Connecting to the host…':
-    team&&n<3?(n===1?'Invite two more players to start.':'Invite one more player to start.'):
+    ffa&&n<2?'Share the link or room code. You need at least one friend, and up to three can join.':
+    ffa&&host&&team.stale()?team.stale()+' has an older page. Ask them to reload it and join again.':
+    ffa&&host&&n<4?'Start now, or wait for more friends. '+(4-n)+(n===3?' seat is':' seats are')+' open.':
+    team&&!ffa&&n<3?(n===1?'Invite two more players to start.':'Invite one more player to start.'):
     !team&&n<2?'Share the link or room code with a friend.':
     !host?'Waiting for the host to start. Press Play when prompted.':
-    n===3?'Start 2v1 now or invite a fourth for 2v2.':'Everyone’s here. Start when you’re ready.';
+    n===3&&!ffa?'Start 2v1 now or invite a fourth for 2v2.':'Everyone’s here. Start when you’re ready.';
 }
 let keyLock=false;async function full(){if(TEST)return;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(navigator.keyboard&&navigator.keyboard.lock){await navigator.keyboard.lock([...new Set(['ControlLeft','ControlRight','KeyW','KeyS','KeyD','KeyA','KeyR','KeyC','KeyF','KeyB','KeyQ','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Space','Tab','ShiftLeft',...BIND.codes()])]);keyLock=true}}catch(e){}}
-const cfg=()=>({dm:S.gm==='dm'&&tab==='bot'?1:0,dk:+S.dk,mode:S.mode,map:+S.map,to:+S.to,hs:+S.hs,ar:+S.ar,level:+S.level,bh:+S.bh,seed:1+Math.floor(Math.random()*1e8)});
+const cfg=()=>({ffa:tab==='friend'&&net.room&&net.room.ffa?1:0,dm:S.gm==='dm'&&tab==='bot'?1:0,dk:+S.dk,mode:S.mode,map:+S.map,to:+S.to,hs:+S.hs,ar:+S.ar,level:+S.level,bh:+S.bh,seed:1+Math.floor(Math.random()*1e8)});
 async function enter(f){SFX.init();const l=lock();f();full();await l;need()}
 // if the browser refuses to hand over the mouse, stop and say so instead of leaving the player stuck
 // never captured since the page opened, so this is not the short wait browsers impose after Esc
@@ -426,9 +432,9 @@ function need(){setTimeout(()=>{if(G.on&&!locked&&G.st!=='end'){if($('#pause').h
 function blocked(){const r=refused();$('#pfree').hidden=!r;if(r){$('#resume').classList.remove('big');$('#resume').textContent='Try the mouse again';$('#pfree').focus();$('#ph').textContent='This browser is holding your mouse';$('#pp').textContent='It looks like a preview or built-in browser, and those do not let games use the mouse. For proper aim, open Peek in Chrome or Edge. Or play here without it: move the mouse to turn, and hold it near an edge to keep turning.'}else if($('#resume').textContent!=='Play'){$('#resume').classList.add('big');$('#resume').textContent='Resume';$('#ph').textContent='Click to take the mouse';$('#pp').textContent='Browsers wait about a second after Esc before a game can use the mouse again. Press Resume.'}}
 $('#kopen').onclick=()=>kit(true);$('#kdone').onclick=()=>kit(false);
 $('#play').onclick=()=>{net.leave();enter(()=>startMatch(cfg()))};$('#range').onclick=()=>{net.leave();enter(()=>startMatch({...cfg(),dm:0,range:1,mode:'own',map:1,hs:0}))};
-$('#begin').onclick=()=>{if(net.live&&net.isHost)enter(()=>{const c=cfg(),old=c.map>=net.maps;if(old)c.map=0;net.tx({k:'go',c});startMatch(c);if(old)tipFor('Your friend has an older page without that arena, so this is Courtyard. Reloading their page fixes it.')})};
+$('#begin').onclick=()=>{if(net.live&&net.isHost)enter(()=>{const c=cfg(),old=!c.ffa&&c.map>=net.maps;if(old)c.map=0;net.tx({k:'go',c});startMatch(c);if(old)tipFor('Your friend has an older page without that arena, so this is Courtyard. Reloading their page fixes it.')})};
 $('#swapTeams').onclick=()=>{
-  if(G.st!=='end'||!net.isHost||!net.room)return;
+  if(G.st!=='end'||!net.isHost||!net.room||net.room.ffa)return;
   net.room.shift=(net.room.shift+1)%3;net.room.preview();
 };
 $('#again').onclick=again;/* Enter still held from skipping the last kill is not a yes */$('#end').addEventListener('keydown',e=>{if(e.repeat&&e.key==='Enter')e.preventDefault()});$('#harder').onclick=()=>{if(G.st!=='end'||!canUp())return;G.cfg.level=+G.cfg.level+1;rematch()};
@@ -444,10 +450,10 @@ const busy=async(b,t,f)=>{const o=b.textContent;$('#err').textContent='';b.disab
 // Invites. Phones open their own share sheet, computers copy the link. If the browser refuses, the button for it is right there.
 const WEB=location.protocol.startsWith('http'),SHEET=MOB&&WEB&&!!navigator.share,INV=SHEET?'Send invite':WEB?'Copy link':'Copy code';$('#copy').textContent=INV;
 async function invite(){const code=net.code,t=WEB?location.origin+location.pathname+'?join='+code:code,b=$('#copy');$('#err').textContent='';
-  if(SHEET)try{await navigator.share({title:'Peek',text:net.room?'Join my team room in Peek':'Duel me in Peek',url:t});lobby();return}catch(e){if(e&&e.name==='AbortError')return}
+  if(SHEET)try{await navigator.share({title:'Peek',text:net.room?net.room.ffa?'Join my free for all in Peek':'Join my team room in Peek':'Duel me in Peek',url:t});lobby();return}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);b.textContent=WEB?'Link copied':'Code copied';setTimeout(()=>b.textContent=INV,1600)}
   catch(e){if(net.code)$('#err').textContent='Press '+INV+', or read out the code.'}lobby()}
-$('#hostTeam').onclick=()=>{SFX.init();noJoin();busy($('#hostTeam'),'Creating',async()=>{if(await net.host(nm(),true))invite()})};
+for(const[id,rm]of[['#hostFfa','ffa'],['#hostTeam','team']])$(id).onclick=()=>{SFX.init();noJoin();busy($(id),'Creating',async()=>{if(!await net.host(nm(),true))return;S.rm=rm;save();net.room.ffa=rm==='ffa';segs();invite()})};
 $('#host').onclick=()=>{SFX.init();noJoin();busy($('#host'),'Creating',async()=>{if(await net.host(nm()))invite()})};
 $('#chal').onclick=()=>{tab='friend';lobby();if(coming||net.live)return;if(net.code)invite();else $('#host').click()};
 $('#nm').onchange=()=>net.rename(nm());

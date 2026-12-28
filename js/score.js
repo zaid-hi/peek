@@ -11,7 +11,7 @@ const rows=()=>{if(DM.team){const[a,b,m]=DM.all;return{h:['Kills','Deaths'],r:[.
   const w=[RD.dealt||0,RD.took||0],r=[0,1].map(i=>[$('#n'+i).textContent,!i,G.sc[i],k[i],d[i],Math.round(dmg[i]+w[i])]);if(G.sc[1]>G.sc[0])r.reverse();return{h:['Rounds','Kills','Deaths','Damage'],r}};
 const cell=(t,x)=>{const e=document.createElement(t);e.textContent=x;return e};
 function draw(){const e=$('#board');if(e.hidden===on)e.hidden=!on;if(!on){was='';return}
-  const c=G.cfg,{h,r}=rows(),head=(c.range?'Practice range':DM.team?(DM.all[2].name?2:1)+'v'+(DM.all[1].name?2:1):DM.on?'Deathmatch':'Duel')+', '+MAPS[G.mapI].name,sub=c.range?'':'First to '+(DM.on&&!DM.team?c.dk+' kills':c.to+' rounds'),foot='Your accuracy: '+pc(ST.hits,ST.shots)+'. Hits to the head: '+pc(ST.heads,ST.hits)+'.',key=JSON.stringify([h,r,head,sub,foot]);
+  const c=G.cfg,{h,r}=rows(),head=(c.range?'Practice range':DM.team?(DM.all[2].name?2:1)+'v'+(DM.all[1].name?2:1):DM.ffa?'Free for all':DM.on?'Deathmatch':'Duel')+', '+MAPS[G.mapI].name,sub=c.range?'':'First to '+(DM.on&&!DM.team?c.dk+' kills':c.to+' rounds'),foot='Your accuracy: '+pc(ST.hits,ST.shots)+'. Hits to the head: '+pc(ST.heads,ST.hits)+'.',key=JSON.stringify([h,r,head,sub,foot]);
   if(key===was)return;was=key;$('#bdh').textContent=head;$('#bds').textContent=sub;$('#bdf').textContent=foot;
   const t=document.createElement('tr');t.append(cell('th',''),...h.map(x=>cell('th',x)));$('#bdt thead').replaceChildren(t);
   $('#bdt tbody').replaceChildren(...r.map(([n,me,...v])=>{const l=document.createElement('tr');l.className=me===undefined?'side':me?'me':'';l.append(cell('th',n),...v.map(x=>cell('td',x)));return l}))}

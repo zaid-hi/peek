@@ -153,6 +153,7 @@ body.mob #lead{display:none}
 #sides>div b{color:#91e2ec}
 #sides>div:last-child{background:#ff91660c;border-color:#ff9166}
 #sides>div:last-child b{color:#ffac8b}
+#sides.ffa>div{background:#78ddff0c;border-color:#79dbe8}#sides.ffa b{display:none}
 #sides b,#inviteRow>div{font-size:12px;text-transform:uppercase;letter-spacing:.09em;font-weight:700}
 #sides>div>div{padding:6px 0;overflow-wrap:anywhere;font-weight:650}
 #sides>div>div+div{border-top:1px solid var(--line)}
@@ -189,3 +190,4 @@ body.mob #score{pointer-events:auto;touch-action:none}body.mob #board{top:50%;le
 #end.teamEnd #eask{color:var(--dim);font-size:14px}
 #end.teamEnd .acts{margin:0}
 #end.teamEnd .acts button{padding:10px 8px}
+#lineup.ffa>div{background:#78ddff0c;border-color:#79dbe8}
