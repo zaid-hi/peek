@@ -111,7 +111,7 @@ const gunInspect={
   // u.gi: only undo what an inspect itself moved, so reload and firing motion elsewhere is left alone
   // the gun turns about the finger, a little clear of the palm so nothing passes through it
   if(p[6]||p[10]||p[11]||p[7]||p[8]||p[9]){const tr=p[25]>.001?_hk.set(...(GTR[g]||_Z0)).lerp(_c1.set(...(GHK[g]||_Z0)),p[25]).toArray():GTR[g]||_Z0;gun.quaternion.setFromAxisAngle(_X,p[6]).multiply(_qg.setFromAxisAngle(_ZX,p[10]));_c1.set(...tr);_c2.copy(_c1).applyQuaternion(gun.quaternion);gun.position.add(_c1).sub(_c2);gun.position.x+=p[7]-.022*p[11]*(1-p[25]);gun.position.y+=p[8];gun.position.z+=p[9]}
-  const m=p[19],d=p[21],o=H.out;Lo[0]+=p[16]+(H.ML?(H.ML[0]-H.L[0])*m+d*o[0]:0);Lo[1]+=p[17]+(H.ML?(H.ML[1]-H.L[1])*m+d*o[1]:0);Lo[2]+=p[18]+(H.ML?(H.ML[2]-H.L[2])*m+d*o[2]:0);
+  const m=p[19],d=p[21],o=H.out,M=H.MI||H.ML;Lo[0]+=p[16]+(M?(M[0]-H.L[0])*m+d*o[0]:0);Lo[1]+=p[17]+(M?(M[1]-H.L[1])*m+d*o[1]:0);Lo[2]+=p[18]+(M?(M[2]-H.L[2])*m+d*o[2]:0);
   if(P.mag&&d){P.mag.position.x+=d*o[0];P.mag.position.y+=d*o[1];P.mag.position.z+=d*o[2]}
   if(P.slide){P.slide.position.z+=p[22]}
   const B=BOLT[g];if(B&&(p[23]||p[24])){const ax=B.cy,cs=Math.cos(p[23]),sn=Math.sin(p[23]),K=B.k,dy=K[1]-ax;{const n='slide';P[n].rotation.z=p[23];P[n].position.x+=ax*sn;P[n].position.y+=ax*(1-cs)}
@@ -123,8 +123,8 @@ const gunInspect={
   if(hk>.001){const D=_c1.set(...HKF).applyQuaternion(G.quaternion).normalize(),A=_c2.set(...HKA).applyQuaternion(G.quaternion).normalize(),q=qF(D,A),at=G.userData.H.at,k=GHK[V.name]||_Z0,u=G.userData.gun.position;
    _hk.set(at[0]+k[0]+p[7],at[1]+k[1]+p[8],at[2]+k[2]+p[9]).applyMatrix4(G.matrix).sub(_cg.set(...HKP).applyQuaternion(q)).addScaledVector(D,V.rig.LM.R.grip*.9);R.hand.lerp(_hk,hk);R.gF.lerp(D,hk).normalize();R.gA.lerp(A,hk).normalize();R.fc=[.45,1,1,1,1]}
   if(rk>.01){L.gF.lerp(_c1.set(.93,.25,-.2).applyQuaternion(G.quaternion),rk).normalize();L.gA.lerp(_c1.set(.15,-.1,-1).applyQuaternion(G.quaternion),rk).normalize();L.fc=[lerp(1,.8,rk),lerp(1,.8,rk),lerp(1,.82,rk),lerp(1,.85,rk),1]}
-  if(off>.01){const e=off;L.hand.lerp(_c1.set(-.23+p[13]+w.sx*.6,-.33+p[14]+w.sy+w.br*.002-w.by*.006,-.33+p[15]),e);L.gF.lerp(_c1.set(.35,.25,-.9),e).normalize();L.gA.lerp(_c1.set(.25,-.95,-.15),e).normalize();const q=Math.sin(Math.PI*clamp(off,0,1))*.35;L.fc=[lerp(1,.82,e)-q,lerp(1,.92,e)-q,lerp(1,.98,e)-q,lerp(1,1,e)-q,lerp(1,.92,e)-q]}return[R,L]}
+  if(off>.01){const e=off;L.hand.lerp(_c1.set(-.23+p[13]+w.sx*.6,-.33+p[14]+w.sy+w.br*.002-w.by*.006,-.33+p[15]),e);L.gF.lerp(_c1.set(.35,.25,-.9),e).normalize();L.gA.lerp(_c1.set(.25,-.95,-.15),e).normalize();const q=Math.sin(Math.PI*clamp(off,0,1))*.35,F=L.fc||_F1;L.fc=[lerp(F[0],.82,e)-q,lerp(F[1],.92,e)-q,lerp(F[2],.98,e)-q,lerp(F[3],1,e)-q,lerp(1,.92,e)-q];if(L.th)L.th=L.th.map((t,j)=>t.map((v,i)=>lerp(v,THUMB.L[j][i]||0,e)))}return[R,L]}
 };
-const _Z0=[0,0,0],_e1=new THREE.Euler(),_e2=new THREE.Euler(),_c1=new V3(),_c2=new V3(),_cg=new V3(),_qg=new Q4(),_ZX=new V3(0,0,1),_hk=new V3();
+const _Z0=[0,0,0],_F1=[1,1,1,1,1],_e1=new THREE.Euler(),_e2=new THREE.Euler(),_c1=new V3(),_c2=new V3(),_cg=new V3(),_qg=new Q4(),_ZX=new V3(0,0,1),_hk=new V3();
 // the hook: middle of the guard per gun, finger direction and index-to-little direction in gun space, the point of the finger the gun hangs on (hand space)
 const GHK={deagle:[0,-.017,-.035],glock:[0,-.017,-.035]},HKF=[-1,.1,-.12],HKA=[.05,-1,.1],HKP=[0,-.036,.14];
