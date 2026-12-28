@@ -29,7 +29,7 @@ MAPS.slice(3).forEach((M,i)=>M.of=i);
 // Three places that look nothing like the first three, each as a small arena and a big deathmatch one. Ideas from the arenas people keep going back to: a rooftop with a raised pad,
 // an emptied swimming pool you can drop into, four blocks in the snow. deck: raised floor you can stand on, step: a stair up to it. y0: where the ground by the walls is, pose: where the soldier on the menu stands
 {const ROOF={name:'Rooftop',sky:'sky3',sun:[-.62,.38,.5],sunC:'#ffcfa6',sunI:3.9,fog:'#cbb3b6',exp:1,floor:'roof',fs:.3,paint:{c1:'#b4b3b0',c2:'#6b7480',band:.5,wear:.5},roof:13,dk:.9,deck:'pad',ds:.42,mat:{glassl:'glow'}},
- POOL={name:'Pool',sky:'sky0',sun:[.38,.86,.3],sunC:'#fff4e2',sunI:3.7,exp:.88,floor:'pool',fs:.5,paint:{c1:'#ece4d6',c2:'#4f9aa3',band:2.3,wear:.3},dk:1.2,deck:'concrete_pavers_02',ds:.32,side:'pool',y0:1.2,H:5.8},
+ POOL={name:'Pool Party',sky:'sky0',sun:[.38,.86,.3],sunC:'#fff4e2',sunI:3.7,exp:.88,floor:'pool',fs:.5,paint:{c1:'#ece4d6',c2:'#4f9aa3',band:2.3,wear:.3},dk:1.2,deck:'concrete_pavers_02',ds:.32,side:'pool',y0:1.2,H:5.8},
  SNOW={name:'Snowyard',sky:'sky2',sun:[.44,.6,-.5],sunC:'#fff3e4',sunI:2.1,fog:'#d3dbe2',far:[16,95],exp:.86,floor:'snowf',fs:.3,paint:{c1:'#8d9aa3',c2:'#5d6b78',band:1.15,wear:.55},snow:1,mat:{tile:'snow',cap:'snow'}};
 MAPS.push(
  {...ROOF,W:16,L:28,spawn:[-1.6,12.6],pose:[1.6,10.9],
@@ -223,11 +223,51 @@ class World{
       if(M.snow&&/^(crate|box[rb]|barrier|mcrate)$/.test(k)&&!this.box.some(q=>q!==b&&Math.abs(q.a[1]-e[1])<.01&&q.a[0]<cx&&q.b[0]>cx&&q.a[2]<cz&&q.b[2]>cz)){const o=k==='barrier'?-.13:.02,p=k==='barrier'?-.02:.02;this.block('snow',[a[0]-p,e[1]-.01,a[2]-o],[e[0]+p,e[1]+.055,e[2]+o],{s:.5},0)}}
     if(M.roof){const b=this.box.find(b=>b.k==='deck'),s=b.b[0]*1.62,y=b.b[1]+.006;this.face('sign',[-s/2,y,s/2],[s,0,0],[0,0,-s],[0,1,0],{s:1/s,x:.5,y:.5},0)}
     // the pool: a stone lip round the edge, dark lane lines on the bottom
-    if(M.side==='pool'){const E=this.box.filter(b=>b.k==='deck'),X=Math.min(...E.map(b=>b.a[0]).filter(x=>x>3)),Z=Math.min(...E.map(b=>b.a[2]).filter(z=>z>3)),y=M.dk,I=(m,p,q)=>this.block(m,p,q,{s:.5},0);
+    if(M.side==='pool'){this.poolParty(M);const E=this.box.filter(b=>b.k==='deck'),X=Math.min(...E.map(b=>b.a[0]).filter(x=>x>3)),Z=Math.min(...E.map(b=>b.a[2]).filter(z=>z>3)),y=M.dk,I=(m,p,q)=>this.block(m,p,q,{s:.5},0);
       for(const s of[1,-1]){I('trim',s>0?[X-.05,y-.09,-Z]:[-X-.34,y-.09,-Z],s>0?[X+.34,y+.012,Z]:[-X+.05,y+.012,Z]);I('trim',s>0?[-X-.34,y-.09,Z-.05]:[-X-.34,y-.09,-Z-.34],s>0?[X+.34,y+.012,Z+.34]:[X+.34,y+.012,-Z+.05]);
         // a ladder on each long side
         const x=s*(X-.02),z=s*(Z-1.3);for(const q of[-.24,.24])this.pipe([[x+s*.42,y,z+q],[x+s*.42,y+.62,z+q],[x-s*.1,y+.62,z+q],[x-s*.1,.25,z+q]],.02,'zinc',FAR,8);for(const h of[.35,.65,.95])this.pipe([[x-s*.1,h,z-.24],[x-s*.1,h,z+.24]],.018,'zinc',FAR,6)}
       for(const f of[-.68,-.34,.34,.68])for(const s of[1,-1]){const x=f*X,z0=s>0?.6:-Z+1.6;this.face('pool2',[x-.13,.004,z0+Z-2.2],[.26,0,0],[0,0,-(Z-2.2)],[0,1,0],{s:.5},0)}}}
+  poolParty({W,L}){
+    // One batch for the pennants and striped rescue rings.
+    const pos=[],rgb=[],colors=['#ff4765','#ffcf49','#15bbc3','#fff7dc'].map(v=>new THREE.Color(v));
+    const tri=(a,b,c,i)=>{pos.push(...a,...b,...c);for(let j=0;j<3;j++)colors[i].toArray(rgb,rgb.length)};
+    if(!this.partySign){
+      const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=320;
+      const c=canvas.getContext('2d');c.fillStyle='#fff4cb';c.fillRect(0,0,1024,320);
+      c.fillStyle='#075469';c.fillRect(9,9,1006,302);
+      c.fillStyle='#ffb947';c.beginPath();c.arc(150,147,98,0,Math.PI*2);c.fill();
+      for(let i=0;i<4;i++){c.fillStyle=i%2?'#075469':'#32c8bb';c.fillRect(40,154+23*i,220,23)}
+      c.font='italic 900 112px Arial';c.textAlign='center';
+      for(const [v,y] of [['#ed5266',193],['#fff4cb',185]]){c.fillStyle=v;c.fillText('POOL PARTY',626,y,680)}
+      const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+      this.partySign=new THREE.MeshBasicMaterial({map});
+      this.partyMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide});
+    }
+    for(const s of [-1,1]){
+      const z=s*(L/2-.08),sign=new THREE.Mesh(new THREE.PlaneGeometry(5,1.56),this.partySign);
+      sign.position.set(0,4.65,z);sign.rotation.y=s>0?Math.PI:0;sign.userData.own=true;this.g.add(sign);
+      const line=t=>[(t-.5)*W,5.78-3.8*t*(1-t),s*L*.16];
+      const n=Math.round(W/.68);
+      for(let i=0;i<n;i++){
+        const a=line(i/n),b=line((i+1)/n),p=line((i+.5)/n);p[1]-=.61;
+        tri(a,b,p,i%4);
+        const u=a.slice(),v=b.slice();u[1]+=.025;v[1]+=.025;tri(a,b,u,3);tri(u,b,v,3);
+      }
+      for(const side of [-1,1]){
+        const ring=new THREE.TorusGeometry(.45,.115,8,48).toNonIndexed(),a=ring.attributes.position;
+        for(let i=0;i<a.count;i+=3){
+          const point=j=>[side*(W/2-.17+a.getZ(j)),2.7+a.getY(j),s*L*.27+a.getX(j)];
+          const angle=Math.atan2(a.getY(i)+a.getY(i+1)+a.getY(i+2),a.getX(i)+a.getX(i+1)+a.getX(i+2));
+          tri(point(i),point(i+1),point(i+2),Math.cos(4*angle)>.5?3:0);
+        }
+        ring.dispose();
+      }
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));g.computeVertexNormals();
+    const m=new THREE.Mesh(g,this.partyMat);m.userData.own=true;this.g.add(m);
+  }
   // the street around the arena: looks only, nothing here can be touched
   dress(M){const{W,L}=M;this.homes=[];Town.seed(77+W*10|0);const r=Town.r;let n=W|0;
     for(const s of[1,-1])for(let z=-L/2-1;z<L/2+2;){const d=5.5+r()*3.5,h=[7.6,10.6,8.2,10.9][n%4]+r()*.6;this.hi=n%6;Town.house(this,s*(W/2+.5+3.1+r()*.3),z+d/2,6,d-.25,h,n++,[[-s,0],[0,1],[0,-1]]);z+=d}
