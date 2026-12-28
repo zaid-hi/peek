@@ -24,7 +24,7 @@
 - After the last kill you can keep shooting until the result page. Enter skips.
 - Movement: running with the knife is faster (6.35 against 5.46 m/s with the rifle). "Camera motion" in settings turns off the lean, kick and landing dip.
 - When somebody needs one more round, the round opens with "Match point" and whose it is.
-- Rounds last 60 seconds. Both positions are revealed for the last 20.
+- Rounds last 60 seconds. If time runs out, more health wins.
 
 ## Files
 - `js/sim.js` gun table, recoil, movement, damage. `js/bot.js` computer opponent. `js/maps.js` arenas, `js/town.js` the houses and rooftops around them. `js/body.js` soldier, gun holds and materials. `js/view.js` first-person view, reloads, blur. `js/hand.js` gloved hands and sleeves: grips and finger poses. `js/knife.js` knives, finishes and every knife animation as timed poses. `js/post.js` glow, colour, dust. `js/net.js` online. `js/audio.js` sound: recorded shots, reloads, hits and fire from `data/snd.js` (built by `tools/pack_snd.py`), the rest generated. `js/fx.js` effects. `js/gunanim.js` shot, draw, reload and bolt timing for each gun. `js/inspect.js` inspects. `js/fire.js` molotov. `js/juice.js` blood, helmet, damage numbers, kill card and feed. `js/cross.js` crosshair and share codes. `js/main.js` rounds, controls, menus.

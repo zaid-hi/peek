@@ -27,7 +27,6 @@ class Fx{
     this.ho=[];const hm=new THREE.MeshBasicMaterial({map:hole,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});for(let i=0;i<70;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.17,.17),hm);m.visible=false;scene.add(m);this.ho.push(m)}
     this.pf=[];for(let i=0;i<120;i++){const m=sp(soft);scene.add(m);this.pf.push({m,t:0,v:new V3()})}
     this.cs=[];const cm=new THREE.MeshStandardMaterial({color:'#c9973a',metalness:.9,roughness:.35}),cg=new THREE.CylinderGeometry(.0032,.0032,.018,8);for(let i=0;i<16;i++){const m=new THREE.Mesh(cg,cm);m.visible=false;scene.add(m);this.cs.push({m,t:9,v:new V3(),r:new V3()})}
-    this.mark=sp(canvasTex(64,(x)=>{x.strokeStyle='#fff';x.lineWidth=6;x.translate(32,32);x.rotate(Math.PI/4);x.strokeRect(-15,-15,30,30)}),0,S.enemy);this.mark.material.depthTest=false;this.mark.material.sizeAttenuation=false;this.mark.scale.setScalar(.055);this.mark.renderOrder=9;scene.add(this.mark);
     this.i={tr:0,ho:0,pf:0,cs:0,vc:0,sm:0};this.ft=0;this.vt=0;this.fA=null}
   nx(k){const a=this[k];return a[this.i[k]=(this.i[k]+1)%a.length]}
   // my shot: a new star, angle and size every time, and the smoke that follows it
@@ -58,7 +57,7 @@ class Fx{
   spark(p,n){for(let i=0;i<7;i++){const v=n.clone().multiplyScalar(1+Math.random()*2.4).add(new V3(Math.random()-.5,Math.random()*.9,Math.random()-.5).multiplyScalar(3));this.puff(p,v,i%2?'#ffd27a':'#fff3cf',.012+Math.random()*.012,.14+Math.random()*.12,1,3)}this.puff(p,n.clone().multiplyScalar(.5),'#cfc2ab',.09,.3,.4)}
   blood(p,d,head){for(let i=0;i<(head?5:3);i++)this.puff(p,d.clone().multiplyScalar(.5+Math.random()*1.6).add(new V3(Math.random()-.5,Math.random()*.8,Math.random()-.5)),'#7d0d08',head?.13:.08,.28,.85)}
   shell(p){this.eject(_sp.copy(p).sub(cam.position),V.name)}
-  wipe(){for(const h of this.ho)h.visible=false;for(const q of[...this.tr,...this.pf,...this.cs])q.m.visible=false;for(const q of this.cs)q.t=9;this.mark.visible=false}
+  wipe(){for(const h of this.ho)h.visible=false;for(const q of[...this.tr,...this.pf,...this.cs])q.m.visible=false;for(const q of this.cs)q.t=9}
   tick(dt){if(this.fresh)this.fresh=0;else this.vt-=dt;if(this.vt<=0)this.vf.visible=false;this.ft-=dt;if(this.ft<=0){this.ff.visible=false;this.light.intensity=0}
     for(const q of this.tr)if(q.m.visible){q.t+=dt;if(q.t>.09)q.m.visible=false;else this.mvT(q)}
     for(const q of this.pf)if(q.m.visible){q.t+=dt;const k=q.t/q.l;if(k>=1){q.m.visible=false;continue}q.v.multiplyScalar(Math.exp(-dt*5));q.m.position.addScaledVector(q.v,dt);q.m.scale.setScalar(q.s*(1+k*2.6));q.m.material.opacity=q.o*(1-k)}
