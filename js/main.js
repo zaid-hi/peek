@@ -233,6 +233,8 @@ function simTick(dt){const freeze=G.st==='count',I=me.in;if(G.st==='end')return;
     if(me.kn===2){if(buf&&now()-buf<300)stab(0);else if(buf2&&now()-buf2<300)stab(1);tossTick(dt)}else if(me.kn){if(trig||buf&&now()-buf<200)stab(0);if(trig2||buf2&&now()-buf2<200)stab(1);if(kHit&&(kHit.t-=dt)<=0){const{h,first}=kHit;kHit=null;cutNow(h,first)}}
     else
     if(trig&&me.G.auto||buf&&now()-buf<110)tryFire();
+    // an empty gun reloads by itself once its last shot has settled (a sniper's bolt has cycled) or it is back in the hands
+    if(!me.kn&&me.ammo===0&&me.gapT<=0&&me.drawT<=0&&me.since>.15)reload();
     if(me.G.scope&&me.rezoom&&me.gapT<=0&&me.relT<=0&&!me.dead){me.zoom=me.rezoom;me.zoomT=0;me.rezoom=0;SFX.zoom()}
     if(me.step-stepM>1.85){stepM=me.step;if(me.speed>3.1&&me.ground){SFX.step(null,.2);if(bot)DM.each(()=>{if(me.p.distanceTo(foe.p)<15)bot.hear(me.p)})}}if(me.step<stepM)stepM=0}
   if(fires)fires.tick(dt);fire(dt);
