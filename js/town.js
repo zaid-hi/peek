@@ -48,6 +48,26 @@ const Skin={n:{value:null},
      float s=smoothstep(.66,.8,B.a*.55+A.g*.45);col*=1.-uW.z*s*(1.-k);
      diffuseColor.rgb=col;gChip=k;}`,
     `{vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.;mapN.xy*=normalScale*(1.-.8*gChip);normal=normalize(tbn*mapN);}`,'roughnessFactor=mix(roughnessFactor,.98,gChip);',uni)},
+ // painted steel, sun-bleached, with chips that rust and run down. uv: metres along the panel (+100 for every panel of its own) and metres up. K: lettering
+ steel(c,ink,wear,K){const m=new THREE.MeshStandardMaterial({color:'#fff',roughness:.6,metalness:0}),uni={uA:{value:new THREE.Color(c)},uB:{value:new THREE.Color(ink)},uW:{value:new THREE.Vector3(wear,K?1:0,0)},uT:{value:K},decl:'uniform vec3 uA,uB,uW;uniform sampler2D uT;varying vec2 vL;\n'};
+   this.base(m,'steel',`
+    {float id=floor(vL.x/100.+.5),kind=mod(id,3.);vec2 l=vec2(vL.x-id*100.,vL.y),q=vec2(l.x+id*2.37,l.y);
+     vec4 A=texture2D(uN,q*.11+.07),B=texture2D(uN,q*.43+.31),C=texture2D(uN,q*1.9+.17);
+     vec3 col=uA*mix(.8,1.13,smoothstep(.25,.75,A.g*.6+B.r*.4));col=mix(col,vec3(dot(col,vec3(.33)))*vec3(1.16,1.1,1.),.30*smoothstep(.4,.8,A.r*.6+.16*l.y));
+     // lettering, worn like the paint under it
+     if(uW.y>.5){vec2 t=kind<.5?vec2((l.x+1.8)/3.6,.5+(l.y-.95)/1.8):kind<1.5?vec2((l.x-.14)/1.9,(l.y-1.62)/1.42):vec2((l.x-.02)/1.9,(l.y-1.62)/1.42);
+       vec2 lo=vec2(0.,kind<.5?.5:0.),hi=vec2(kind<.5?1.:.5,kind<.5?1.:.5);float in1=step(lo.x,t.x)*step(t.x,hi.x)*step(lo.y+.003,t.y)*step(t.y,hi.y);col=mix(col,uB,texture2D(uT,t).a*in1*smoothstep(.78,.6,C.a*.5+B.b*.5)*.86);}
+     // rain has run down from the top rail and from every chip
+     float run=texture2D(uN,vec2(q.x*1.7,q.y*.05)).b*.6+texture2D(uN,vec2(q.x*.6,q.y*.03+.4)).r*.5;
+     float low=exp(-max(l.y,0.)*3.),n=C.b*.36+B.a*.4+A.r*.3+low*.09,t=.86-uW.x*.2;
+     float rim=smoothstep(t-.055,t,n),e=smoothstep(t,t+.012,n);gChip=e;
+     col=mix(col,col*vec3(.74,.55,.38),smoothstep(.56,.84,run)*(.25+.55*uW.x)*(.4+.6*A.a));
+     col=mix(col,col*vec3(.66,.42,.25),rim*.75);col=mix(col,mix(vec3(.15,.072,.036),vec3(.30,.13,.05),C.r)*(.7+.5*B.g),e);
+     col=mix(col,vec3(.30,.235,.165)*(.6+.6*C.a),clamp(low*(.35+.7*C.a),0.,.75));diffuseColor.rgb=col*(.93+.14*C.b);}`,
+    // dents, and the edge of the paint where it has come off
+    `#include <normal_fragment_maps>
+    {vec2 q=vec2(vL.x-floor(vL.x/100.+.5)*97.63,vL.y);float o=.03;vec2 g=vec2(texture2D(uN,(q+vec2(o,0.))*.43+.31).a-texture2D(uN,(q-vec2(o,0.))*.43+.31).a,texture2D(uN,(q+vec2(0.,o))*.43+.31).a-texture2D(uN,(q-vec2(0.,o))*.43+.31).a);vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition);vec2 u=dFdx(vL),v=dFdy(vL);float dt=u.x*v.y-u.y*v.x;if(abs(dt)>1e-9){vec3 Tn=normalize((X*v.y-Y*u.y)*sign(dt)),Bn=normalize((Y*u.x-X*v.x)*sign(dt));normal=normalize(normal-(Tn*g.x+Bn*g.y)*(.55+1.2*gChip));}}`,'roughnessFactor=mix(.56,.95,gChip);',uni);
+   const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.vertexShader='varying vec2 vL;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvL=uv;')};return m},
  // plain things: a little dirt and unevenness so nothing is one flat colour
  plain(m,dirt=.35){const uni={uW:{value:new THREE.Vector3(dirt,0,0)},decl:'uniform vec3 uW;\n'};return this.base(m,'plain',`
     {vec4 B=texture2D(uN,vP.xy*.21+.31),C=texture2D(uN,vP.xy*.9+.17);diffuseColor.rgb*=mix(1.,.55+.75*(B.r*.5+C.a*.5),uW.x);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.52,.42),uW.x*smoothstep(.55,.8,B.a));}`,'','',uni)}

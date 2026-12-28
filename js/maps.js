@@ -15,6 +15,13 @@ function solids(M){const o=[],add=(x,z,w,d,h,k,y=0,f)=>o.push({a:[x-w/2,y,z-d/2]
   for(const r of M.mid)add(...r.slice(0,6),r[6]||0);for(const r of M.half){add(...r.slice(0,6),r[6]||0);add(-r[0],-r[1],...r.slice(2,6),r[6]||0,1)}
   const{W,L}=M,h=4.6,t=.5;add(0,L/2+t/2,W+1,t,h,'wall');add(0,-L/2-t/2,W+1,t,h,'wall');add(W/2+t/2,0,t,L,h,'wall');add(-W/2-t/2,0,t,L,h,'wall');
   o.push({a:[-60,-1,-60],b:[60,0,60],k:'floor'});return o}
+// painted lettering for the shipping containers: a made-up line, its number and the small print
+function boxText(){const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d'),T=(t,px,py,f,w)=>{x.font=f;x.fillText(t,px,py,w)};x.fillStyle='#fff';
+  // top half: 3.6 by .9 m on the long sides
+  x.fillRect(24,60,150,150);x.globalCompositeOperation='destination-out';T('1',74,184,'900 150px Arial');x.globalCompositeOperation='source-over';T('1V1 LINE',204,196,'900 168px Arial',780);
+  // bottom half: 1 by .5 m, number and weights
+  T('ONVU 471508',14,330,'700 74px Arial',430);x.lineWidth=5;x.strokeStyle='#fff';x.strokeRect(452,272,46,66);T('3',459,328,'700 62px Arial');T('22G1',14,400,'700 62px Arial');T('MAX GROSS   30 480 KG',14,440,'700 26px Arial',330);T('TARE               2 230 KG',14,470,'700 26px Arial',330);T('NET              28 250 KG',14,500,'700 26px Arial',330);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
 // builds and holds everything you can see of one map
 const SURF={sun:.32};
 class World{
@@ -37,7 +44,7 @@ class World{
     m.concrete_pavers_02=Skin.floor(T.concrete_pavers_02,{lum:.124,dust:'#a98f6c',amt:.55,tint:new THREE.Color(1.5,1.62,1.75)});
     m.asphalt_04=Skin.floor(T.asphalt_04,{lum:.226,dust:'#9a8462',amt:.5,stain:.4,tint:new THREE.Color(1.02,.94,.8)});
     m.rock_tile_floor=Skin.floor(T.rock_tile_floor,{lum:.278,dust:'#ab916c',amt:.6,stain:.3,tint:new THREE.Color(.92,.86,.78)});
-    m.trim=v('concrete_wall_008',[1.9,1.85,2.05]);m.cap=v('concrete_wall_008',[1.35,1.3,1.4],{},.5);m.boxr=pl('#c9c0a8',{roughness:.62,metalness:.15},.25);m.boxrd=pl('#b8af99',{roughness:.7,metalness:.1},.25);m.boxbd=pl('#30565c',{roughness:.7,metalness:.1},.45);m.boxb=pl('#3f6a70',{roughness:.6,metalness:.15},.4);
+    m.trim=v('concrete_wall_008',[1.9,1.85,2.05]);m.cap=v('concrete_wall_008',[1.35,1.3,1.4],{},.5);{const K=boxText();[['boxr','#cfc7b2','#27465a',.5],['boxb','#36646b','#e4e0d2',.62]].forEach(([k,c,ink,w])=>{m[k]=Skin.steel(c,ink,w,K);m[k+'f']=Skin.steel(c,ink,w+.18,null)})}
     m.wood=v('weathered_brown_planks',[3.1,3.5,3.9],{},.7);m.woodd=v('weathered_brown_planks',[2.1,2.35,2.6]);m.tile=v('clay_roof_tiles_02',[1.25,2.1,3.4],{},.6);m.painted_metal_shutter=v('painted_metal_shutter',[1.5,1.42,1.3],{},.5);
     ['#4f6d58','#5b7d8c','#7a5236'].forEach((c,i)=>{const q=v('painted_metal_shutter','#fff');q.color.set(c).multiplyScalar(2.6);m['shut'+i]=q});
     m.frame=pl('#d8d0be',{roughness:.7});m.framew=pl('#6b4a33',{roughness:.8});m.iron=pl('#2b2a29',{roughness:.6,metalness:.6});m.zinc=pl('#8d8f8d',{roughness:.5,metalness:.55},.6);m.glass=pl('#12181b',{roughness:.12,metalness:.1},.1);m.glassl=pl('#5d5a50',{roughness:.25},.5);
@@ -71,7 +78,7 @@ class World{
   // a flat panel split into a grid so the soft shading has somewhere to live. flat 2: open to the sky, 3: deep in shade
   face(mat,o,U,V,n,sc,flat){const q=this.bat[mat]||(this.bat[mat]={p:[],n:[],u:[],s:[],i:[]}),lu=Math.hypot(...U),lv=Math.hypot(...V),st=flat?99:.42,a=Math.max(1,Math.round(lu/st)),b=Math.max(1,Math.round(lv/st)),B=q.p.length/3;
     for(let j=0;j<=b;j++)for(let i=0;i<=a;i++){const p=[0,1,2].map(k=>o[k]+U[k]*i/a+V[k]*j/b);q.p.push(...p);q.n.push(...n);
-        let u=Math.abs(n[0])>.5?p[2]:p[0],v=Math.abs(n[1])>.5?p[2]:p[1];if(sc.r){const e=u;u=v;v=e}q.u.push(u*sc.s+(sc.x||0),v*sc.s+(sc.y||0));const e=[0,1,2].map(k=>p[k]+(U[k]/lu)*(i===0?.03:i===a?-.03:0)+(V[k]/lv)*(j===0?.03:j===b?-.03:0));q.s.push(...(flat===2?FAR:flat===3?DEEP:this.shade(...e,n)))}
+        let u=Math.abs(n[0])>.5?p[2]:p[0],v=Math.abs(n[1])>.5?p[2]:p[1];if(sc.r){const e=u;u=v;v=e}if(sc.L){const L=sc.L,r=L.r||[n[2],-n[0]];q.u.push((p[0]-L.c[0])*r[0]+(p[2]-L.c[2])*r[1]+L.k*100,p[1]-L.c[1])}else q.u.push(u*sc.s+(sc.x||0),v*sc.s+(sc.y||0));if(sc.N){const S=this.shade(p[0]+sc.N[0]*.07,clamp(p[1],.05,9),p[2]+sc.N[1]*.07,[sc.N[0],0,sc.N[1]]);q.s.push(...S.map(v=>v*sc.d));continue}const e=[0,1,2].map(k=>p[k]+(U[k]/lu)*(i===0?.03:i===a?-.03:0)+(V[k]/lv)*(j===0?.03:j===b?-.03:0));q.s.push(...(flat===2?FAR:flat===3?DEEP:this.shade(...e,n)))}
     for(let j=0;j<b;j++)for(let i=0;i<a;i++){const k=B+j*(a+1)+i;q.i.push(k,k+1,k+a+2,k,k+a+2,k+a+1)}}
   tri(mat,P,n){const q=this.bat[mat]||(this.bat[mat]={p:[],n:[],u:[],s:[],i:[]}),B=q.p.length/3,[a,b,c]=P,x=(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]),z=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
     for(const p of P){q.p.push(...p);q.n.push(...n);q.u.push((Math.abs(n[0])>.5?p[2]:p[0])*.4,p[1]*.4);q.s.push(...FAR)}q.i.push(...(x*n[0]+z*n[2]>0?[B,B+1,B+2]:[B,B+2,B+1]))}
@@ -112,17 +119,21 @@ class World{
       for(const x of[a[0],e[0]-f])for(const z of[a[2],e[2]-f])B([x,a[1],z],[x+f,e[1],z+f],1);
       for(const y of[a[1]+.001,e[1]-f-.001]){for(const z of[a[2]+.002,e[2]-f-.002])B([a[0]+f,y,z],[e[0]-f,y+f,z+f]);for(const x of[a[0]+.002,e[0]-f-.002])B([x,y,a[2]+f],[x+f,y+f,e[2]-f])}
       return}
-    if(k==='boxr'||k==='boxb'){const i=.05,p=.09,B=(x,y,z,X,Y,Z,m=k,f=0)=>this.block(m,[x,y,z],[X,Y,Z],{s:.5},f);B(a[0]+i,a[1]+.06,a[2]+i,e[0]-i,e[1]-.03,e[2]-i,k+'d');
+    if(k==='boxr'||k==='boxb'){const i=.05,p=.09,B=(x,y,z,X,Y,Z,m=k+'f',f=0,sc={s:1})=>this.block(m,[x,y,z],[X,Y,Z],sc,f),id=3*BOX.indexOf(b),L=q=>({c:[cx,a[1],cz],k:id+q});this.block(k+'f',[a[0]+i,a[1]+.06,a[2]+i],[e[0]-i,e[1]-.03,e[2]-i],{s:1},0,b.f?'lrb':'lrf');
       // frame: four posts, rails top and bottom, a cast block on each corner
       for(const x of[a[0],e[0]-p])for(const z of[a[2],e[2]-p]){B(x,a[1],z,x+p,e[1],z+p);for(const y of[a[1],e[1]-.11])B(x-.008,y,z-.008,x+p+.008,y+.115,z+p+.008,'iron')}
       for(const y of[a[1]+.03,e[1]-.1]){for(const x of[a[0]+.006,e[0]-p-.006+.02])B(x,y,a[2]+p,x+p-.02,y+.085,e[2]-p);for(const z of[a[2]+.006,e[2]-p+.014])B(a[0]+p,y,z,e[0]-p,y+.085,z+p-.02)}
       // pressed ribs down both long sides
-      const n=Math.round((d-.3)/.27),st=(d-.3)/n;for(let q=0;q<n;q++){const z=a[2]+.15+st*(q+.5);for(const[x,X]of[[a[0]+.016,a[0]+i],[e[0]-i,e[0]-.016]])B(x,a[1]+.115,z-.066,X,e[1]-.1,z+.066)}
+      this.ribs(k,[a[0]+i,a[1]+.1,a[2]+p],d-2*p,h-.19,[-1,0],L(0));this.ribs(k,[e[0]-i,a[1]+.1,e[2]-p],d-2*p,h-.19,[1,0],L(0));
       // doors at one end, plain ribs at the other
-      const s1=b.f?1:-1,zd=s1>0?e[2]:a[2],zp=s1>0?a[2]:e[2],zz=(z,u,v)=>s1>0?[z-v,z-u]:[z+u,z+v];{const[z0,z1]=zz(zd,.022,.05);for(const q of[-1,1]){const x0=q<0?a[0]+.11:cx+.008,x1=q<0?cx-.008:e[0]-.11;B(x0,a[1]+.12,z0,x1,e[1]-.11,z1);for(let y=a[1]+.42;y<e[1]-.4;y+=.42){const[u,v]=zz(zd,.006,.03);B(x0+.05,y,u,x1-.05,y+.2,v)}}
+      const s1=b.f?1:-1,zd=s1>0?e[2]:a[2],zp=s1>0?a[2]:e[2],zz=(z,u,v)=>s1>0?[z-v,z-u]:[z+u,z+v];{const[z0,z1]=zz(zd,.022,.05);for(const q of[-1,1]){const x0=q<0?a[0]+.11:cx+.008,x1=q<0?cx-.008:e[0]-.11;B(x0,a[1]+.12,z0,x1,e[1]-.11,z1,k,0,{s:1,L:L(1)});for(let y=a[1]+.3;y<e[1]-.45;y+=.5){const[u,v]=zz(zd,.006,.03);B(x0+.06,y,u,x1-.06,y+.32,v,k,0,{s:1,L:L(1)})}}
         const zb=zd-s1*-.004;for(const x of[a[0]+.32,cx-.2,cx+.2,e[0]-.32]){this.pipe([[x,a[1]+.05,zb],[x,e[1]-.04,zb]],.016,'zinc',this.shade(x,1.2,zb+s1*.05,[0,0,s1]),8);B(x-.035,a[1]+1.02,Math.min(zb,zb+s1*.03),x+.16,a[1]+1.055,Math.max(zb,zb+s1*.03),'zinc')}}
-      {const[u,v]=s1>0?[zp+.018,zp+.05]:[zp-.05,zp-.018];for(let x=a[0]+.24;x<e[0]-.2;x+=.27)B(x-.066,a[1]+.115,u,x+.066,e[1]-.1,v)}return}
+      this.ribs(k,s1>0?[e[0]-p,a[1]+.1,zp+i]:[a[0]+p,a[1]+.1,zp-i],w-2*p,h-.19,[0,-s1],L(2));return}
     const o=this.prop[k].clone();o.position.set(cx,a[1]+.005,cz);o.rotation.y=(k==='barrel'?cx*3:0)+(b.f?Math.PI:0);if(k==='barrier'){o.position.y=0}this.g.add(o)}
+  // pressed steel: in, slope, out, slope. O: left end of the inner sheet at the bottom, seen from outside. N: which way it faces
+  ribs(k,O,w,h,N,L){const R=[N[1],-N[0]],n=Math.round(w/.278),t=w/n,D=.034,s=.042,o=.105,g=t-o-2*s,V=[0,h,0];L.r=R;
+    const f=(u,a,l,b,d)=>{const P=[O[0]+R[0]*u+N[0]*a,O[1],O[2]+R[1]*u+N[1]*a],U=[R[0]*l+N[0]*(b-a),0,R[1]*l+N[1]*(b-a)],q=Math.hypot(l,b-a);this.face(k,P,U,V,[(N[0]*l-R[0]*(b-a))/q,0,(N[1]*l-R[1]*(b-a))/q],{s:1,L,N,d},0)};
+    for(let i=0;i<n;i++){const u=i*t;f(u,0,g/2,0,.6);f(u+g/2,0,s,D,.78);f(u+g/2+s,D,o,D,1);f(u+g/2+s+o,D,s,0,.78);f(u+t-g/2,0,g/2,0,.6)}}
   // soft dark ring where things stand on the ground, too fine for the corner shading to catch
   contact(M){const p=[],c=[],ix=[],R=[[-.05,.62],[.0,.6],[.05,.34],[.13,.14],[.27,0]];for(const b of BOX){if(b.k==='floor'||b.a[1]>.02)continue;const w=b.k==='wall',m=w||b.k==='plaster'?.75:1,g=b.k==='barrel'?.02:b.k==='barrier'?.07:0;
       const N=R.length,S=20,B=p.length/3,hx=(b.b[0]-b.a[0])/2-g,hz=(b.b[2]-b.a[2])/2-g,cx=(b.a[0]+b.b[0])/2,cz=(b.a[2]+b.b[2])/2,rd=b.k==='barrel';
