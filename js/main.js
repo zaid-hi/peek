@@ -330,9 +330,9 @@ $('#pfree').onclick=()=>{SFX.init();free=true;freeOn()};
 const nm=()=>{S.name=cleanName($('#nm').value,'');save();return S.name||'Player'};
 const busy=async(b,t,f)=>{const o=b.textContent;$('#err').textContent='';b.disabled=true;b.textContent=t;try{await f()}catch(e){$('#err').textContent=e.message||'Something went wrong. Try again.'}b.disabled=false;b.textContent=o;lobby()};
 // Invites. Phones open their own share sheet, computers copy the link. If the browser refuses, the button for it is right there.
-const WEB=location.protocol.startsWith('http'),SHARE=MOB&&WEB&&!!navigator.share,INV=SHARE?'Send invite':WEB?'Copy link':'Copy code';let sent='';$('#copy').textContent=INV;
+const WEB=location.protocol.startsWith('http'),SHEET=MOB&&WEB&&!!navigator.share,INV=SHEET?'Send invite':WEB?'Copy link':'Copy code';let sent='';$('#copy').textContent=INV;
 async function invite(){const code=net.code,t=WEB?location.origin+location.pathname+'?join='+code:code,b=$('#copy');$('#err').textContent='';
-  if(SHARE)try{await navigator.share({title:'Peek',text:'Duel me in Peek',url:t});sent='Waiting for your friend to open the link. They can also type this code:';lobby();return}catch(e){if(e&&e.name==='AbortError')return}
+  if(SHEET)try{await navigator.share({title:'Peek',text:'Duel me in Peek',url:t});sent='Waiting for your friend to open the link. They can also type this code:';lobby();return}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);sent=WEB?'Link copied. Paste it to your friend. They join by opening it, or with this code:':'Code copied. Send it to your friend. They type it in under Friend.';b.textContent=WEB?'Link copied':'Code copied';setTimeout(()=>b.textContent=INV,1600)}
   catch(e){sent='';if(net.code)$('#err').textContent='Press '+INV+', or read out the code.'}lobby()}
 $('#host').onclick=()=>{SFX.init();noJoin();busy($('#host'),'Creating',async()=>{sent='';if(await net.host(nm()))invite()})};
