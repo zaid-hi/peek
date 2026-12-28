@@ -23,7 +23,7 @@ $('#hud').after(tc);
 const E={};tc.querySelectorAll('[data-b]').forEach(e=>E[e.dataset.b]=e);const st=$('#tst'),knob=st.firstChild;E.buy.hidden=E.skip.hidden=true;
 const cover=document.createElement('div');cover.id='turn';cover.innerHTML='<h2>Turn your phone sideways</h2><p>Peek is played with the phone held wide.</p>';B.append(cover);
 // menu: one line instead of the list of keys
-{const dl=$('#menu dl');if(dl)dl.innerHTML='<div><dd>Left thumb moves, right thumb aims. The buttons fire, scope, reload, jump and crouch. Tap a weapon in the list to switch to it.</dd></div>';$('#open').textContent='Settings'}
+{const dl=$('#menu dl');if(dl)dl.innerHTML='<div><dd>Left thumb moves, right thumb aims. The buttons fire, scope, reload, jump and crouch. Tap a weapon in the list to switch to it. Hold the score at the top for the scoreboard.</dd></div>';$('#open').textContent='Settings'}
 // settings: the mouse rows go, a touch row comes in
 {const sens=$('#s-sens').parentElement,h=document.createElement('h3'),f=document.createElement('div');h.textContent='Touch';f.className='f';
   f.innerHTML='<label for="s-tsens">Aim sensitivity</label><input type="range" id="s-tsens" min=".3" max="3" step=".05"><output></output>';$('#s-zoom').parentElement.before(h,f);
@@ -50,12 +50,13 @@ function press(o){switch(o.role){
   case'duck':K.c=K.c?0:1;return;
   case'insp':V.lookHold=true;inspect();break;
   case'buy':buy(buyT?0:1);return;
+  case'score':BOARD.show(1);return;
   case'skip':if(G.st==='over'&&G.lap)G.t=0;return;
   case'pause':letGo();return}
   o.b.classList.add('on')}
 function release(o){const r=o.role;if(r==='stick'){stick=null;K.f=K.b=K.l=K.r=K.w=0;drawStick(null)}
   else if(r==='fire'||r==='fire2'){let held=false;for(const q of P.values())if(q.role==='fire'||q.role==='fire2')held=true;if(!held)trig=false}
-  else if(r==='ads')trig2=false;else if(r==='jump')K.j=0;else if(r==='insp'&&V)V.lookHold=false;
+  else if(r==='ads')trig2=false;else if(r==='jump')K.j=0;else if(r==='score')BOARD.show(0);else if(r==='insp'&&V)V.lookHold=false;
   if(o.b&&r!=='duck')o.b.classList.remove('on')}
 // every finger off: pause, the page hidden or out of focus, the end of a duel
 function drop(){for(const o of[...P.values()]){P.delete(o.id);release(o)}stick=null;K.f=K.b=K.l=K.r=K.w=K.j=0;trig=trig2=false;if(V)V.lookHold=false;drawStick(null)}

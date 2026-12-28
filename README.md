@@ -19,6 +19,7 @@
 - Inspect (F): two for every gun, two or three for every knife. Pressing again restarts from wherever the hands are, holding freezes the pose, a shot or slash cuts it off at once.
 - Bunny hop: the game runs at 128 steps a second. Hold Space to hop and steer in the air to gain speed, up to 360 units a second. "Jumping: Normal" in the settings or rules switches it off.
 - Crosshair page: size, gap, thickness, dot, T, circle, square, colours, eight presets, and Counter-Strike share codes in and out.
+- Scoreboard: hold Tab in any mode (`js/score.js`), or hold the score at the top on a phone. The key can be changed.
 - Crouch: Ctrl or C, hold or press on and off. Outside full screen Ctrl+W still closes the tab, that belongs to the browser.
 - After the last kill you can keep shooting until the result page. Enter skips.
 - Movement: running with the knife is faster (6.35 against 5.46 m/s with the rifle). "Camera motion" in settings turns off the lean, kick and landing dip.

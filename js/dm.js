@@ -104,7 +104,7 @@ const Teams={
     const keep=DM.cur;DM.use(q);
     try{
       if(m.k==='dead'&&!foe.dead&&G.st==='live'&&Array.isArray(m.v)&&m.v.length===3&&m.v.every(Number.isFinite)){
-        const d=new V3(...m.v),part=okP(m);
+        const d=new V3(...m.v),part=okP(m);BOARD.seat(m.by,q.id);
         if(m.by===net.room.id)foeDies(d,part);
         else{
           foe.dead=true;SFX.hush(q.who);foeS.die(foe.v,d,part,1);
@@ -117,7 +117,7 @@ const Teams={
   },
   died(d,part,g){
     DM.killer=DM.cur;
-    net.tx({k:'dead',by:DM.cur.id,v:d.toArray(),p:part,g});
+    BOARD.seat(DM.cur.id,net.room.id);net.tx({k:'dead',by:DM.cur.id,v:d.toArray(),p:part,g});
     this.status();this.judge();
   },
   judge(){

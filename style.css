@@ -157,3 +157,7 @@ body.mob #lead{display:none}
 #lobby .acts{margin:0}
 #begin{flex:1;padding:10px}
 @media(max-width:480px){#lobby{padding:10px;gap:8px}#sides>div{padding:6px}#sides{gap:6px}#sides small{width:100%}#copy{padding-inline:10px}}
+/* the scoreboard, while its key is held */
+#board{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:3;width:min(580px,calc(100vw - 24px));padding:18px 24px 16px;border-radius:6px;background:#14211ff2;text-shadow:none}#board h3{margin:0;font-size:20px;color:var(--pl)}#board p{color:var(--dim);font-size:14px}#board p:empty{display:none}#board table{margin:10px 0 12px}#board tbody th{color:var(--pl);font-weight:650;padding-left:10px}#board :is(th,td):last-child{padding-right:10px}#board thead th{font-size:14px;padding-top:4px}#board .me :is(th,td){background:var(--pl);color:var(--ink)}
+body.mob #score{pointer-events:auto;touch-action:none}body.mob #board{top:50%;left:calc(50% - 56px);width:min(440px,calc(100vw - 404px));padding:10px 14px}#hud:has(#board:not([hidden])) :is(#ban,#tip){visibility:hidden}body.mob #board table{margin:4px 0 6px}
+#board .side th{border:0;white-space:nowrap;color:var(--dim);font-size:13px;padding:8px 0 4px}body.mob #board .side th{padding:4px 0 2px}
