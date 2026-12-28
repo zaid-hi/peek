@@ -21,6 +21,7 @@
 - Bunny hop: the game runs at 128 steps a second. Hold Space to hop and steer in the air to gain speed, up to 360 units a second. "Jumping: Normal" in the settings or rules switches it off.
 - Crosshair page: size, gap, thickness, dot, T, circle, square, colours, eight presets, and Counter-Strike share codes in and out.
 - Scoreboard: hold Tab in any mode (`js/score.js`), or hold the score at the top on a phone. The key can be changed.
+- Clips (`js/replay.js`): F5 saves the last round ("Save clip" on a phone). Watch them after the match: any speed, through any player's eyes, or save one as a video. Movement and events are written down, not filmed, and played again by the game itself. Clips stay until the page is closed.
 - Crouch: Ctrl or C, hold or press on and off. Outside full screen Ctrl+W still closes the tab, that belongs to the browser.
 - After the last kill you can keep shooting until the result page. Enter skips.
 - Movement: running with the knife is faster (6.35 against 5.46 m/s with the rifle). "Camera motion" in settings turns off the lean, kick and landing dip.

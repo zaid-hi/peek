@@ -18,9 +18,9 @@ const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>',
     rel:svg('<path d="M20 4v6h-6"/><path d="M19.4 14.5A8 8 0 1 1 17.7 6.3L20 10"/>'),pause:svg('<path d="M8 5v14M16 5v14"/>')};
 const mk=(k,label,inner,cls='')=>'<div class="tb '+cls+'" data-b="'+k+'" role="button" aria-label="'+label+'">'+inner+'</div>';
 const tc=document.createElement('div');tc.id='tc';
-tc.innerHTML=mk('fire2','Fire',IC.fire)+mk('buy','Change guns','Guns','pill')+mk('skip','Scoreboard','Scoreboard','pill')+mk('insp','Inspect','Inspect')+mk('pause','Pause',IC.pause)+mk('ads','Scope','Scope')+mk('rel','Reload',IC.rel)+mk('jump','Jump',IC.jump)+mk('duck','Crouch',IC.duck)+mk('fire','Fire',IC.fire)+'<div id="tst"><i></i></div>';
+tc.innerHTML=mk('fire2','Fire',IC.fire)+mk('buy','Change guns','Guns','pill')+mk('skip','Scoreboard','Scoreboard','pill')+mk('clip','Save clip','Save clip','pill')+mk('insp','Inspect','Inspect')+mk('pause','Pause',IC.pause)+mk('ads','Scope','Scope')+mk('rel','Reload',IC.rel)+mk('jump','Jump',IC.jump)+mk('duck','Crouch',IC.duck)+mk('fire','Fire',IC.fire)+'<div id="tst"><i></i></div>';
 $('#hud').after(tc);
-const E={};tc.querySelectorAll('[data-b]').forEach(e=>E[e.dataset.b]=e);const st=$('#tst'),knob=st.firstChild;E.buy.hidden=E.skip.hidden=true;
+const E={};tc.querySelectorAll('[data-b]').forEach(e=>E[e.dataset.b]=e);const st=$('#tst'),knob=st.firstChild;E.buy.hidden=E.skip.hidden=E.clip.hidden=true;
 const cover=document.createElement('div');cover.id='turn';cover.innerHTML='<h2>Turn your phone sideways</h2><p>Peek is played with the phone held wide.</p>';B.append(cover);
 // menu: one line instead of the list of keys
 {const dl=$('#menu dl');if(dl)dl.innerHTML='<div><dd>Left thumb moves, right thumb aims. The buttons fire, scope, reload, jump and crouch. Tap a weapon in the list to switch to it. Hold the score at the top for the scoreboard.</dd></div>';$('#open').textContent='Settings'}
@@ -51,6 +51,7 @@ function press(o){switch(o.role){
   case'insp':V.lookHold=true;inspect();break;
   case'buy':buy(buyT?0:1);return;
   case'score':BOARD.show(1);return;
+  case'clip':REP.save();return;
   case'skip':if(G.st==='over'&&G.lap)G.t=0;return;
   case'pause':letGo();return}
   o.b.classList.add('on')}
@@ -99,10 +100,10 @@ function frame(){const on=G.on&&G.st!=='end',port=on&&innerHeight>innerWidth;
   if(playing()&&port)letGo();if(!playing()&&P.size)drop();
   if(G.st!==lst){lst=G.st;if(G.st==='count')K.c=0;if(G.st==='over'&&G.lap){tipN++;$('#tip').textContent=me.dead?'Tap Scoreboard to go on.':'It is over. Shoot, hop, inspect. Tap Scoreboard when you are done.'}}
   help();if(!trig){E.fire.classList.remove('on');E.fire2.classList.remove('on')}
-  const mode=me.kn===2?2:me.kn?1:0,shop=(G.st==='count'||G.st==='over'&&!G.lap)&&!me.dead||DM.on&&!DM.team&&G.st==='live'||buyT>0,skip=G.st==='over'&&!!G.lap,k=[on?1:0,port?1:0,mode,!mode&&me.G.scope?1:0,shop?1:0,skip?1:0,K.c?1:0].join('');
+  const mode=me.kn===2?2:me.kn?1:0,shop=(G.st==='count'||G.st==='over'&&!G.lap)&&!me.dead||DM.on&&!DM.team&&G.st==='live'||buyT>0,skip=G.st==='over'&&!!G.lap,clip=on&&REP.can&&(G.st==='over'||G.st==='count'||DM.on&&!DM.team||!!G.cfg.range),k=[clip?1:0,on?1:0,port?1:0,mode,!mode&&me.G.scope?1:0,shop?1:0,skip?1:0,K.c?1:0].join('');
   if(k===ui)return;ui=k;B.classList.toggle('tplay',on);B.classList.toggle('tport',port);
   E.fire.innerHTML=E.fire2.innerHTML=mode===2?'Throw':mode?'Slash':IC.fire;E.ads.hidden=!mode&&!me.G.scope;E.ads.textContent=mode===2?'Lob':mode?'Stab':'Scope';
-  E.rel.hidden=!!mode;E.buy.hidden=!on||!shop;E.skip.hidden=!on||!skip;E.duck.classList.toggle('on',!!K.c)}
+  E.rel.hidden=!!mode;E.buy.hidden=!on||!shop;E.skip.hidden=!on||!skip;E.clip.hidden=!clip;E.duck.classList.toggle('on',!!K.c)}
 // the tip at the start of each early round, in taps instead of keys
 function tip(r){if(r===3&&!+G.cfg.hs)return'Tap Molotov in the weapon list. Throw sends it far, Lob drops it short.';
   if(r===4&&RULE.bh)return'Hold the jump button to hop. In the air, push the stick sideways and turn the same way to gain speed.';
