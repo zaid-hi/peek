@@ -166,7 +166,7 @@ class World{
     const f=(u,a,l,b,d)=>{const P=[O[0]+R[0]*u+N[0]*a,O[1],O[2]+R[1]*u+N[1]*a],U=[R[0]*l+N[0]*(b-a),0,R[1]*l+N[1]*(b-a)],q=Math.hypot(l,b-a);this.face(k,P,U,V,[(N[0]*l-R[0]*(b-a))/q,0,(N[1]*l-R[1]*(b-a))/q],{s:1,L,N,d},0)};
     for(let i=0;i<n;i++){const u=i*t;f(u,0,g/2,0,.6);f(u+g/2,0,s,D,.78);f(u+g/2+s,D,o,D,1);f(u+g/2+s+o,D,s,0,.78);f(u+t-g/2,0,g/2,0,.6)}}
   // soft dark ring where things stand on the ground, too fine for the corner shading to catch
-  contact(M){const p=[],c=[],ix=[],R=[[-.05,.62],[.0,.6],[.05,.34],[.13,.14],[.27,0]];for(const b of BOX){if(b.k==='floor'||b.a[1]>.02)continue;const w=b.k==='wall',m=w||b.k==='plaster'?.75:1,g=b.k==='barrel'?.02:b.k==='barrier'?.07:0;
+  contact(M){const p=[],c=[],ix=[],R=[[-.05,.62],[.0,.6],[.05,.34],[.13,.14],[.27,0]];for(const b of BOX){if(b.k==='floor'||b.a[1]>.02)continue;const w=b.k==='wall',m=w||b.k==='plaster'||b.k==='house'?.75:1,g=b.k==='barrel'?.02:b.k==='barrier'?.07:0;
       const N=R.length,S=20,B=p.length/3,hx=(b.b[0]-b.a[0])/2-g,hz=(b.b[2]-b.a[2])/2-g,cx=(b.a[0]+b.b[0])/2,cz=(b.a[2]+b.b[2])/2,rd=b.k==='barrel';
       for(const[o,a]of R)for(let i=0;i<S;i++){const q=Math.floor(i/5),t=(q+(i%5)/4)*PI/2,sx=q===0||q===3?1:-1,sz=q<2?1:-1;p.push(...(rd?[cx+Math.cos(i/S*TAU)*(hx+o),.007,cz+Math.sin(i/S*TAU)*(hx+o)]:[cx+sx*hx+Math.cos(t)*o,.007,cz+sz*hz+Math.sin(t)*o]));c.push(0,0,0,a*m)}
       for(let r=0;r<N-1;r++)for(let i=0;i<S;i++){const u=B+r*S+i,v=B+r*S+(i+1)%S;ix.push(u,v,u+S,v,v+S,u+S)}if(!w)for(let i=1;i<S-1;i++)ix.push(B,B+i+1,B+i)}

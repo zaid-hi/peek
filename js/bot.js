@@ -41,7 +41,7 @@ class Bot{
     this.heat=new Float32Array(F.n);// where you like to go, remembered for the whole duel
     this.mood={rush:rnd(1,.5),hold:rnd(1,.4),flank:rnd(1,.5),peek:rnd(1,.6)};this.reset(1)}
   reset(side){this.side=side;this.seen=0;this.see=false;this.last=null;this.path=[];this.nx=this.ny=0;this.vx=this.vy=0;this.sd=Math.random()<.5?1:-1;this.aimHead=Math.random()<this.L.head;this.burst=0;this.lost=0;this.heard=0;this.quiet=9;this.need=0;
-    this.pl=null;this.lastK='';this.mindT=0;this.ph='go';this.pT=0;this.hpWas=100;this.stuck=0;this.met=false;this.wait=rnd(.35);this.glance=null;this.show=Math.random();this.age=0;this.crc=0;this.run=0;this.stT=0;this.am=0;this.gx=this.gy=0;
+    this.pl=null;this.lastK='';this.mindT=0;this.ph='go';this.pT=0;this.hpWas=100;this.stuck=this.unT=0;this.met=false;this.wait=rnd(.35);this.glance=null;this.show=Math.random();this.age=0;this.crc=0;this.run=0;this.stT=0;this.am=0;this.gx=this.gy=0;
     const s=this.M.spawn;this.b.fill(0);this.peak=this.F.cell(-side*s[0],-side*s[1]);this.b[this.peak]=1;this.sure=1;this.warm()}
   // a noise: your steps, a shot (sure), a bottle breaking
   hear(p,sure){if(this.see)return;const e=sure?.6:2,F=this.F,b=this.b;this.last=new V3(p.x+(Math.random()-.5)*e,0,p.z+(Math.random()-.5)*e);const r=sure?1.3:2.4;let s=0;
