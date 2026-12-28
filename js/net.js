@@ -3,14 +3,14 @@ const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ',PRE='peek-duel-3-';
 const cleanName=(n,d)=>String(n||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,14)||d;
 class Net{
   constructor(on){this.on=on;this.reset()}
-  reset(){this.peer=this.c=this.fast=null;this.isHost=false;this.code='';this.ok=this.asks=false;this.ping=0;this.duels=[0,0];clearInterval(this.hb)}
+  reset(){clearInterval(this.room?.beat);this.room=null;this.peer=this.c=this.fast=null;this.isHost=false;this.code='';this.ok=this.asks=false;this.ping=0;this.duels=[0,0];clearInterval(this.hb)}
   // asks: the other page knows how to ask for a rematch (it says a:1). duels: won by you and by them since you connected
   get live(){return this.ok}
   open(id){return new Promise((y,x)=>{const p=new Peer(id,{debug:0}),t=setTimeout(()=>{p.destroy();x(new Error('Could not reach the matching service. Check your internet and try again.'))},12000);const bad=e=>{clearTimeout(t);p.destroy();x(e)};p.once('open',()=>{clearTimeout(t);p.off('error',bad);p.on('error',()=>{});y(p)});p.once('error',bad)})}
   say(e){const t=e&&e.type;return t==='peer-unavailable'?new Error('No duel is waiting with that code. It may be over, or your friend closed the page. Ask them for a new link.'):t?new Error('Could not reach the matching service. Check your internet and try again.'):e}
-  async host(name){this.leave();const me=this.tok={};this.name=name;let p,code;for(let i=0;!p;i++){code=Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>ABC[v%24]).join('');try{p=await this.open(PRE+code)}catch(e){if(this.tok!==me)return null;if(e.type!=='unavailable-id'||i>4)throw this.say(e)}}
-    if(this.tok!==me){p.destroy();return null}this.peer=p;this.code=code;this.isHost=true;p.on('disconnected',()=>setTimeout(()=>{if(this.peer===p&&!p.destroyed)p.reconnect()},1500));
-    p.on('connection',c=>{c.on('open',()=>{if(this.c&&this.c!==c){c.send({k:'full'});setTimeout(()=>c.close(),500);return}this.c=c;this.wire(c)})});return code}
+  async host(name,team=false){this.leave();const me=this.tok={};this.name=name;let p,code;for(let i=0;!p;i++){code=Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>ABC[v%24]).join('');try{p=await this.open(PRE+code)}catch(e){if(this.tok!==me)return null;if(e.type!=='unavailable-id'||i>4)throw this.say(e)}}
+    if(this.tok!==me){p.destroy();return null}this.peer=p;this.code=code;this.isHost=true;if(team)this.room=new TeamRoom(this);p.on('disconnected',()=>setTimeout(()=>{if(this.peer===p&&!p.destroyed)p.reconnect()},1500));
+    p.on('connection',c=>{c.on('open',()=>{if(this.peer!==p)return c.close();if(this.room)return this.room.accept(c);if(this.c&&this.c!==c){c.send({k:'full'});setTimeout(()=>c.close(),500);return}this.c=c;this.wire(c)})});return code}
   async join(code,name){this.leave();const me=this.tok={};this.name=name;let p;try{p=await this.open(undefined)}catch(e){if(this.tok!==me)return;throw this.say(e)}if(this.tok!==me){p.destroy();return}this.peer=p;this.code=code;
     try{await new Promise((y,x)=>{const t=setTimeout(()=>x(new Error('Found the duel but could not connect. A strict office or mobile network can block this. Try another Wi-Fi.')),20000),fin=(f,v)=>{clearTimeout(t);f(v)};p.on('error',e=>fin(x,this.say(e)));const c=p.connect(PRE+code,{serialization:'json',reliable:true});c.on('open',()=>{this.c=c;this.wire(c);this.tx({k:'hi',n:this.name,a:1})});this.yes=()=>fin(y);this.no=m=>fin(x,new Error(m));c.on('close',()=>fin(x,new Error('The duel closed.')))})}
     catch(e){if(this.tok===me)this.leave();throw e}}
@@ -18,17 +18,25 @@ class Net{
     // movement goes on its own channel that never waits for a lost packet
     try{const f=this.fast=c.peerConnection.createDataChannel('move',{negotiated:true,id:900,ordered:false,maxRetransmits:0});f.onmessage=e=>{c.seen=performance.now();try{this.on.state(JSON.parse(e.data))}catch(x){}}}catch(e){this.fast=null}
     c.on('data',m=>{c.seen=performance.now();if(!m||typeof m!=='object')return;
+      if(this.c!==c)return;
+      if(m.k==='seats'&&!this.isHost&&Array.isArray(m.names)&&m.names.length===4&&[1,2,3].includes(m.id)){
+        const first=!this.ok;
+        if(!this.room){this.room=new TeamRoom(this);clearInterval(this.room.beat)}
+        this.room.id=m.id;this.room.names=m.names.map(n=>n?cleanName(n,'Player'):null);
+        this.foe=this.room.names[0];this.ok=true;this.yes();this.on.ready(first);return
+      }
+      if(m.k==='team'&&this.room){Teams.receive(m.from,m.data);return}
       const first=!this.ok;/* both also come again when somebody changes their name */if(m.k==='hi'||m.k==='ok')this.asks=m.a===1;
       if(m.k==='hi'&&this.isHost){this.foe=cleanName(m.n,'Guest');this.ok=true;this.tx({k:'ok',n:this.name,a:1});this.on.ready(first)}
       else if(m.k==='ok'&&!this.isHost){this.foe=cleanName(m.n,'Host');this.ok=true;this.yes();this.on.ready(first)}
-      else if(m.k==='full'){this.no&&this.no('That duel already has two players.')}
+      else if(m.k==='full'){this.no&&this.no('That room is full.')}
       else if(m.k==='pi')this.tx({k:'po',t:m.t});else if(m.k==='po'){const r=performance.now()-m.t;this.ping=this.ping?this.ping*.7+r*.3:r}
       else if(m.k==='s')this.on.state(m.d);else if(this.ok)this.on.msg(m)});
     const lost=()=>{if(this.c!==c)return;const was=this.ok;if(!was&&this.isHost){this.c=this.fast=null;clearInterval(this.hb);return}if(!was&&this.no)this.no('The duel closed.');this.leave();if(was)this.on.end('Your opponent left.')};c.on('close',lost);c.on('error',lost);
     this.hb=setInterval(()=>{this.tx({k:'pi',t:performance.now()});if(performance.now()-c.seen>12000)lost()},1000)}
-  tx(m){try{if(this.c&&this.c.open)this.c.send(m)}catch(e){}}
-  state(d){const f=this.fast;if(f&&f.readyState==='open'){if(f.bufferedAmount<4000)f.send(JSON.stringify(d))}else this.tx({k:'s',d})}
-  rename(n){this.name=n;if(this.ok)this.tx({k:this.isHost?'ok':'hi',n,a:1})}
+  tx(m){if(this.room&&!['hi','pi','po'].includes(m.k))return this.room.tx(m);try{if(this.c&&this.c.open)this.c.send(m)}catch(e){}}
+  state(d){if(this.room)return this.tx({k:"s",d});const f=this.fast;if(f&&f.readyState==='open'){if(f.bufferedAmount<4000)f.send(JSON.stringify(d))}else this.tx({k:'s',d})}
+  rename(n){this.name=n;if(this.room&&this.isHost){this.room.names[0]=n;this.room.roster();return}if(this.ok)this.tx({k:this.isHost?'ok':'hi',n,a:1})}
   // an empty message: a join given up on purpose, nothing to tell the player
   leave(){this.tok=null;const p=this.peer,no=this.no;this.no=null;this.reset();if(p)p.destroy();if(no)no('')}
 }
@@ -43,4 +51,52 @@ class Remote{
     // nothing new for a moment: carry on the way they were going, easing to a stop, then glide back once word arrives
     const L=B[B.length-1],gap=t-L[0];let x=l(1),y=l(2),z=l(3);if(gap>0&&!(L[10]<=0)){const s=(gap<70?gap-gap*gap/140:35)/1000;x=L[1]+L[7]*s;z=L[3]+L[8]*s;this.ex=1}else if(this.ex){this.ex=0;this.cx=a.p.x-x;this.cy=a.p.y-y;this.cz=a.p.z-z;if(Math.abs(this.cx)+Math.abs(this.cz)>2.5)this.cx=this.cy=this.cz=0}
     if(gap<=0){const m=Math.exp(-dt/45);x+=this.cx*=m;y+=this.cy*=m;z+=this.cz*=m}a.p.set(x,y,z);a.yaw=p[4]+wrap(q[4]-p[4])*k;a.pitch=l(5);a.cr=l(6);a.v.set(l(7),0,l(8));a.ground=!!(q[9]&1);a.kn=q[9]&4?2:q[9]&2?1:0;a.kk=KID[q[9]>>3]||'fly';const g=GID[clamp(q[11]|0,0,GID.length-1)];if(g!==a.g||a.kn!==a.kn0){a.g=g;a.G=GUNS[g];if(a.kn0!==undefined&&a.relT>0){a.relT=0;SFX.hush(1)}a.kn0=a.kn}FINU.kfoe.value=Math.min(10,q[12]&7|q[12]>>3&8);FINU.gfoe.value=q[12]>>3&7;a.kcn=q[12]>>7&1?q[12]>>8&1023:-1;a.ktr=Math.min(6,q[12]>>18&7)-1}
+}
+// Four seats, one connection per guest. The host assigns sender IDs and relays
+// movement and effects. Damage goes only to the opponent the shooter hit.
+class TeamRoom{
+  constructor(net){
+    this.net=net;this.id=0;this.names=[net.name,null,null,null];this.links=[];
+    this.beat=setInterval(()=>this.links.forEach(c=>{
+      if(performance.now()-c.seen>15000)this.drop(c);
+      else this.send(c,{k:'pi',t:performance.now()});
+    }),1000);
+  }
+  send(c,m){if(c?.open)try{c.send(m)}catch{}}
+  accept(c){
+    const id=[1,2,3].find(i=>!this.links[i]);
+    if(!id||G.on){this.send(c,{k:'full'});setTimeout(()=>c.close(),500);return}
+    this.links[id]=c;c.seen=performance.now();
+    c.on('close',()=>this.drop(c));c.on('error',()=>this.drop(c));
+    c.on('data',m=>{
+      if(this.links[id]!==c||this.net.room!==this||!m)return;
+      c.seen=performance.now();
+      if(m.k==='hi'&&!G.on){this.names[id]=cleanName(m.n,'Player '+(id+1));this.roster()}
+      if(m.k==='pi')this.send(c,{k:'po',t:m.t});
+      if(m.k==='team'&&this.names[id])this.route(id,m.data);
+    });
+  }
+  drop(c){
+    const i=this.links.indexOf(c);if(i<0||this.net.room!==this)return;
+    delete this.links[i];this.names[i]=null;c.close();
+    if(G.on){this.net.leave();this.net.on.end('A player left the 2v2 match.')}else this.roster();
+  }
+  roster(){
+    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names})});
+    this.net.ok=this.names.every(Boolean);this.net.foe=this.names[2]||'Other team';lobby();
+  }
+  route(from,m){
+    if(!m||!['s','h','dead','f','kn','rl','go','round','end'].includes(m.k))return;
+    if(from&&['go','round','end'].includes(m.k))return;
+    if(m.k==='h'&&(!Number.isInteger(m.to)||m.to<0||m.to>3||(from>>1)===(m.to>>1)))return;
+    const packet={k:'team',from,data:m};
+    this.links.forEach((c,i)=>{if(i!==from&&(m.k!=='h'||i===m.to))this.send(c,packet)});
+    if(from&&(m.k!=='h'||m.to===0))Teams.receive(from,m);
+  }
+  tx(m){
+    if(m.k==='h')m.to=DM.cur.id;
+    if(!['go','round'].includes(m.k))m.r=G.r;
+    if(this.id===0)this.route(0,m);
+    else this.send(this.net.c,{k:'team',data:m});
+  }
 }

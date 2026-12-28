@@ -26,6 +26,17 @@ MAPS.push(
   half:[[-11.6,6.5,2.8,.5,3.2,'plaster'],[-9.3,6.5,1.8,.5,1.05,'plaster'],[-9.3,6.5,1.8,.5,1.25,'plaster',1.95],[-5.9,6.5,5,.5,3.2,'plaster'],[-2.5,6.5,1.8,.5,.95,'plaster',2.25],[1.3,6.5,5.8,.5,3.2,'plaster'],[9,6.5,4,.5,3.2,'plaster'],[12,6.5,2,.5,.95,'plaster',2.25],
    [6.6,12.8,5.4,6,8,'house'],[-6,10.4,.5,7.3,3.2,'plaster'],[-8.8,1.9,4.2,3.8,8.3,'house'],[4.6,2.9,.5,3.6,3.2,'plaster'],[-3.1,3.4,1.3,1.3,1.3,'crate'],[-3.05,3.45,1.05,1.05,1.05,'crate',1.3],[12.4,9,.56,.56,.88,'barrel'],[11.8,9.4,.56,.56,.88,'barrel'],[-.6,10.8,1.55,.45,1.1,'barrier'],[-10.4,13.6,1.3,1.3,1.3,'crate'],[-9.1,13.9,1.1,1.1,1.1,'crate'],[-1.4,15,1.24,.52,.46,'mcrate'],[1.6,16.4,1.2,1.2,1.2,'crate'],[12.2,18,1.2,1.2,1.2,'crate']]});
 MAPS.slice(3).forEach((M,i)=>M.of=i);
+// Two covered starts and a lane around either edge of each four-player arena.
+for(const M of MAPS.slice(3,6)){
+  const x=M.W/2+2.5,z=M.L/2,half=M.half.slice();
+  half.push([0,z+1,10,.65,3.2,'plaster'],[-8,z+2,1.55,.45,1.1,'barrier'],
+    [8,z+2,1.3,1.3,1.3,'crate'],[8,z+2,1.1,1.1,1.1,'crate',1.3],
+    [-x,z-4,3,.6,3.1,'plaster'],[x,z-9,1.55,.45,1.1,'barrier']);
+  if(M.of===1)half.push([x,2,2.44,6.06,2.6,'boxb']);
+  else if(M.of===0)half.push([x,3,3.6,4,8.2,'house']);
+  else half.push([x,1,4,.55,3.2,'plaster'],[-x,9,1.3,1.3,1.3,'crate']);
+  MAPS.push({...M,W:M.W+10,L:M.L+12,spawn:[3,z+4],half});
+}
 function solids(M){const o=[],add=(x,z,w,d,h,k,y=0,f)=>o.push({a:[x-w/2,y,z-d/2],b:[x+w/2,y+h,z+d/2],k,f});
   for(const r of M.mid)add(...r.slice(0,6),r[6]||0);for(const r of M.half){add(...r.slice(0,6),r[6]||0);add(-r[0],-r[1],...r.slice(2,6),r[6]||0,1)}
   const{W,L}=M,h=4.6,t=.5;add(0,L/2+t/2,W+1,t,h,'wall');add(0,-L/2-t/2,W+1,t,h,'wall');add(W/2+t/2,0,t,L,h,'wall');add(-W/2-t/2,0,t,L,h,'wall');
