@@ -162,7 +162,7 @@ class Fires{
     // out of it the burn eases off as fast as it built up
     else if(s.n){s.c=(s.c||0)+dt;if(s.c>=F.step){s.c-=F.step;s.n--;s.k=0}}else s.k=0;return d}
   // for the computer opponent: how deep a spot is inside a fire in metres, counting flames still to come. 0 is safe
-  near(x,z,m=1.25){let r=0;for(const f of this.fire)if(f&&f.on)for(const p of f.pts){const a=x-p[0],b=z-p[2],d=m-Math.sqrt(a*a+b*b);if(d>r)r=d}return r}
+  near(x,z,m=1.25){let r=0;for(const f of this.fire)if(f&&f.on){/* nowhere near it: done */let q=f.ext;if(!q||q[4]!==f.pts.length){q=f.ext=[1e9,-1e9,1e9,-1e9,f.pts.length];for(const p of f.pts){q[0]=Math.min(q[0],p[0]);q[1]=Math.max(q[1],p[0]);q[2]=Math.min(q[2],p[2]);q[3]=Math.max(q[3],p[2])}}if(x<q[0]-m||x>q[1]+m||z<q[2]-m||z>q[3]+m)continue;for(const p of f.pts){const a=x-p[0],b=z-p[2],d=m-Math.sqrt(a*a+b*b);if(d>r)r=d}}return r}
   // every picture. k: how far between two game steps
   draw(dt,k=1){const T=MOL.clock.value=this.t+k*TICK;
     for(const b of this.bot)if(b.on){b.spin+=b.rate*dt;b.g.position.lerpVectors(b.q,b.p,k);_fq.setFromAxisAngle(_Y,b.yaw);_fq2.setFromAxisAngle(_X,b.spin+.4);b.g.quaternion.copy(_fq).multiply(_fq2);const l=b.g.userData.wick.material.uniforms.uL.value;l.copy(b.v).multiplyScalar(-.16);l.y*=.6}

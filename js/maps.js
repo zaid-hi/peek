@@ -11,6 +11,21 @@ const MAPS=[
   mid:[[0,0,1.3,1.3,1.3,'crate']],
   half:[[-4.55,4.6,1.3,.5,3.2,'plaster'],[-3.1,4.6,1.6,.5,1.05,'plaster'],[-3.1,4.6,1.6,.5,1.25,'plaster',1.95],[-.65,4.6,3.3,.5,3.2,'plaster'],[1.8,4.6,1.6,.5,.95,'plaster',2.25],[3.9,4.6,2.6,.5,3.2,'plaster'],[-4.1,1.3,1.2,1.2,1.2,'crate'],[2.7,9.4,1.55,.45,1.1,'barrier'],[-1.6,8.6,1.3,1.3,1.3,'crate'],[4.6,7.6,.56,.56,.88,'barrel']]}
 ];
+// Deathmatch has arenas of its own, about three times the floor: houses, longer lanes and always more than one way round. Same places, same surfaces, so nothing extra to load
+MAPS.push(
+ {...MAPS[0],W:30,L:42,spawn:[2,19.4],
+  mid:[[0,0,5.5,6.5,8.4,'house']],
+  half:[[-9,11.5,6,6.5,8.2,'house'],[6.5,8,.6,5,3.1,'plaster'],[10.5,13.2,5,.6,3.1,'plaster'],[.4,12.6,4.5,.5,1.05,'plaster'],[-11,4.4,4,.6,3.1,'plaster'],[-5.3,5.1,1.3,1.3,1.3,'crate'],[-5.25,5.15,1.05,1.05,1.05,'crate',1.3],[-3.95,5.35,1.2,1.2,1.2,'crate'],
+   [10,4.6,1.55,.45,1.1,'barrier'],[14.2,9.6,.56,.56,.88,'barrel'],[14.25,10.3,.56,.56,.88,'barrel'],[14.1,17,1.3,1.3,1.3,'crate'],[12.8,17.3,1.1,1.1,1.1,'crate'],[-3.2,16.8,1.24,.52,.46,'mcrate'],[-14.2,8.6,1.2,1.2,1.2,'crate'],[5.6,17,1.3,1.3,1.3,'crate'],[5.6,17,1.05,1.05,1.05,'crate',1.3],[-8,18,1.55,.45,1.1,'barrier'],[2.9,8.6,1.2,1.2,1.2,'crate']]},
+ {...MAPS[1],W:30,L:50,spawn:[4,23.4],
+  mid:[[0,0,2.44,6.06,2.6,'boxr'],[0,0,2.44,6.06,2.6,'boxb',2.6]],
+  half:[[-10,13,6.4,8,8.2,'house'],[5.2,4.8,2.44,6.06,2.6,'boxr'],[9.4,5.6,2.44,6.06,2.6,'boxb'],[9.4,5.6,2.44,6.06,2.6,'boxr',2.6],[-5.4,4.4,2.44,6.06,2.6,'boxb'],[-10.6,4,2.44,6.06,2.6,'boxr'],[1.9,13,2.44,6.06,2.6,'boxr'],[6.6,15.4,2.44,6.06,2.6,'boxb'],[12.5,14,2.44,6.06,2.6,'boxr'],[12.5,14,2.44,6.06,2.6,'boxb',2.6],
+   [-2.2,9.4,1.55,.45,1.1,'barrier'],[-1.4,18.4,1.55,.45,1.1,'barrier'],[-4.6,12.6,1.3,1.3,1.3,'crate'],[-4.6,13.95,1.2,1.2,1.2,'crate'],[9.6,20.6,1.3,1.3,1.3,'crate'],[-13.8,21,1.2,1.2,1.2,'crate'],[-7.6,20.4,1.24,.52,.46,'mcrate'],[-7.6,20.4,1.24,.52,.46,'mcrate',.46],[14.2,3.2,.56,.56,.88,'barrel'],[14.2,3.9,.56,.56,.88,'barrel'],[4,10,.56,.56,.88,'barrel']]},
+ {...MAPS[2],W:26,L:40,spawn:[-4,18.6],
+  mid:[[0,0,1.4,1.4,1.4,'crate']],
+  half:[[-11.6,6.5,2.8,.5,3.2,'plaster'],[-9.3,6.5,1.8,.5,1.05,'plaster'],[-9.3,6.5,1.8,.5,1.25,'plaster',1.95],[-5.9,6.5,5,.5,3.2,'plaster'],[-2.5,6.5,1.8,.5,.95,'plaster',2.25],[1.3,6.5,5.8,.5,3.2,'plaster'],[9,6.5,4,.5,3.2,'plaster'],[12,6.5,2,.5,.95,'plaster',2.25],
+   [6.6,12.8,5.4,6,8,'house'],[-6,10.4,.5,7.3,3.2,'plaster'],[-8.8,1.9,4.2,3.8,8.3,'house'],[4.6,2.9,.5,3.6,3.2,'plaster'],[-3.1,3.4,1.3,1.3,1.3,'crate'],[-3.05,3.45,1.05,1.05,1.05,'crate',1.3],[12.4,9,.56,.56,.88,'barrel'],[11.8,9.4,.56,.56,.88,'barrel'],[-.6,10.8,1.55,.45,1.1,'barrier'],[-10.4,13.6,1.3,1.3,1.3,'crate'],[-9.1,13.9,1.1,1.1,1.1,'crate'],[-1.4,15,1.24,.52,.46,'mcrate'],[1.6,16.4,1.2,1.2,1.2,'crate'],[12.2,18,1.2,1.2,1.2,'crate']]});
+MAPS.slice(3).forEach((M,i)=>M.of=i);
 function solids(M){const o=[],add=(x,z,w,d,h,k,y=0,f)=>o.push({a:[x-w/2,y,z-d/2],b:[x+w/2,y+h,z+d/2],k,f});
   for(const r of M.mid)add(...r.slice(0,6),r[6]||0);for(const r of M.half){add(...r.slice(0,6),r[6]||0);add(-r[0],-r[1],...r.slice(2,6),r[6]||0,1)}
   const{W,L}=M,h=4.6,t=.5;add(0,L/2+t/2,W+1,t,h,'wall');add(0,-L/2-t/2,W+1,t,h,'wall');add(W/2+t/2,0,t,L,h,'wall');add(-W/2-t/2,0,t,L,h,'wall');
@@ -23,6 +38,18 @@ function boxText(){const c=document.createElement('canvas');c.width=1024;c.heigh
   T('ONVU 471508',14,330,'700 74px Arial',430);x.lineWidth=5;x.strokeStyle='#fff';x.strokeRect(452,272,46,66);T('3',459,328,'700 62px Arial');T('22G1',14,400,'700 62px Arial');T('MAX GROSS   30 480 KG',14,440,'700 26px Arial',330);T('TARE               2 230 KG',14,470,'700 26px Arial',330);T('NET              28 250 KG',14,500,'700 26px Arial',330);
   const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
 // builds and holds everything you can see of one map
+// The soft light asks for hundreds of thousands of rays when an arena is built. Same answers as cast(), without its small objects
+const STEEL=/^box[rb]f?$|^iron$/;
+const RAY={n:0,b:null,i:0,ax:0,s:0,
+  set(B){this.n=B.length;const f=this.b=new Float64Array(B.length*6);B.forEach((q,i)=>{for(let k=0;k<3;k++){f[i*6+k]=q.a[k];f[i*6+3+k]=q.b[k]}})},
+  hit(ox,oy,oz,dx,dy,dz,max,any){const f=this.b,N=this.n*6,nx=Math.abs(dx)<1e-9,ny=Math.abs(dy)<1e-9,nz=Math.abs(dz)<1e-9;let best=max;
+    for(let k=0;k<N;k+=6){let t0=0,t1=best,ax=-1,sg=0,n,g;
+      if(ny){if(oy<f[k+1]||oy>f[k+4])continue}else{n=(f[k+1]-oy)/dy;g=(f[k+4]-oy)/dy;let s=-1;if(n>g){const q=n;n=g;g=q;s=1}if(n>t0){t0=n;ax=1;sg=s}if(g<t1)t1=g;if(t0>t1)continue}
+      if(nx){if(ox<f[k]||ox>f[k+3])continue}else{n=(f[k]-ox)/dx;g=(f[k+3]-ox)/dx;let s=-1;if(n>g){const q=n;n=g;g=q;s=1}if(n>t0){t0=n;ax=0;sg=s}if(g<t1)t1=g;if(t0>t1)continue}
+      if(nz){if(oz<f[k+2]||oz>f[k+5])continue}else{n=(f[k+2]-oz)/dz;g=(f[k+5]-oz)/dz;let s=-1;if(n>g){const q=n;n=g;g=q;s=1}if(n>t0){t0=n;ax=2;sg=s}if(g<t1)t1=g;if(t0>t1)continue}
+      if(t0<best&&ax>=0){if(any)return 0;best=t0;this.i=k/6;this.ax=ax;this.s=sg}}
+    return best},
+  any(x,y,z,a,b,c,m){return this.hit(x,y,z,a,b,c,m,1)<m}};
 const SURF={sun:.32};
 class World{
   constructor(R){this.R=R;this.scene=new THREE.Scene();this.g=new THREE.Group();this.scene.add(this.g);
@@ -39,7 +66,7 @@ class World{
     const ms=await Promise.all([pbr('mcrate'),pbr('barrel'),pbr('barrier')]);this.prop={};ms[1].map=await this.grey('barrel_d',.95,false);ms[1].color.set('#5f8794');['mcrate','barrel','barrier'].forEach((k,i)=>{const s=P[i].scene;s.traverse(o=>{if(o.isMesh){o.material=ms[i];o.castShadow=o.receiveShadow=true}});this.prop[k]=s});
     const T={};await Promise.all(['plastered_wall','damaged_plaster','concrete_pavers_02','asphalt_04','rock_tile_floor','concrete_wall_008','box_profile_metal_sheet','painted_metal_shutter','weathered_brown_planks','clay_roof_tiles_02'].map(async n=>{T[n]=await pbr(n,true)}));
     const P0=T.plastered_wall,D0=T.damaged_plaster,m=this.mt={},v=(t,c,o={},dirt=.35)=>{const q=Skin.plain(T[t].clone(),dirt);if(Array.isArray(c))q.color.setRGB(...c);else q.color.set(c);Object.assign(q,o);return q},pl=(c,o,dirt)=>{const q=Skin.plain(new THREE.MeshStandardMaterial({color:c,...o}),dirt);return q};
-    MAPS.forEach((M,i)=>{m['w'+i]=Skin.wall(P0,D0,M.paint)});
+    MAPS.slice(0,3).forEach((M,i)=>{m['w'+i]=Skin.wall(P0,D0,M.paint)});
     [['#d6cab0',.35],['#c29a78',.5],['#dfd9cb',.45],['#ad7560',.4],['#98a6a2',.45],['#c8ae7c',.4]].forEach(([c,w],i)=>{m['h'+i]=Skin.wall(P0,D0,{c1:c,wear:w,top:99})});
     m.concrete_pavers_02=Skin.floor(T.concrete_pavers_02,{lum:.124,dust:'#a98f6c',amt:.55,tint:new THREE.Color(1.5,1.62,1.75)});
     m.asphalt_04=Skin.floor(T.asphalt_04,{lum:.226,dust:'#9a8462',amt:.5,stain:.4,tint:new THREE.Color(1.02,.94,.8)});
@@ -61,24 +88,26 @@ class World{
     const of=c=>{const r=new THREE.CanvasTexture(c);r.mapping=THREE.EquirectangularReflectionMapping;r.colorSpace=THREE.SRGBColorSpace;return r};
     // reflections come from a smaller copy: at full size each sky needed 100 MB of graphics memory, and nobody could see the difference
     const e=document.createElement('canvas');e.width=MOB?1024:2048;e.height=e.width/2;const y=e.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(c,0,0,e.width,e.height);const s=of(e),env=this.pm.fromEquirectangular(s).texture;s.dispose();return{bg:slim(of(c)),env}}
-  build(i){const M=this.M=MAPS[i];M.wall='w'+i;this.g.traverse(o=>{if(o.isMesh&&o.userData.own)o.geometry.dispose()});this.g.clear();BOX=this.box=solids(M);
+  build(i){const M=this.M=MAPS[i];M.wall='w'+(M.of??i);this.g.traverse(o=>{if(o.isMesh&&o.userData.own)o.geometry.dispose()});this.g.clear();BOX=this.box=solids(M);RAY.set(BOX);this.seen=new Map();
     const sk=this.sky[M.sky];this.scene.background=sk.bg;this.scene.environment=sk.env;this.scene.environmentIntensity=1.5;this.scene.backgroundIntensity=1.28;this.scene.fog=new THREE.Fog(M.fog||'#d6d2c6',26,170);
     this.sd.set(...M.sun).normalize();this.sun.color.set(M.sunC);this.sun.intensity=M.sunI;this.sun.position.copy(this.sd).multiplyScalar(40);const s=Math.hypot(M.W,M.L)/2+2,c=this.sun.shadow.camera;c.left=c.bottom=-s;c.right=c.top=s;c.near=5;c.far=80;c.updateProjectionMatrix();
     this.bat={};this.rays=[];for(let k=0;k<32;k++){const y=1-(k+.5)/32,r=Math.sqrt(1-y*y),a=k*2.39996;this.rays.push([Math.cos(a)*r,y,Math.sin(a)*r])}const sc=this.sun.color;this.lit=[sc.r*M.sunI/Math.PI,sc.g*M.sunI/Math.PI,sc.b*M.sunI/Math.PI];
     for(const b of BOX)this.solid(b,M);this.dress(M);this.contact(M);
     for(const k in this.bat){const q=this.bat[k],h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));h.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));h.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));h.setAttribute('shade',new THREE.Float32BufferAttribute(q.s,4));h.setIndex(q.i);
       const m=new THREE.Mesh(h,this.mt[k]);if(!this.mt[k])console.error('no surface',k);m.castShadow=k!==M.floor;m.receiveShadow=true;m.userData.own=1;m.matrixAutoUpdate=false;this.g.add(m)}
-    this.bat=null}
+    this.bat=this.seen=null}
   // light reaching one corner: how open the sky is, and sunlight bounced once off whatever else it sees
-  shade(x,y,z,n){const N=n,t=Math.abs(N[1])>.9?[1,0,0]:[0,1,0],u=new V3(...t).cross(_n.set(...N)).normalize(),w=new V3(...N).cross(u),o=new V3(x+N[0]*.02,y+N[1]*.02,z+N[2]*.02),d=new V3(),p=new V3(),L=this.lit;let a=0,r0=0,g0=0,b0=0,W=0;
-    for(const r of this.rays){d.set(u.x*r[0]+N[0]*r[1]+w.x*r[2],u.y*r[0]+N[1]*r[1]+w.y*r[2],u.z*r[0]+N[2]*r[1]+w.z*r[2]);const c=r[1],k=cast(o,d,40);W+=c;
-      if(k>=40){a+=c*(d.y>-.05?1:.4);continue}const h=hitInfo.b,A=ALB[h.k]||ALB.wall,ax=hitInfo.ax,s=hitInfo.s,q=(ax===0?this.sd.x:ax===1?this.sd.y:this.sd.z)*s;let e=.10;
-      if(q>.02){p.copy(o).addScaledVector(d,k-.01);if(cast(p,this.sd,40)>=40)e+=q}r0+=c*A[0]*e*L[0];g0+=c*A[1]*e*L[1];b0+=c*A[2]*e*L[2];a+=c*.04}
+  shade(x,y,z,n){const N=n,t=Math.abs(N[1])>.9?[1,0,0]:[0,1,0],u=new V3(...t).cross(_n.set(...N)).normalize(),w=new V3(...N).cross(u),ox=x+N[0]*.02,oy=y+N[1]*.02,oz=z+N[2]*.02,d=_sd,L=this.lit,S=this.sd;let a=0,r0=0,g0=0,b0=0,W=0;
+    for(const r of this.rays){d.set(u.x*r[0]+N[0]*r[1]+w.x*r[2],u.y*r[0]+N[1]*r[1]+w.y*r[2],u.z*r[0]+N[2]*r[1]+w.z*r[2]);const c=r[1],k=RAY.hit(ox,oy,oz,d.x,d.y,d.z,40);W+=c;
+      if(k>=40){a+=c*(d.y>-.05?1:.4);continue}const h=BOX[RAY.i],A=ALB[h.k]||ALB.wall,ax=RAY.ax,s=RAY.s,q=(ax===0?this.sd.x:ax===1?this.sd.y:this.sd.z)*s;let e=.10;
+      if(q>.02){const v=k-.01;if(!RAY.any(ox+d.x*v,oy+d.y*v,oz+d.z*v,S.x,S.y,S.z,40))e+=q}r0+=c*A[0]*e*L[0];g0+=c*A[1]*e*L[1];b0+=c*A[2]*e*L[2];a+=c*.04}
     return[r0/W,g0/W,b0/W,clamp(a/W,.03,1)]}
+  // the same for the many thin strips of a container. In the big arenas everything within a hand's length gets one answer
+  share(x,y,z,n){const f=this.M.of===undefined?500:4,k=Math.round(x*f)+','+Math.round(y*f)+','+Math.round(z*f)+n;let S=this.seen.get(k);if(!S)this.seen.set(k,S=this.shade(x,y,z,n));return S}
   // a flat panel split into a grid so the soft shading has somewhere to live. flat 2: open to the sky, 3: deep in shade
-  face(mat,o,U,V,n,sc,flat){const q=this.bat[mat]||(this.bat[mat]={p:[],n:[],u:[],s:[],i:[]}),lu=Math.hypot(...U),lv=Math.hypot(...V),st=flat?99:.42,a=Math.max(1,Math.round(lu/st)),b=Math.max(1,Math.round(lv/st)),B=q.p.length/3;
+  face(mat,o,U,V,n,sc,flat){const q=this.bat[mat]||(this.bat[mat]={p:[],n:[],u:[],s:[],i:[]}),lu=Math.hypot(...U),lv=Math.hypot(...V),st=flat?99:this.M.of===undefined?.42:.6,a=Math.max(1,Math.round(lu/st)),b=Math.max(1,Math.round(lv/st)),B=q.p.length/3;
     for(let j=0;j<=b;j++)for(let i=0;i<=a;i++){const p=[0,1,2].map(k=>o[k]+U[k]*i/a+V[k]*j/b);q.p.push(...p);q.n.push(...n);
-        let u=Math.abs(n[0])>.5?p[2]:p[0],v=Math.abs(n[1])>.5?p[2]:p[1];if(sc.r){const e=u;u=v;v=e}if(sc.L){const L=sc.L,r=L.r||[n[2],-n[0]];q.u.push((p[0]-L.c[0])*r[0]+(p[2]-L.c[2])*r[1]+L.k*100,p[1]-L.c[1])}else q.u.push(u*sc.s+(sc.x||0),v*sc.s+(sc.y||0));if(sc.N){const S=this.shade(p[0]+sc.N[0]*.07,clamp(p[1],.05,9),p[2]+sc.N[1]*.07,[sc.N[0],0,sc.N[1]]);q.s.push(...S.map(v=>v*sc.d));continue}const e=[0,1,2].map(k=>p[k]+(U[k]/lu)*(i===0?.03:i===a?-.03:0)+(V[k]/lv)*(j===0?.03:j===b?-.03:0));q.s.push(...(flat===2?FAR:flat===3?DEEP:this.shade(...e,n)))}
+        let u=Math.abs(n[0])>.5?p[2]:p[0],v=Math.abs(n[1])>.5?p[2]:p[1];if(sc.r){const e=u;u=v;v=e}if(sc.L){const L=sc.L,r=L.r||[n[2],-n[0]];q.u.push((p[0]-L.c[0])*r[0]+(p[2]-L.c[2])*r[1]+L.k*100,p[1]-L.c[1])}else q.u.push(u*sc.s+(sc.x||0),v*sc.s+(sc.y||0));if(sc.N){/* neighbouring strips of steel share their edges */const S=this.share(p[0]+sc.N[0]*.07,clamp(p[1],.05,9),p[2]+sc.N[1]*.07,[sc.N[0],0,sc.N[1]]);q.s.push(...S.map(v=>v*sc.d));continue}const e=[0,1,2].map(k=>p[k]+(U[k]/lu)*(i===0?.03:i===a?-.03:0)+(V[k]/lv)*(j===0?.03:j===b?-.03:0));q.s.push(...(flat===2?FAR:flat===3?DEEP:STEEL.test(mat)?this.share(...e,n):this.shade(...e,n)))}
     for(let j=0;j<b;j++)for(let i=0;i<a;i++){const k=B+j*(a+1)+i;q.i.push(k,k+1,k+a+2,k,k+a+2,k+a+1)}}
   tri(mat,P,n){const q=this.bat[mat]||(this.bat[mat]={p:[],n:[],u:[],s:[],i:[]}),B=q.p.length/3,[a,b,c]=P,x=(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]),z=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
     for(const p of P){q.p.push(...p);q.n.push(...n);q.u.push((Math.abs(n[0])>.5?p[2]:p[0])*.4,p[1]*.4);q.s.push(...FAR)}q.i.push(...(x*n[0]+z*n[2]>0?[B,B+1,B+2]:[B,B+2,B+1]))}
@@ -111,6 +140,8 @@ class World{
   solid(b,M){const{a,b:e,k}=b,w=e[0]-a[0],h=e[1]-a[1],d=e[2]-a[2],cx=(a[0]+e[0])/2,cz=(a[2]+e[2])/2;
     if(k==='floor'){this.face(M.floor,[-M.W/2,0,M.L/2],[M.W,0,0],[0,0,-M.L],[0,1,0],{s:M.fs});this.face(M.floor,[-60,-.03,60],[120,0,0],[0,0,-120],[0,1,0],{s:M.fs},2);return}
     if(k==='wall'){this.block(M.wall,a,e,{s:.4},0,'tu');const o=.06;this.block('cap',[a[0]-o,e[1],a[2]-o],[e[0]+o,e[1]+.12,e[2]+o],{s:.5},2);this.block('cap',[a[0]-.025,0,a[2]-.025],[e[0]+.025,.13,e[2]+.025],{s:.5},0);return}
+    // a house you can walk round: dress() adds everything from the first floor up
+    if(k==='house'){this.block(M.wall,a,[e[0],4.3,e[2]],{s:.4},0,'tu');this.block('cap',[a[0]-.025,0,a[2]-.025],[e[0]+.025,.13,e[2]+.025],{s:.5},0);return}
     if(k==='plaster'){this.block(M.wall,a,e,{s:.4},0,'');const o=.035,slab=(m,y,z,p=o)=>this.block(m,[a[0]-p,y,a[2]-p],[e[0]+p,z,e[2]+p],{s:.5},0);
       if(a[1]<.01)slab('cap',0,.13,.02);else{const lw=w>d;this.block('woodd',[a[0]-(lw?.0:o),a[1]-.004,a[2]-(lw?o:0)],[e[0]+(lw?0:o),a[1]+.15,e[2]+(lw?o:0)],{s:.55,r:!lw},0)}
       if(a[1]<.01&&h<1.6)slab('trim',e[1]-.07,e[1]+.004,.05);else if(e[1]>2.9)slab('cap',e[1],e[1]+.09,.045);return}
@@ -145,6 +176,9 @@ class World{
     for(const s of[1,-1])for(let z=-L/2-1;z<L/2+2;){const d=5.5+r()*3.5,h=[7.6,10.6,8.2,10.9][n%4]+r()*.6;this.hi=n%6;Town.house(this,s*(W/2+.5+3.1+r()*.3),z+d/2,6,d-.25,h,n++,[[-s,0],[0,1],[0,-1]]);z+=d}
     this.homes.end=this.homes.length;
     for(const s of[1,-1])for(let x=-W/2-1;x<W/2+1;){const d=5+r()*3;this.hi=n%6;Town.house(this,x+d/2,s*(L/2+.5+3.2),d-.25,6,[8,11,7.7][n%3]+r()*.6,n++,[[0,-s],[1,0],[-1,0]]);x+=d}
+    // houses inside the arena, set in a touch so their lower walls stand proud, with a shutter and a lamp
+    for(const b of this.box)if(b.k==='house'){const[x0,,z0]=b.a,[x1,h,z1]=b.b,keep=this.homes;this.homes=[];this.hi=n%6;Town.house(this,(x0+x1)/2,(z0+z1)/2,x1-x0-.06,z1-z0-.06,h,n++,[[1,0],[-1,0],[0,1],[0,-1]]);this.homes=keep;
+      for(const s of[1,-1])for(const F of[{o:[(x0+x1)/2,s>0?z1:z0],u:[s,0],n:[0,s],l:x1-x0},{o:[s>0?x1:x0,(z0+z1)/2],u:[0,-s],n:[s,0],l:z1-z0}]){const c=(b.f?-1:1)*s*(F.l>5?.18:0)*F.l,g=F.n[0]===0;Town.pane(this,F,g?'painted_metal_shutter':'shut'+n%3,c-(g?1.15:.5),c+(g?1.15:.5),.02,g?2.5:2.15,.012,.5,0);const w=g?1.15:.5,t=g?2.5:2.15;for(const[p,q,y,Y]of[[c-w-.14,c-w,0,t],[c+w,c+w+.14,0,t],[c-w-.19,c+w+.19,t,t+.2]])Town.slab(this,F,'trim',p,q,y,Y,0,.05,.5,1);this.put('lamp',F,c,3.05)}}
     // a second row further off, lost in the haze
     for(let i=0;i<22;i++){const a=i/22*TAU+.1,R=Math.max(W,L)/2+20+r()*16,h=9+r()*8;this.hi=i%6;this.block('h'+i%6,[Math.cos(a)*R-4,0,Math.sin(a)*R-4],[Math.cos(a)*R+4+r()*3,h,Math.sin(a)*R+4+r()*3],{s:.4},2);if(i%3===0)this.aerial(Math.cos(a)*R,h,Math.sin(a)*R,2.4,a)}
     // wires over the street
@@ -158,4 +192,4 @@ class World{
     // washing across the street, above anything that matters
     this.laundry(this.hook(-1,0,-L*.4,6.6,1),this.hook(1,0,-L*.4+2,7,1),r);this.laundry(this.hook(-1,0,L*.4,6.9,1),this.hook(1,0,L*.4-2,6.5,1),r);}
 }
-const _n=new V3(),FAR=[.05,.042,.03,.85],DEEP=[.05,.042,.03,.22];
+const _n=new V3(),_sd=new V3(),FAR=[.05,.042,.03,.85],DEEP=[.05,.042,.03,.22];

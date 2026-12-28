@@ -7,15 +7,16 @@ const LEVELS=[
  {n:'Hard',react:.27,spd:7.6,shake:1.1,miss:1.15,head:.65,tol:.85,ctl:.78,strafe:.85,iq:.85,stop:[.17,.24],go:[.24,.34]},
  {n:'Brutal',react:.19,spd:12,shake:.6,miss:.5,head:.9,tol:.5,ctl:.93,strafe:1,iq:1,stop:[.14,.2],go:[.2,.32]}];
 const rnd=(a=1,b=0)=>b+Math.random()*a;
+const GX=[1,-1,0,0,1,-1,1,-1],GZ=[0,0,1,-1,1,1,-1,-1];
 class Grid{
   constructor(M){this.s=.5;this.W=Math.floor(M.W/this.s)-1;this.L=Math.floor(M.L/this.s)-1;this.ox=-(this.W-1)*this.s/2;this.oz=-(this.L-1)*this.s/2;this.f=new Uint8Array(this.W*this.L);const t=new Actor();
     for(let j=0;j<this.L;j++)for(let i=0;i<this.W;i++){const b=t.hits(this.ox+i*this.s,.02,this.oz+j*this.s,1.78);this.f[j*this.W+i]=b?1:0}}
   id(x,z){return clamp(Math.round((z-this.oz)/this.s),0,this.L-1)*this.W+clamp(Math.round((x-this.ox)/this.s),0,this.W-1)}
   at(i){return[this.ox+(i%this.W)*this.s,this.oz+Math.floor(i/this.W)*this.s]}
   near(i){if(!this.f[i])return i;let b=-1,bd=1e9;const[x,z]=this.at(i);for(let k=0;k<this.f.length;k++)if(!this.f[k]){const[a,c]=this.at(k),d=(a-x)**2+(c-z)**2;if(d<bd){bd=d;b=k}}return b}
-  path(a,b,xc){a=this.near(a);b=this.near(b);const n=this.f.length,g=new Float32Array(n).fill(1e9),pr=new Int32Array(n).fill(-1),W=this.W,[bx,bz]=this.at(b),op=[a],h=i=>{const[x,z]=this.at(i);return Math.hypot(x-bx,z-bz)/this.s},fs=new Float32Array(n),on=new Uint8Array(n),/* how hot each square is, looked up once a route */ft=fires&&fires.fire.some(f=>f&&f.on)?new Float32Array(n).fill(-1):null,hot=k=>ft[k]<0?ft[k]=fires.near(...this.at(k))*14:ft[k];g[a]=0;fs[a]=h(a);on[a]=1;
-    while(op.length){let m=0;for(let k=1;k<op.length;k++)if(fs[op[k]]<fs[op[m]])m=k;const c=op.splice(m,1)[0];on[c]=0;if(c===b)break;const cx=c%W;
-      for(const[dx,dz,w]of[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.42],[-1,1,1.42],[1,-1,1.42],[-1,-1,1.42]]){const x=cx+dx,k=c+dx+dz*W;if(x<0||x>=W||k<0||k>=n||this.f[k])continue;if(dx&&dz&&(this.f[c+dx]||this.f[c+dz*W]))continue;const v=g[c]+w+(ft?hot(k):0)+(xc?xc(k):0);if(v<g[k]-1e-4){g[k]=v;pr[k]=c;fs[k]=v+h(k);if(!on[k]){on[k]=1;op.push(k)}}}}
+  path(a,b,xc){a=this.near(a);b=this.near(b);const n=this.f.length,g=new Float32Array(n).fill(1e9),pr=new Int32Array(n).fill(-1),W=this.W,bi=b%W,bj=Math.floor(b/W),h=i=>{const x=i%W-bi,z=(i-i%W)/W-bj;return Math.sqrt(x*x+z*z)},qi=[],qf=[],/* the open squares, cheapest on top */push=(k,v)=>{let i=qi.length;while(i){const u=i-1>>1;if(qf[u]<=v)break;qi[i]=qi[u];qf[i]=qf[u];i=u}qi[i]=k;qf[i]=v},pop=()=>{const r=qi[0],k=qi.pop(),v=qf.pop(),m=qi.length;if(m){let i=0;for(;;){let c=2*i+1;if(c>=m)break;if(c+1<m&&qf[c+1]<qf[c])c++;if(qf[c]>=v)break;qi[i]=qi[c];qf[i]=qf[c];i=c}qi[i]=k;qf[i]=v}return r},done=new Uint8Array(n),/* how hot each square is, looked up once a route */ft=fires&&fires.fire.some(f=>f&&f.on)?new Float32Array(n).fill(-1):null,hot=k=>ft[k]<0?ft[k]=fires.near(...this.at(k))*14:ft[k];g[a]=0;push(a,h(a));
+    while(qi.length){const c=pop();if(c===b)break;if(done[c])continue;done[c]=1;const cx=c%W;
+      for(let e=0;e<8;e++){const dx=GX[e],dz=GZ[e],w=e<4?1:1.42,x=cx+dx,k=c+dx+dz*W;if(x<0||x>=W||k<0||k>=n||this.f[k])continue;if(dx&&dz&&(this.f[c+dx]||this.f[c+dz*W]))continue;const v=g[c]+w+(ft?hot(k):0)+(xc?xc(k):0);if(v<g[k]-1e-4){g[k]=v;pr[k]=c;done[k]=0;push(k,v+h(k))}}}
     const r=[];for(let c=b;c>=0&&c!==a;c=pr[c])r.push(this.at(c));return r.reverse()}
 }
 // What a player learns about an arena: places a metre apart, which ones touch, and which ones see each other. Worked out once per arena
@@ -27,7 +28,7 @@ class Field{
     while(q.length){const c=q.pop();for(const[dx,dz]of d8)if(free(c,dx,dz)){const k=c+dx+dz*W;if(id[k]<0){id[k]=X.length;X.push(k);q.push(k)}}}
     const n=this.n=X.length;this.x=new Float32Array(n);this.z=new Float32Array(n);X.forEach((i,k)=>{[this.x[k],this.z[k]]=g.at(i)});
     this.nb=X.map(i=>d8.filter(([a,b])=>free(i,a,b)).map(([a,b])=>id[i+a+b*W]));
-    const v=this.v=new Uint8Array(n*n),a=new V3(),b=new V3();for(let i=0;i<n;i++){v[i*n+i]=1;a.set(this.x[i],1.6,this.z[i]);for(let j=0;j<i;j++)if(clear(a,b.set(this.x[j],1.6,this.z[j])))v[i*n+j]=v[j*n+i]=1}
+    const v=this.v=new Uint8Array(n*n),B=BOX.filter(b=>b.a[1]<1.6&&b.b[1]>1.6).flatMap(b=>[b.a[0],b.b[0],b.a[2],b.b[2]]),m=B.length;/* flat: both ends are at eye height */for(let i=0;i<n;i++){v[i*n+i]=1;const x=this.x[i],z=this.z[i];for(let j=0;j<i;j++){const dx=this.x[j]-x||1e-9,dz=this.z[j]-z||1e-9;let see=1;for(let k=0;k<m;k+=4){const p=(B[k]-x)/dx,q=(B[k+1]-x)/dx,r=(B[k+2]-z)/dz,s=(B[k+3]-z)/dz,p0=dx>0?p:q,p1=dx>0?q:p,r0=dz>0?r:s,r1=dz>0?s:r,lo=p0>r0?p0:r0,hi=p1<r1?p1:r1;if(lo<hi&&lo>0&&lo<1){see=0;break}}if(see)v[i*n+j]=v[j*n+i]=1}}
     // nearest place for every square of the fine grid
     this.to=new Int16Array(g.f.length);for(let i=0;i<g.f.length;i++){const[x,z]=g.at(i);let m=0,md=1e9;for(let k=0;k<n;k++){const d=(this.x[k]-x)**2+(this.z[k]-z)**2;if(d<md){md=d;m=k}}this.to[i]=m}}
   cell(x,z){return this.to[this.g.id(x,z)]}
@@ -81,9 +82,9 @@ class Bot{
   // is the straight line on the floor free
   open(x,z){const g=this.grid,a=this.a,dx=x-a.p.x,dz=z-a.p.z,d=Math.hypot(dx,dz),n=Math.ceil(d/.22);for(let i=1;i<=n;i++)if(g.f[g.id(a.p.x+dx*i/n,a.p.z+dz*i/n)])return false;return true}
   // along the route, cutting corners the way people do. True once there
-  go(dt){const a=this.a,P=this.path;while(P.length&&Math.hypot(P[0][0]-a.p.x,P[0][1]-a.p.z)<.32)P.shift();if(!P.length)return true;
+  go(dt){const a=this.a,P=this.path;/* caught on a corner: back to the middle of the square first, or the next route rubs along it again */if(this.unT>0&&P.length){this.unT-=dt;this.mv(this.un[0]-a.p.x,this.un[1]-a.p.z);return false}while(P.length&&Math.hypot(P[0][0]-a.p.x,P[0][1]-a.p.z)<.32)P.shift();if(!P.length)return true;
     if((this.cutT=(this.cutT||0)-dt)<=0){this.cutT=.1;let i=Math.min(P.length-1,9);while(i>0&&!this.open(P[i][0],P[i][1]))i--;if(i)P.splice(0,i)}
-    this.mv(P[0][0]-a.p.x,P[0][1]-a.p.z);this.stuck=clamp(this.stuck+(a.speed<.5?dt:-dt*2),0,1);if(this.stuck>.45){this.stuck=0;this.path=[];if(this.pl)this.pl.t=0}return false}
+    this.mv(P[0][0]-a.p.x,P[0][1]-a.p.z);this.stuck=clamp(this.stuck+(a.speed<.5?dt:-dt*2),0,1);if(this.stuck>.45){this.stuck=0;this.path=[];const g=this.grid;this.un=g.at(g.near(g.id(a.p.x,a.p.z)));this.unT=.3;this.cutT=.6;if(this.pl)this.pl.t=0}return false}
   act(dt){const a=this.a,F=this.F,I=a.in,c=F.cell(a.p.x,a.p.z);if(this.wait>0){this.wait-=dt;return}if(!this.pl||(this.pl.t-=dt)<=0)this.choose();const p=this.pl;p.age+=dt;const far=F.d(c,this.peak);
     if(p.k==='rush'||p.k==='flank'){if(this.go(dt)){this.pl.t=0;return}if(p.walk&&far<11)I.walk=1;
       // now and then a look over the shoulder or a short stop to listen
