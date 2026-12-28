@@ -26,6 +26,17 @@ MAPS.push(
   half:[[-11.6,6.5,2.8,.5,3.2,'plaster'],[-9.3,6.5,1.8,.5,1.05,'plaster'],[-9.3,6.5,1.8,.5,1.25,'plaster',1.95],[-5.9,6.5,5,.5,3.2,'plaster'],[-2.5,6.5,1.8,.5,.95,'plaster',2.25],[1.3,6.5,5.8,.5,3.2,'plaster'],[9,6.5,4,.5,3.2,'plaster'],[12,6.5,2,.5,.95,'plaster',2.25],
    [6.6,12.8,5.4,6,8,'house'],[-6,10.4,.5,7.3,3.2,'plaster'],[-8.8,1.9,4.2,3.8,8.3,'house'],[4.6,2.9,.5,3.6,3.2,'plaster'],[-3.1,3.4,1.3,1.3,1.3,'crate'],[-3.05,3.45,1.05,1.05,1.05,'crate',1.3],[12.4,9,.56,.56,.88,'barrel'],[11.8,9.4,.56,.56,.88,'barrel'],[-.6,10.8,1.55,.45,1.1,'barrier'],[-10.4,13.6,1.3,1.3,1.3,'crate'],[-9.1,13.9,1.1,1.1,1.1,'crate'],[-1.4,15,1.24,.52,.46,'mcrate'],[1.6,16.4,1.2,1.2,1.2,'crate'],[12.2,18,1.2,1.2,1.2,'crate']]});
 MAPS.slice(3).forEach((M,i)=>M.of=i);
+// Two covered starts and a lane around either edge of each four-player arena.
+for(const M of MAPS.slice(3,6)){
+  const x=M.W/2+2.5,z=M.L/2,half=M.half.slice();
+  half.push([0,z+1,10,.65,3.2,'plaster'],[-8,z+2,1.55,.45,1.1,'barrier'],
+    [8,z+2,1.3,1.3,1.3,'crate'],[8,z+2,1.1,1.1,1.1,'crate',1.3],
+    [-x,z-4,3,.6,3.1,'plaster'],[x,z-9,1.55,.45,1.1,'barrier']);
+  if(M.of===1)half.push([x,2,2.44,6.06,2.6,'boxb']);
+  else if(M.of===0)half.push([x,3,3.6,4,8.2,'house']);
+  else half.push([x,1,4,.55,3.2,'plaster'],[-x,9,1.3,1.3,1.3,'crate']);
+  MAPS.push({...M,W:M.W+10,L:M.L+12,spawn:[3,z+4],half});
+}
 // Three places that look nothing like the first three, each as a small arena and a big deathmatch one. Ideas from the arenas people keep going back to: a rooftop with a raised pad,
 // an emptied swimming pool you can drop into, four blocks in the snow. deck: raised floor you can stand on, step: a stair up to it. y0: where the ground by the walls is, pose: where the soldier on the menu stands
 {const ROOF={name:'Rooftop',sky:'sky3',sun:[-.62,.38,.5],sunC:'#ffcfa6',sunI:3.9,fog:'#cbb3b6',exp:1,floor:'roof',fs:.3,paint:{c1:'#b4b3b0',c2:'#6b7480',band:.5,wear:.5},roof:13,dk:.9,deck:'pad',ds:.42,mat:{glassl:'glow'}},
@@ -54,7 +65,7 @@ MAPS.push(
   mid:[[0,0,5.6,5.6,8.2,'house']],
   half:[[-9.6,8.4,6,6.2,8.4,'house'],[9.9,0,4.4,4.2,3.1,'plaster'],[1.5,9.4,2.44,6.06,2.6,'boxr'],[3.96,9.4,2.44,6.06,2.6,'boxb'],[3.96,9.4,2.44,6.06,2.6,'boxr',2.6],[10.6,8.8,3.6,3.8,3.1,'plaster'],[-3,15.8,4.6,2.6,3.1,'plaster'],[9.4,16.6,6.06,2.44,2.6,'plaster'],[-12.4,16.4,2.44,6.06,2.6,'boxb'],
    [-4.4,8.2,1.3,1.3,1.3,'crate'],[-5.2,3.6,1.55,.45,1.1,'barrier'],[14.6,4.4,1.3,1.3,1.3,'crate'],[14.6,4.4,1.05,1.05,1.05,'crate',1.3],[6.6,4,1.2,1.2,1.2,'crate'],[-7.6,17.4,1.3,1.3,1.3,'crate'],[2.6,18.4,1.55,.45,1.1,'barrier'],[14.8,12.4,.56,.56,.88,'barrel'],[14.4,13,.56,.56,.88,'barrel'],[-14.8,6,1.2,1.2,1.2,'crate'],[6.6,13.6,.56,.56,.88,'barrel']]});
-MAPS.slice(9).forEach((M,i)=>M.of=i+6)}
+MAPS.slice(12).forEach((M,i)=>M.of=i+9)}
 function solids(M){const o=[],add=(x,z,w,d,h,k,y=0,f)=>o.push({a:[x-w/2,y,z-d/2],b:[x+w/2,y+h,z+d/2],k,f});
   for(const r of M.mid)add(...r.slice(0,6),r[6]||0);for(const r of M.half){add(...r.slice(0,6),r[6]||0);add(-r[0],-r[1],...r.slice(2,6),r[6]||0,1)}
   const{W,L}=M,h=M.H||4.6,t=.5;add(0,L/2+t/2,W+1,t,h,'wall');add(0,-L/2-t/2,W+1,t,h,'wall');add(W/2+t/2,0,t,L,h,'wall');add(-W/2-t/2,0,t,L,h,'wall');

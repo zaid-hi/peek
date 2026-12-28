@@ -3,10 +3,13 @@
 const DM={on:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:['Kane','Rio','Ash'],k:0,d:0,rt:0,safe:0,life:0,
   use(q){const c=this.cur;if(c===q)return;if(c){c.gap=seenGap;c.seen=RD.seen;c.first=RD.first;c.step=stepF}this.cur=q;foe=q.a;foeS=q.s;bot=q.bot;seenGap=q.gap;RD.seen=q.seen;RD.first=q.first;stepF=q.step;SFX.who=q.who},
   each(f){if(!this.on)return f();const keep=this.cur;for(const q of this.all){this.use(q);f(q)}this.use(keep)},
-  start(cfg){const M=MAPS[G.mapI];if(!this.all.length)this.all=this.NAMES.map((name,i)=>({name,i,a:i?new Actor():foe,s:i?new Soldier():foeS,who:[1,3,4][i]}));
-    for(const q of this.all){if(!q.s.root.parent)W.scene.add(q.s.root);q.s.root.visible=true;q.s.col.value.set(S.enemy);q.bot=new Bot(q.a,+cfg.level,M);/* less waiting in corners than in a duel */q.bot.mood.hold*=.35;q.bot.onReload=()=>SFX.reload(q.a.g,q.a.p);Object.assign(q,{k:0,d:0,gap:1,seen:0,first:0,step:0,rt:0,tg:null,tT:0})}
+  ally(q){return this.team&&q===this.all[2]},
+  enemies(){return this.team?this.all.slice(0,2):this.all},
+  models(){if(!this.all.length)this.all=this.NAMES.map((name,i)=>({name,i,a:i?new Actor():foe,s:i?new Soldier():foeS,who:[1,3,4][i]}));},
+  start(cfg){const M=MAPS[G.mapI];this.models();
+    for(const q of this.all){q.name=this.NAMES[q.i];if(!q.s.root.parent)W.scene.add(q.s.root);q.s.root.visible=true;q.s.col.value.set(S.enemy);q.bot=new Bot(q.a,+cfg.level,M);/* less waiting in corners than in a duel */q.bot.mood.hold*=.35;q.bot.onReload=()=>SFX.reload(q.a.g,q.a.p);Object.assign(q,{k:0,d:0,gap:1,seen:0,first:0,step:0,rt:0,tg:null,tT:0})}
     this.on=true;this.cur=this.killer=null;this.k=this.d=this.life=0;this.safe=0;this.use(this.all[0]);document.body.classList.add('dm')},
-  off(){if(!this.on)return;for(const q of this.all)SFX.hush(q.who);this.use(this.all[0]);this.on=false;this.cur=null;SFX.who=1;for(const q of this.all.slice(1))q.s.root.visible=false;document.body.classList.remove('dm')},
+  off(){if(!this.on)return;for(const q of this.all)SFX.hush(q.who);this.use(this.all[0]);this.team=this.on=false;this.cur=null;SFX.who=1;for(const q of this.all.slice(1))q.s.root.visible=false;document.body.classList.remove('dm')},
   // after round() has cleared the arena: everybody to a place of their own
   begin(){for(const q of this.all)q.a.dead=true;me.dead=true;this.mine();this.safe=0;for(const q of this.all)this.back(q);const t=$('#tip').textContent;if(t)tipFor(t);this.board();
     banner('Deathmatch','Everyone for themselves. First to '+G.cfg.dk+' kills. A kill heals you and fills your magazine.'+(+G.cfg.hs?' Headshots only, but knives still count.':''))},
@@ -43,6 +46,90 @@ const DM={on:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:['Kane','R
   tie(){return this.all.some(q=>q.k===this.k&&q.d!==this.d)?' With equal kills, fewer deaths wins.':''},
   end(){buy(0);G.st='over';G.lap=true;G.t=4.5;fx.mark.visible=false;const r=this.rank();tipN++;$('#tip').textContent=MOB?'':'Enter for the scoreboard';banner(this.title(),r.map(q=>q.name+' '+q.k).join(', '))},
   // your bullet or blade is about to land: point foe at the living one nearest along it
-  aim(o,d,max){let b=null,t=max;for(const q of this.all)if(!q.a.dead){const h=rayCaps(o,d,q.s.caps,t);if(h){t=h.t;b=q}}if(b)this.use(b)},
+  aim(o,d,max){let b=null,t=max;for(const q of this.enemies())if(!q.a.dead){const h=rayCaps(o,d,q.s.caps,t);if(h){t=h.t;b=q}}if(b)this.use(b);else if(this.ally(this.cur))this.use(this.all[0])},
   // the living one closest to your crosshair, for the aim help on phones
-  look(){let b=null,m=9;const d=me.dir(),v=new V3();for(const q of this.all)if(!q.a.dead&&q.s.headAt){const a=v.copy(q.s.headAt).sub(view).normalize().angleTo(d);if(a<m&&clear(view,q.s.headAt)){m=a;b=q}}if(b)this.use(b)}};
+  look(){let b=null,m=9;const d=me.dir(),v=new V3();for(const q of this.enemies())if(!q.a.dead&&q.s.headAt){const a=v.copy(q.s.headAt).sub(view).normalize().angleTo(d);if(a<m&&clear(view,q.s.headAt)){m=a;b=q}}if(b)this.use(b);else if(this.ally(this.cur))this.use(this.all[0])}};
+// Slots 0/1 play against 2/3. Reuse the three character models and hit tests
+// from deathmatch, with independent movement buffers instead of bot controls.
+const Teams={
+  start(){
+    const {id,names}=net.room,other=(id^2)&2;
+    DM.models();DM.on=DM.team=true;DM.safe=0;DM.cur=null;
+    DM.all.forEach((q,i)=>{
+      q.id=[other,other+1,id^1][i];q.name=names[q.id];q.remote=new Remote();
+      q.gap=1;q.seen=q.first=q.step=0;q.bot=null;q.s.root.visible=true;if(!q.s.root.parent)W.scene.add(q.s.root);
+    });
+    DM.use(DM.all[0]);
+    $('#n0').textContent='Your team';$('#n1').textContent='Rivals';
+  },
+  round(){
+    const {id}=net.room,[x,z]=MAPS[G.mapI].spawn;
+    DM.killer=null;
+    function place(a,i){
+      const s=(i<2?1:-1)*(G.r%2?-1:1);
+      a.spawn(loadout(G.r,S.prim,S.sec),s*(i%2?-x:x),s*z,s>0?0:Math.PI);
+      a.ar=armor()?100:0;a.hpSeen=100;a.nade=0;
+    }
+    place(me,id);V.show(me.g);
+    DM.each(q=>{
+      q.remote.clear();place(q.a,q.id);q.s.revive();q.s.helmet(armor());
+      q.s.col.value.set(DM.ally(q)?'#35dbff':S.enemy);q.s.walk(q.a,.016);
+      seenGap=1;RD.seen=RD.first=stepF=0;
+    });
+    this.status();
+    banner('2v2 · First to '+G.cfg.to,DM.all[2].name+' is your teammate in blue. Take out both rivals.');
+  },
+  status(){
+    const [a,b,m]=DM.all;
+    $('#tip').textContent=(m.a.dead?m.name+' is out':'With '+m.name)+' · '+[a,b].filter(q=>!q.a.dead).length+' rivals left';
+  },
+  receive(from,m){
+    if(!net.room||!m||from===net.room.id)return;
+    if(from===0&&m.k==='go'&&!net.isHost){net.on.msg(m);return}
+    if(!G.on||!DM.team)return;
+    if(from===0&&m.k==='round'&&!net.isHost){net.on.msg(m);return}
+    if(m.r!==G.r)return;
+    if(from===0&&m.k==='end'&&!net.isHost&&Array.isArray(m.sc)){
+      const flip=net.room.id>=2;
+      G.sc=flip?[m.sc[1],m.sc[0]]:m.sc.slice();
+      over(m.w===2?2:flip?1-m.w:m.w,m.why);return
+    }
+    const q=DM.all.find(q=>q.id===from);if(!q)return;
+    if(m.k==='s'){if(q.remote.push(m.d))q.a.hpSeen=clamp(m.d[10],0,100);return}
+    const keep=DM.cur;DM.use(q);
+    try{
+      if(m.k==='dead'&&!foe.dead&&G.st==='live'&&Array.isArray(m.v)&&m.v.length===3&&m.v.every(Number.isFinite)){
+        const d=new V3(...m.v),part=okP(m);
+        if(m.by===net.room.id)foeDies(d,part);
+        else{
+          foe.dead=true;SFX.hush(q.who);foeS.die(foe.v,d,part,1);
+          ju.feed(net.room.names[m.by]||'Player',okG(m.g),q.name,part==='head',0);
+        }
+        this.status();this.judge();
+      }else if(m.k==='h'&&m.to===net.room.id&&!DM.ally(q)&&!DM.safe)net.on.msg(m);
+      else if(['f','kn','rl'].includes(m.k))net.on.msg(m);
+    }finally{DM.use(keep)}
+  },
+  died(d,part,g){
+    DM.killer=DM.cur;
+    net.tx({k:'dead',by:DM.cur.id,v:d.toArray(),p:part,g});
+    this.status();this.judge();
+  },
+  judge(){
+    if(!net.isHost||G.jt)return;
+    G.jt=setTimeout(()=>{
+      G.jt=0;if(!DM.team||G.st!=='live')return;
+      const [a,b,m]=DM.all,us=me.dead&&m.a.dead,them=a.a.dead&&b.a.dead;
+      if(us||them)this.end(us&&them?2:us?1:0);
+    },180);
+  },
+  timeout(){
+    if(!net.isHost||G.jt)return;
+    const [a,b,m]=DM.all,h=q=>q.a.dead?0:q.a.hpSeen;
+    const diff=me.hp+h(m)-h(a)-h(b);this.end(diff===0?2:diff>0?0:1,'time');
+  },
+  end(w,why){
+    if(w!==2)G.sc[w]++;
+    net.tx({k:'end',w,sc:G.sc,why});over(w,why);
+  }
+};
