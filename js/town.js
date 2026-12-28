@@ -56,7 +56,7 @@ const Skin={n:{value:null},
      vec3 col=uA*mix(.8,1.13,smoothstep(.25,.75,A.g*.6+B.r*.4));col=mix(col,vec3(dot(col,vec3(.33)))*vec3(1.16,1.1,1.),.30*smoothstep(.4,.8,A.r*.6+.16*l.y));
      // lettering, worn like the paint under it
      if(uW.y>.5){vec2 t=kind<.5?vec2((l.x+1.8)/3.6,.5+(l.y-.95)/1.8):kind<1.5?vec2((l.x-.14)/1.9,(l.y-1.62)/1.42):vec2((l.x-.02)/1.9,(l.y-1.62)/1.42);
-       vec2 lo=vec2(0.,kind<.5?.5:0.),hi=vec2(kind<.5?1.:.5,kind<.5?1.:.5);float in1=step(lo.x,t.x)*step(t.x,hi.x)*step(lo.y+.003,t.y)*step(t.y,hi.y);col=mix(col,uB,texture2D(uT,t).a*in1*smoothstep(.78,.6,C.a*.5+B.b*.5)*.86);}
+       vec2 lo=vec2(0.,kind<.5?.5:0.),hi=vec2(kind<.5?1.:.5,kind<.5?1.:.5);float in1=step(lo.x,t.x)*step(t.x,hi.x)*step(lo.y+.003,t.y)*step(t.y,hi.y);col=mix(col,uB,texture2D(uT,t).a*in1*(1.-smoothstep(.6,.78,C.a*.5+B.b*.5))*.86);}
      // rain has run down from the top rail and from every chip
      float run=texture2D(uN,vec2(q.x*1.7,q.y*.05)).b*.6+texture2D(uN,vec2(q.x*.6,q.y*.03+.4)).r*.5;
      float low=exp(-max(l.y,0.)*3.),n=C.b*.36+B.a*.4+A.r*.3+low*.09,t=.86-uW.x*.2;
