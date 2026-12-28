@@ -73,9 +73,44 @@ const Skin={n:{value:null},
     {vec4 B=texture2D(uN,vP.xy*.21+.31),C=texture2D(uN,vP.xy*.9+.17);diffuseColor.rgb*=mix(1.,.55+.75*(B.r*.5+C.a*.5),uW.x);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.52,.42),uW.x*smoothstep(.55,.8,B.a));}`,'','',uni)}
 };
 // what sunlight looks like after it has bounced off each kind of surface
-const ALB={floor:[.24,.2,.15],wall:[.5,.44,.34],plaster:[.5,.44,.34],house:[.5,.44,.34],crate:[.2,.13,.08],boxr:[.5,.45,.34],boxb:[.05,.16,.2],barrier:[.4,.37,.3],barrel:[.1,.18,.22],mcrate:[.12,.07,.04]};
+const ALB={floor:[.24,.2,.15],wall:[.5,.44,.34],plaster:[.5,.44,.34],house:[.5,.44,.34],tilew:[.35,.5,.5],deck:[.42,.4,.35],step:[.38,.45,.45],tank:[.5,.5,.46],ac:[.4,.4,.4],duct:[.35,.35,.35],planter:[.45,.42,.36],crate:[.2,.13,.08],boxr:[.5,.45,.34],boxb:[.05,.16,.2],barrier:[.4,.37,.3],barrel:[.1,.18,.22],mcrate:[.12,.07,.04]};
 // houses, roofs, wires and wall fittings. T is the World being built
 const Town={
+ // surfaces of the rooftop, the pool and the snow yard, made here from what is already loaded
+ extra(T,m,v,pl){const pic=(w,h,f,rep=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=MOB?4:8;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return slim(t)};
+  const F=(n,o)=>{const q=T[n].clone();return Skin.floor(q,o)},C=c=>new THREE.Color(...c);
+  m.roof=F('asphalt_04',{lum:.226,dust:'#8f9094',amt:.45,stain:.5,tint:C([1.2,1.24,1.32])});m.pad=v('concrete_wall_008',[1.75,1.68,1.7],{},.6);
+  m.snowf=F('asphalt_04',{lum:.226,dust:'#e6ecf2',amt:1.42,stain:.2,tint:C([.62,.64,.68])});m.snow=pl('#e9eef3',{roughness:.95},.1);
+  // small square tiles, a slightly different shade each
+  const tiles=(h,s,l)=>pic(512,512,x=>{let k=11;const r=()=>(k=k*16807%2147483647)/2147483647;x.fillStyle=`hsl(${h} ${s*.35}% ${l*.8}%)`;x.fillRect(0,0,512,512);for(let j=0;j<16;j++)for(let i=0;i<16;i++){x.fillStyle=`hsl(${h+r()*8-4} ${s}% ${l+r()*9-4.5}%)`;x.fillRect(i*32+1.5,j*32+1.5,29,29)}});
+  m.pool=Skin.plain(new THREE.MeshStandardMaterial({map:tiles(182,32,72),roughness:.34}),.3);m.pool2=Skin.plain(new THREE.MeshStandardMaterial({map:tiles(204,58,30),roughness:.34}),.2);
+  m.glow=pl('#3a2c1c',{roughness:.3,emissive:'#ffb45e',emissiveIntensity:.75},.4);
+  // chain link: one mesh of wire repeated
+  m.mesh=Skin.plain(new THREE.MeshStandardMaterial({map:pic(64,64,x=>{x.strokeStyle='#8b8a86';x.lineWidth=5;x.beginPath();x.moveTo(-8,-8);x.lineTo(72,72);x.moveTo(72,-8);x.lineTo(-8,72);x.stroke()}),transparent:true,side:2,roughness:.6,depthWrite:false}),.1);
+  m.sign=Skin.plain(new THREE.MeshStandardMaterial({map:pic(512,512,x=>{x.strokeStyle=x.fillStyle='#e9dfcc';x.lineWidth=30;x.beginPath();x.arc(256,256,232,0,TAU);x.stroke();x.fillRect(142,116,52,280);x.fillRect(318,116,52,280);x.fillRect(170,232,172,50);x.globalCompositeOperation='destination-out';for(let i=0;i<900;i++){x.globalAlpha=Math.random()*.7;x.fillRect(Math.random()*512,Math.random()*512,Math.random()*9,Math.random()*5)}},0),transparent:true,roughness:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),.3)},
+ // things only the newer arenas have. True if it drew one
+ odd(T,b,M){const{a,b:e,k}=b,w=e[0]-a[0],h=e[1]-a[1],d=e[2]-a[2],cx=(a[0]+e[0])/2,cz=(a[2]+e[2])/2,B=(m,p,q,s=.5,f=0,skip='')=>T.block(m,p,q,{s},f,skip);
+  if(k==='deck'){// sides that another deck or the wall hides are left out
+   const hid=(x,z)=>Math.abs(x)>M.W/2||Math.abs(z)>M.L/2||T.box.some(q=>q!==b&&q.k==='deck'&&x>q.a[0]&&x<q.b[0]&&z>q.a[2]&&z<q.b[2]),all=f=>[.03,.25,.5,.75,.97].every(f);let skip='tu';
+   if(all(t=>hid(a[0]+w*t,e[2]+.05)))skip+='f';if(all(t=>hid(a[0]+w*t,a[2]-.05)))skip+='b';if(all(t=>hid(e[0]+.05,a[2]+d*t)))skip+='r';if(all(t=>hid(a[0]-.05,a[2]+d*t)))skip+='l';
+   B(M.side||'cap',a,e,.5,0,skip);T.face(M.deck,[a[0],e[1],e[2]],[w,0,0],[0,0,-d],[0,1,0],{s:M.ds});if(!M.side)B('trim',[a[0]-.03,e[1]-.1,a[2]-.03],[e[0]+.03,e[1]-.012,e[2]+.03]);return true}
+  if(k==='step'){B(M.side||'cap',a,e,.5,0,'t');B('trim',[a[0]-.015,e[1]-.05,a[2]-.015],[e[0]+.015,e[1]+.002,e[2]+.015]);return true}
+  if(k==='net'){const lx=w>d,l=lx?w:d,n=Math.round(l/2.2),x=lx?a[0]:cx-Math.sign(cx)*.2,z=lx?cz-Math.sign(cz)*.2:a[2],P=t=>lx?[x+t,z]:[x,z+t],top=3.3;
+   T.face('mesh',[P(0)[0],a[1],P(0)[1]],lx?[l,0,0]:[0,0,l],[0,top-a[1],0],lx?[0,0,-Math.sign(cz)]:[-Math.sign(cx),0,0],{s:9},2);
+   for(let i=0;i<=n;i++){const[u,v]=P(l*i/n);T.pipe([[u,a[1]-.05,v],[u,top+.05,v]],.026,'zinc',FAR,7)}for(const y of[a[1]+.1,top])T.pipe([[...P(0).slice(0,1),y,P(0)[1]],[P(l)[0],y,P(l)[1]]],.02,'zinc',FAR,6);return true}
+  if(k==='tank'){// a tank bolted together from square panels
+   B('tankw',a,e);const s=.045;for(const[ax,n]of[[0,Math.round(w)],[2,Math.round(d)]])for(let i=1;i<n;i++){const t=a[ax]+(e[ax]-a[ax])*i/n,p=[a[0]-s,a[1],a[2]-s],q=[e[0]+s,e[1],e[2]+s];p[ax]=t-.03;q[ax]=t+.03;B('tankb',p,q,.5,0,'u')}
+   for(const x of[a[0],e[0]])for(const z of[a[2],e[2]])B('tankb',[x-s,a[1],z-s],[x+s,e[1],z+s],.5,0,'u');
+   const n=Math.round(h);for(let i=0;i<=n;i++){const y=clamp(a[1]+h*i/n,a[1]+.03,e[1]-.03);B('tankb',[a[0]-s,y-.03,a[2]-s],[e[0]+s,y+.03,e[2]+s],.5,0)}
+   const g=new THREE.CylinderGeometry(.3,.3,.1,18);g.translate(cx+w*.2,e[1]+.08,cz);T.geo('tankb',g);return true}
+  if(k==='ac'){B('tankw',[a[0],a[1]+.1,a[2]],e);B('iron',[a[0]+.06,a[1],a[2]+.06],[e[0]-.06,a[1]+.1,e[2]-.06]);
+   // slats on all four sides, a fan in the lid
+   for(const F of[{o:[cx,e[2]],u:[1,0],n:[0,1],l:w},{o:[cx,a[2]],u:[-1,0],n:[0,-1],l:w},{o:[e[0],cz],u:[0,-1],n:[1,0],l:d},{o:[a[0],cz],u:[0,1],n:[-1,0],l:d}]){const q=F.l/2-.1;this.pane(T,F,'iron',-q,q,a[1]+.24,e[1]-.2,.004,.5,0);for(let y=a[1]+.27;y<e[1]-.24;y+=.085)this.slab(T,F,'zinc',-q,q,y,y+.03,0,.022,.5,0)}
+   const n=w>d*1.5?[-w/4,w/4]:[0],m=d>w*1.5?[-d/4,d/4]:[0];for(const x of n)for(const z of m){const r=Math.min(w/n.length,d/m.length)*.38;for(const[R,t,c]of[[r,.05,'zinc'],[r*.88,.056,'iron'],[r*.24,.075,'zinc']]){const g=new THREE.CylinderGeometry(R,R,t,24);g.translate(cx+x,e[1]+t/2,cz+z);T.geo(c,g)}for(let i=0;i<4;i++){const A=i*PI/4,c=Math.cos(A)*r*.9,s=Math.sin(A)*r*.9;T.pipe([[cx+x-c,e[1]+.062,cz+z-s],[cx+x+c,e[1]+.062,cz+z+s]],.008,'zinc',FAR,5)}}return true}
+  if(k==='duct'){B('zinc',a,e);const ax=w>d?0:2,l=Math.max(w,d),n=Math.max(2,Math.round(l/1.1)),s=.03;for(let i=1;i<n;i++){const p=[a[0]-s,a[1],a[2]-s],q=[e[0]+s,e[1]+s,e[2]+s],t=clamp(a[ax]+l*i/n,a[ax]+.025,e[ax]-.025);p[ax]=t-.025;q[ax]=t+.025;B('tankb',p,q,.5,0,'u')}return true}
+  if(k==='planter'){B('trim',a,[e[0],e[1]-.04,e[2]]);B('cap',[a[0]-.04,e[1]-.08,a[2]-.04],[e[0]+.04,e[1],e[2]+.04]);const lx=w>d,l=Math.max(w,d),F={o:[cx,cz],u:lx?[1,0]:[0,1],n:lx?[0,1]:[1,0]},r=this.r;for(let i=0;i<4;i++)T.put(i%2?'bush':'flower',F,(i-1.5)*l*.23,e[1]-.03,(r()-.5)*.1+.001,.01+r()*6,.95);return true}
+  if(k==='shade'){T.pipe([[cx,a[1],cz],[cx,a[1]+2.75,cz]],.035,'wood',FAR,8);const g=new THREE.ConeGeometry(1.45,.5,8,1,true);g.translate(cx,a[1]+2.55,cz);T.geo('cloth'+(cz>0?2:3),g);B('cap',[cx-.24,a[1],cz-.24],[cx+.24,a[1]+.08,cz+.24]);return true}
+  return false},
  r:Math.random,
  seed(i){this.r=()=>{i=(i*16807)%2147483647;return i/2147483647}},
  // one quad: corner, two edges, outward direction, metres per texture repeat

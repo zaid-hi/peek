@@ -9,26 +9,28 @@ const LEVELS=[
 const rnd=(a=1,b=0)=>b+Math.random()*a;
 const GX=[1,-1,0,0,1,-1,1,-1],GZ=[0,0,1,-1,1,1,-1,-1];
 class Grid{
-  constructor(M){this.s=.5;this.W=Math.floor(M.W/this.s)-1;this.L=Math.floor(M.L/this.s)-1;this.ox=-(this.W-1)*this.s/2;this.oz=-(this.L-1)*this.s/2;this.f=new Uint8Array(this.W*this.L);const t=new Actor();
-    for(let j=0;j<this.L;j++)for(let i=0;i<this.W;i++){const b=t.hits(this.ox+i*this.s,.02,this.oz+j*this.s,1.78);this.f[j*this.W+i]=b?1:0}}
+  constructor(M){this.s=.5;this.W=Math.floor(M.W/this.s)-1;this.L=Math.floor(M.L/this.s)-1;this.ox=-(this.W-1)*this.s/2;this.oz=-(this.L-1)*this.s/2;this.f=new Uint8Array(this.W*this.L);/* how high the ground is */this.y=new Float32Array(this.W*this.L);const t=new Actor();
+    for(let j=0;j<this.L;j++)for(let i=0;i<this.W;i++){const x=this.ox+i*this.s,z=this.oz+j*this.s,h=this.y[j*this.W+i]=lift(x,z,HALF),b=t.hits(x,h+.02,z,1.78);this.f[j*this.W+i]=b?1:0}}
+  // from one square to the next: up or down one stair at most
+  ok(a,b){return!this.f[b]&&Math.abs(this.y[a]-this.y[b])<.47}
   id(x,z){return clamp(Math.round((z-this.oz)/this.s),0,this.L-1)*this.W+clamp(Math.round((x-this.ox)/this.s),0,this.W-1)}
   at(i){return[this.ox+(i%this.W)*this.s,this.oz+Math.floor(i/this.W)*this.s]}
   near(i){if(!this.f[i])return i;let b=-1,bd=1e9;const[x,z]=this.at(i);for(let k=0;k<this.f.length;k++)if(!this.f[k]){const[a,c]=this.at(k),d=(a-x)**2+(c-z)**2;if(d<bd){bd=d;b=k}}return b}
   path(a,b,xc){a=this.near(a);b=this.near(b);const n=this.f.length,g=new Float32Array(n).fill(1e9),pr=new Int32Array(n).fill(-1),W=this.W,bi=b%W,bj=Math.floor(b/W),h=i=>{const x=i%W-bi,z=(i-i%W)/W-bj;return Math.sqrt(x*x+z*z)},qi=[],qf=[],/* the open squares, cheapest on top */push=(k,v)=>{let i=qi.length;while(i){const u=i-1>>1;if(qf[u]<=v)break;qi[i]=qi[u];qf[i]=qf[u];i=u}qi[i]=k;qf[i]=v},pop=()=>{const r=qi[0],k=qi.pop(),v=qf.pop(),m=qi.length;if(m){let i=0;for(;;){let c=2*i+1;if(c>=m)break;if(c+1<m&&qf[c+1]<qf[c])c++;if(qf[c]>=v)break;qi[i]=qi[c];qf[i]=qf[c];i=c}qi[i]=k;qf[i]=v}return r},done=new Uint8Array(n),/* how hot each square is, looked up once a route */ft=fires&&fires.fire.some(f=>f&&f.on)?new Float32Array(n).fill(-1):null,hot=k=>ft[k]<0?ft[k]=fires.near(...this.at(k))*14:ft[k];g[a]=0;push(a,h(a));
     while(qi.length){const c=pop();if(c===b)break;if(done[c])continue;done[c]=1;const cx=c%W;
-      for(let e=0;e<8;e++){const dx=GX[e],dz=GZ[e],w=e<4?1:1.42,x=cx+dx,k=c+dx+dz*W;if(x<0||x>=W||k<0||k>=n||this.f[k])continue;if(dx&&dz&&(this.f[c+dx]||this.f[c+dz*W]))continue;const v=g[c]+w+(ft?hot(k):0)+(xc?xc(k):0);if(v<g[k]-1e-4){g[k]=v;pr[k]=c;done[k]=0;push(k,v+h(k))}}}
+      for(let e=0;e<8;e++){const dx=GX[e],dz=GZ[e],w=e<4?1:1.42,x=cx+dx,k=c+dx+dz*W;if(x<0||x>=W||k<0||k>=n||!this.ok(c,k))continue;if(dx&&dz&&!(this.ok(c,c+dx)&&this.ok(c,c+dz*W)&&this.ok(c+dx,k)&&this.ok(c+dz*W,k)))continue;const v=g[c]+w+(ft?hot(k):0)+(xc?xc(k):0);if(v<g[k]-1e-4){g[k]=v;pr[k]=c;done[k]=0;push(k,v+h(k))}}}
     const r=[];for(let c=b;c>=0&&c!==a;c=pr[c])r.push(this.at(c));return r.reverse()}
 }
 // What a player learns about an arena: places a metre apart, which ones touch, and which ones see each other. Worked out once per arena
 class Field{
-  constructor(M){const g=this.g=new Grid(M),W=g.W,ok=i=>i>=0&&i<g.f.length&&!g.f[i],id=new Int32Array(g.f.length).fill(-1),X=[],q=[],d8=[[2,0],[-2,0],[0,2],[0,-2],[2,2],[-2,2],[2,-2],[-2,-2]];
-    const free=(i,dx,dz)=>{const x=i%W+dx;if(x<0||x>=W)return false;const h=dx/2+dz/2*W;return ok(i+dx+dz*W)&&ok(i+h)&&(!dx||!dz||ok(i+dx/2)&&ok(i+dz/2*W)&&ok(i+dx+dz/2*W)&&ok(i+dx/2+dz*W))};
+  constructor(M){const g=this.g=new Grid(M),W=g.W,st=(a,b)=>b>=0&&b<g.f.length&&g.ok(a,b),id=new Int32Array(g.f.length).fill(-1),X=[],q=[],d8=[[2,0],[-2,0],[0,2],[0,-2],[2,2],[-2,2],[2,-2],[-2,-2]];
+    const free=(i,dx,dz)=>{const x=i%W+dx;if(x<0||x>=W)return false;const h=i+dx/2+dz/2*W,k=i+dx+dz*W;if(!st(i,h)||!st(h,k))return false;if(!dx||!dz)return true;const a=i+dx/2,b=i+dz/2*W,c=i+dx+dz/2*W,d=i+dx/2+dz*W;return st(i,a)&&st(i,b)&&st(h,c)&&st(h,d)&&st(a,h)&&st(c,k)&&st(d,k)},ok=i=>i>=0&&i<g.f.length&&!g.f[i];
     // only places you can walk to from where a round starts
     let s=g.near(g.id(...M.spawn));if(s%W%2)s+=ok(s+1)?1:-1;if(Math.floor(s/W)%2)s+=ok(s+W)?W:-W;s=g.near(s);id[s]=0;X.push(s);q.push(s);
     while(q.length){const c=q.pop();for(const[dx,dz]of d8)if(free(c,dx,dz)){const k=c+dx+dz*W;if(id[k]<0){id[k]=X.length;X.push(k);q.push(k)}}}
-    const n=this.n=X.length;this.x=new Float32Array(n);this.z=new Float32Array(n);X.forEach((i,k)=>{[this.x[k],this.z[k]]=g.at(i)});
+    const n=this.n=X.length;this.x=new Float32Array(n);this.z=new Float32Array(n);this.y=new Float32Array(n);X.forEach((i,k)=>{[this.x[k],this.z[k]]=g.at(i);this.y[k]=g.y[i]});
     this.nb=X.map(i=>d8.filter(([a,b])=>free(i,a,b)).map(([a,b])=>id[i+a+b*W]));
-    const v=this.v=new Uint8Array(n*n),B=BOX.filter(b=>b.a[1]<1.6&&b.b[1]>1.6).flatMap(b=>[b.a[0],b.b[0],b.a[2],b.b[2]]),m=B.length;/* flat: both ends are at eye height */for(let i=0;i<n;i++){v[i*n+i]=1;const x=this.x[i],z=this.z[i];for(let j=0;j<i;j++){const dx=this.x[j]-x||1e-9,dz=this.z[j]-z||1e-9;let see=1;for(let k=0;k<m;k+=4){const p=(B[k]-x)/dx,q=(B[k+1]-x)/dx,r=(B[k+2]-z)/dz,s=(B[k+3]-z)/dz,p0=dx>0?p:q,p1=dx>0?q:p,r0=dz>0?r:s,r1=dz>0?s:r,lo=p0>r0?p0:r0,hi=p1<r1?p1:r1;if(lo<hi&&lo>0&&lo<1){see=0;break}}if(see)v[i*n+j]=v[j*n+i]=1}}
+    const v=this.v=new Uint8Array(n*n),Y=this.y,top=Math.max(...Y)+1.6,B=BOX.filter(b=>b.a[1]<top&&b.b[1]>1.6).flatMap(b=>[b.a[0],b.b[0],b.a[2],b.b[2],b.a[1],b.b[1]]),m=B.length;/* both ends are at eye height, above their own ground */for(let i=0;i<n;i++){v[i*n+i]=1;const x=this.x[i],z=this.z[i];for(let j=0;j<i;j++){const dx=this.x[j]-x||1e-9,dz=this.z[j]-z||1e-9;const ey=Y[i]+1.6,dy=Y[j]-Y[i];let see=1;for(let k=0;k<m;k+=6){const p=(B[k]-x)/dx,q=(B[k+1]-x)/dx,r=(B[k+2]-z)/dz,s=(B[k+3]-z)/dz,p0=dx>0?p:q,p1=dx>0?q:p,r0=dz>0?r:s,r1=dz>0?s:r,lo=p0>r0?p0:r0,hi=p1<r1?p1:r1;if(lo<hi&&lo>0&&lo<1){const u=ey+dy*lo,w=ey+dy*(hi<1?hi:1);if((u>w?u:w)>B[k+4]&&(u<w?u:w)<B[k+5]){see=0;break}}}if(see)v[i*n+j]=v[j*n+i]=1}}
     // nearest place for every square of the fine grid
     this.to=new Int16Array(g.f.length);for(let i=0;i<g.f.length;i++){const[x,z]=g.at(i);let m=0,md=1e9;for(let k=0;k<n;k++){const d=(this.x[k]-x)**2+(this.z[k]-z)**2;if(d<md){md=d;m=k}}this.to[i]=m}}
   cell(x,z){return this.to[this.g.id(x,z)]}
@@ -56,9 +58,9 @@ class Bot{
   // keep the crosshair on the edge you are most likely to step out from, as seen from where it will be in a moment
   angle(c){const F=this.F,n=F.n,b=this.b,a=this.a,p=this.path[Math.min(2,this.path.length-1)],m=p?F.cell(p[0],p[1]):c;let best=-1,bs=.004;
     for(let k=0;k<n;k++){if(!F.v[m*n+k]||F.d(c,k)<1.6)continue;let s=b[k]*.5;for(const j of F.nb[k])if(!F.v[m*n+j])s+=b[j];if(s<bs*.7)continue;const t=Math.abs(wrap(Math.atan2(a.p.x-F.x[k],a.p.z-F.z[k])-a.yaw));s*=(k===this.ang?1.35:1)/(1+t*.4);if(s>bs){bs=s;best=k}}this.ang=best;this.risk=best<0?0:bs}
-  look(){const a=this.a,F=this.F;if(this.glance&&this.glT>0)return this.glance;if(this.ang>=0)return new V3(F.x[this.ang],1.62,F.z[this.ang]);
-    if(this.path.length){let l=0,q=[a.p.x,a.p.z];for(const p of this.path){l+=Math.hypot(p[0]-q[0],p[1]-q[1]);q=p;if(l>4.5)break}if(Math.hypot(q[0]-a.p.x,q[1]-a.p.z)>.8)return new V3(q[0],1.62,q[1])}
-    if(F.d(this.peak,F.cell(a.p.x,a.p.z))>1)return new V3(F.x[this.peak],1.62,F.z[this.peak]);return new V3(0,1.62,-this.side*this.M.L*.3)}
+  look(){const a=this.a,F=this.F;if(this.glance&&this.glT>0)return this.glance;if(this.ang>=0)return new V3(F.x[this.ang],F.y[this.ang]+1.62,F.z[this.ang]);
+    if(this.path.length){let l=0,q=[a.p.x,a.p.z];for(const p of this.path){l+=Math.hypot(p[0]-q[0],p[1]-q[1]);q=p;if(l>4.5)break}if(Math.hypot(q[0]-a.p.x,q[1]-a.p.z)>.8)return new V3(q[0],this.gy0(q)+1.62,q[1])}
+    if(F.d(this.peak,F.cell(a.p.x,a.p.z))>1)return new V3(F.x[this.peak],F.y[this.peak]+1.62,F.z[this.peak]);return new V3(0,a.p.y+1.62,-this.side*this.M.L*.3)}
   /* ---------- plans ---------- */
   route(k,hide){const F=this.F,g=this.grid,a=this.a,T=this.peak,n=F.n;this.path=g.path(g.id(a.p.x,a.p.z),g.id(F.x[k],F.z[k]),hide?i=>F.v[T*n+F.to[i]]?hide:0:null);return this.path.length>0}
   // nearest place out of sight of k
@@ -79,8 +81,9 @@ class Bot{
   // world direction to keys
   mv(x,z){const a=this.a,l=Math.hypot(x,z)||1,s=Math.sin(a.yaw),c=Math.cos(a.yaw);a.in.f=(-x*s-z*c)/l;a.in.s=(x*c-z*s)/l}
   brake(){const a=this.a,I=a.in,r=a.v.x*Math.cos(a.yaw)-a.v.z*Math.sin(a.yaw),f=-a.v.x*Math.sin(a.yaw)-a.v.z*Math.cos(a.yaw);I.s=Math.abs(r)>.9?-Math.sign(r):0;I.f=Math.abs(f)>.9?-Math.sign(f):0}
-  // is the straight line on the floor free
-  open(x,z){const g=this.grid,a=this.a,dx=x-a.p.x,dz=z-a.p.z,d=Math.hypot(dx,dz),n=Math.ceil(d/.22);for(let i=1;i<=n;i++)if(g.f[g.id(a.p.x+dx*i/n,a.p.z+dz*i/n)])return false;return true}
+  gy0(q){const g=this.grid;return g.y[g.id(q[0],q[1])]}
+  // is the straight line on the floor free, with no drop or ledge on the way
+  open(x,z){const g=this.grid,a=this.a,dx=x-a.p.x,dz=z-a.p.z,d=Math.hypot(dx,dz),n=Math.ceil(d/.22);let o=g.id(a.p.x,a.p.z);for(let i=1;i<=n;i++){const k=g.id(a.p.x+dx*i/n,a.p.z+dz*i/n);if(!g.ok(o,k))return false;o=k}return true}
   // along the route, cutting corners the way people do. True once there
   go(dt){const a=this.a,P=this.path;/* caught on a corner: back to the middle of the square first, or the next route rubs along it again */if(this.unT>0&&P.length){this.unT-=dt;this.mv(this.un[0]-a.p.x,this.un[1]-a.p.z);return false}while(P.length&&Math.hypot(P[0][0]-a.p.x,P[0][1]-a.p.z)<.32)P.shift();if(!P.length)return true;
     if((this.cutT=(this.cutT||0)-dt)<=0){this.cutT=.1;let i=Math.min(P.length-1,9);while(i>0&&!this.open(P[i][0],P[i][1]))i--;if(i)P.splice(0,i)}
@@ -88,7 +91,7 @@ class Bot{
   act(dt){const a=this.a,F=this.F,I=a.in,c=F.cell(a.p.x,a.p.z);if(this.wait>0){this.wait-=dt;return}if(!this.pl||(this.pl.t-=dt)<=0)this.choose();const p=this.pl;p.age+=dt;const far=F.d(c,this.peak);
     if(p.k==='rush'||p.k==='flank'){if(this.go(dt)){this.pl.t=0;return}if(p.walk&&far<11)I.walk=1;
       // now and then a look over the shoulder or a short stop to listen
-      if(this.heard<-1&&this.sure<.35&&Math.random()<dt*.35)this.wait=rnd(.35,.12);if((this.glT=(this.glT||0)-dt)<-3&&this.sure<.3&&Math.random()<dt*.4){this.glT=rnd(.3,.3);const y=a.yaw+(Math.random()<.5?1:-1)*rnd(.9,.9);this.glance=new V3(a.p.x-Math.sin(y)*6,1.6,a.p.z-Math.cos(y)*6)}}
+      if(this.heard<-1&&this.sure<.35&&Math.random()<dt*.35)this.wait=rnd(.35,.12);if((this.glT=(this.glT||0)-dt)<-3&&this.sure<.3&&Math.random()<dt*.4){this.glT=rnd(.3,.3);const y=a.yaw+(Math.random()<.5?1:-1)*rnd(.9,.9);this.glance=new V3(a.p.x-Math.sin(y)*6,a.p.y+1.6,a.p.z-Math.cos(y)*6)}}
     else if(p.k==='hold'){if(!p.on){if(this.go(dt)){p.on=1;p.t=p.stay;p.j=rnd(.8,.3);p.cr=Math.random()<.3}}
       else{// never a statue: small steps out and back, up and down
         I.crouch=p.cr?1:0;if(this.path.length){if(this.go(dt))p.j=rnd(.8,.3)}else if((p.j-=dt)<=0){const N=F.nb[p.spot],to=c!==p.spot?p.spot:N[Math.floor(Math.random()*N.length)];this.path=[[F.x[to],F.z[to]]];p.cr=Math.random()<.22}

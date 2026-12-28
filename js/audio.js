@@ -87,7 +87,7 @@ class Audio3{
   // n: kills in a row, the bell climbs a step each time, up to five. A headshot answers itself a fifth higher. Made by tools/pack_kill.py
   kill(head,n=1){if(!this.c)return;const k='kill'+(head?'h':'b')+clamp((n|0)||1,1,5);if(!this.b[k])return this.kill0();this.duck(.6,.12);this.play(k,1.4)}
   hurt(head){if(!this.play('hurt',1.1,null,{rate:.95+Math.random()*.1}))return this.hurt0(head);if(head)this.play('dink3',.5,null,{rate:.72})}
-  wall(at,k){if(!this.play(this.pick('wall',3),1.1,at,{rate:(k==='crate'?.78:k==='floor'?1.1:.95)+Math.random()*.12,far:3,rev:.15}))this.wall0(at);else if(k==='boxr'||k==='boxb'||k==='barrel')this.play(this.pick('clang',3),.5,at,{rate:1.1+Math.random()*.2,far:3,rev:.2})}
+  wall(at,k){if(k==='net')return;if(!this.play(this.pick('wall',3),1.1,at,{rate:(k==='crate'?.78:k==='floor'?1.1:.95)+Math.random()*.12,far:3,rev:.15}))this.wall0(at);else if(METAL.test(k))this.play(this.pick('clang',3),.5,at,{rate:1.1+Math.random()*.2,far:3,rev:.2})}
   zoom(){if(!this.play('tap',.6,null,{rate:1.35}))if(this.c)this.click(this.t,3100,.12)}
   // molotov: lighter and rag, the throw, the bottle breaking and the fuel going up, a fire that stays (id tells fires apart), and burning yourself
   pin(){this.play('pin',.9)}

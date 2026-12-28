@@ -120,7 +120,7 @@ class Soldier{
     const fr=(l,u)=>{const z=new V3().crossVectors(l,u).normalize(),y=new V3().crossVectors(z,l);return new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(l,y,z))};
     o.pel=J('Pelvis').clone();o.qp=fr(lx,up);o.qc=fr(sx,u2);o.qh=fr(sx,J('Head').clone().sub(J('Neck')).normalize().lerp(u2,.5).normalize());
     for(const s of'LR')o[s]={hand:J(s+'Hand').clone(),elbow:J(s+'Forearm').clone().sub(J(s+'UpperArm')).normalize(),foot:J(s+'Foot').clone(),knee:J(s+'Calf').clone().sub(J(s+'Thigh')).normalize()};
-    this.pose(o);f.gv.y-=19*dt;f.gp.addScaledVector(f.gv,dt);if(f.gp.y<.03){f.gp.y=.03;f.gv.set(0,0,0);f.gr.z=Math.PI/2;f.gr.x=0}else f.gr.z+=dt*4;this.gun.position.copy(f.gp);this.gun.quaternion.setFromEuler(f.gr)}
+    this.pose(o);f.gv.y-=19*dt;f.gp.addScaledVector(f.gv,dt);const gy=.03+lift(f.gp.x,f.gp.z);if(f.gp.y<gy&&f.gp.y>gy-.5){f.gp.y=gy;f.gv.set(0,0,0);f.gr.z=Math.PI/2;f.gr.x=0}else f.gr.z+=dt*4;this.gun.position.copy(f.gp);this.gun.quaternion.setFromEuler(f.gr)}
   revive(){this.fall=null;this.flT=9;this.helmet(true);this.kick=0;this.ph=0}
 }
 function cloneSkin(src){const map=new Map(),c=src.clone(),w=(a,b)=>{map.set(a,b);a.children.forEach((k,i)=>w(k,b.children[i]))};w(src,c);src.traverse(o=>{if(!o.isSkinnedMesh)return;const n=map.get(o);n.skeleton=new THREE.Skeleton(o.skeleton.bones.map(b=>map.get(b)),o.skeleton.boneInverses);n.bindMatrix.copy(o.bindMatrix);n.bindMatrixInverse.copy(o.bindMatrixInverse)});return c}
