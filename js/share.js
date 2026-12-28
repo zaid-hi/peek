@@ -51,9 +51,9 @@ const SHARE={W:1200,H:630,url:'https://zaid-hi.github.io/peek/',st:null,busy:fal
     p+=T(''+o.a,p,566,F(800,60,1),OCH)+14;p+=T('to',p,562,F(600,26),DIM)+14;p+=T(''+o.b,p,566,F(800,60,1),PL)+20;T(o.me?o.foe:'vs '+o.foe,p,562,F(600,26),PL,'left',o.me?190:300);
     let r=W-56;for(const[n,v]of[['Headshots',''+o.heads],['Accuracy',o.acc]]){if(!v)continue;T(n,r,528,F(500,20),DIM,'right');T(v,r,566,F(700,34),PL,'right');r-=136}
     return new Promise((y,n)=>c.toBlob(b=>b?y(b):n(new Error('no picture')),'image/png'))},
-  // the phone's own share sheet, else the clipboard, else a file. Always says which it was
+  // on a phone its own share sheet, else (and always on a computer) the clipboard, else a file. Always says which it was
   async send(){const b=this.blob;if(!b||this.busy)return;this.busy=true;const st=this.st,tell=t=>{if(this.st!==st)return;this.msg.textContent=t;this.link.hidden=false;this.link.textContent='Copy the game link'};
-    try{let d=null;try{d={files:[new File([b],'1v1-result.png',{type:'image/png'})],text:this.say,url:this.url};if(!navigator.share||!navigator.canShare||!navigator.canShare(d))d=null}catch(e){d=null}
+    try{let d=null;try{d={files:[new File([b],'1v1-result.png',{type:'image/png'})],text:this.say,url:this.url};if(!MOB||!navigator.share||!navigator.canShare||!navigator.canShare(d))d=null}catch(e){d=null}
       if(d)try{await navigator.share(d);tell('Picture and game link handed to the app you picked.');return}catch(e){if(e.name==='AbortError'){tell('You closed the share window, so nothing was sent.');return}}
       try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);tell('Picture copied. Paste it into a chat.');return}catch(e){}
       const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download='1v1-result.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);tell('Picture saved as 1v1-result.png in your downloads.')
