@@ -13,9 +13,9 @@ class Grid{
   id(x,z){return clamp(Math.round((z-this.oz)/this.s),0,this.L-1)*this.W+clamp(Math.round((x-this.ox)/this.s),0,this.W-1)}
   at(i){return[this.ox+(i%this.W)*this.s,this.oz+Math.floor(i/this.W)*this.s]}
   near(i){if(!this.f[i])return i;let b=-1,bd=1e9;const[x,z]=this.at(i);for(let k=0;k<this.f.length;k++)if(!this.f[k]){const[a,c]=this.at(k),d=(a-x)**2+(c-z)**2;if(d<bd){bd=d;b=k}}return b}
-  path(a,b,xc){a=this.near(a);b=this.near(b);const n=this.f.length,g=new Float32Array(n).fill(1e9),pr=new Int32Array(n).fill(-1),W=this.W,[bx,bz]=this.at(b),op=[a],h=i=>{const[x,z]=this.at(i);return Math.hypot(x-bx,z-bz)/this.s},fs=new Float32Array(n);g[a]=0;fs[a]=h(a);
-    while(op.length){let m=0;for(let k=1;k<op.length;k++)if(fs[op[k]]<fs[op[m]])m=k;const c=op.splice(m,1)[0];if(c===b)break;const cx=c%W;
-      for(const[dx,dz,w]of[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.42],[-1,1,1.42],[1,-1,1.42],[-1,-1,1.42]]){const x=cx+dx,k=c+dx+dz*W;if(x<0||x>=W||k<0||k>=n||this.f[k])continue;if(dx&&dz&&(this.f[c+dx]||this.f[c+dz*W]))continue;const v=g[c]+w+(fires?fires.near(...this.at(k))*14:0)+(xc?xc(k):0);if(v<g[k]-1e-4){g[k]=v;pr[k]=c;fs[k]=v+h(k);if(!op.includes(k))op.push(k)}}}
+  path(a,b,xc){a=this.near(a);b=this.near(b);const n=this.f.length,g=new Float32Array(n).fill(1e9),pr=new Int32Array(n).fill(-1),W=this.W,[bx,bz]=this.at(b),op=[a],h=i=>{const[x,z]=this.at(i);return Math.hypot(x-bx,z-bz)/this.s},fs=new Float32Array(n),on=new Uint8Array(n),/* how hot each square is, looked up once a route */ft=fires&&fires.fire.some(f=>f&&f.on)?new Float32Array(n).fill(-1):null,hot=k=>ft[k]<0?ft[k]=fires.near(...this.at(k))*14:ft[k];g[a]=0;fs[a]=h(a);on[a]=1;
+    while(op.length){let m=0;for(let k=1;k<op.length;k++)if(fs[op[k]]<fs[op[m]])m=k;const c=op.splice(m,1)[0];on[c]=0;if(c===b)break;const cx=c%W;
+      for(const[dx,dz,w]of[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.42],[-1,1,1.42],[1,-1,1.42],[-1,-1,1.42]]){const x=cx+dx,k=c+dx+dz*W;if(x<0||x>=W||k<0||k>=n||this.f[k])continue;if(dx&&dz&&(this.f[c+dx]||this.f[c+dz*W]))continue;const v=g[c]+w+(ft?hot(k):0)+(xc?xc(k):0);if(v<g[k]-1e-4){g[k]=v;pr[k]=c;fs[k]=v+h(k);if(!on[k]){on[k]=1;op.push(k)}}}}
     const r=[];for(let c=b;c>=0&&c!==a;c=pr[c])r.push(this.at(c));return r.reverse()}
 }
 // What a player learns about an arena: places a metre apart, which ones touch, and which ones see each other. Worked out once per arena
