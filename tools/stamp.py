@@ -1,6 +1,7 @@
 """Gives every script and stylesheet in index.html and listen.html its own version, taken from what is in the file.
-After an update, players download again only the files that changed. Run before every publish. Usage: stamp.py GAME_DIR"""
-import sys,re,hashlib
+Cuts the big data files into the pieces the game downloads first (split.py). After an update, players download again only the files that changed. Run before every publish. Usage: stamp.py GAME_DIR"""
+import sys,re,os,hashlib;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import split;split.split(sys.argv[1])
 D=sys.argv[1]+'/'
 def tag(m):
     b=open(D+m[2],'rb').read().replace(b'\r\n',b'\n');return f'{m[1]}="{m[2]}?v={hashlib.sha256(b).hexdigest()[:8]}"'

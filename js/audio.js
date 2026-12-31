@@ -7,10 +7,11 @@ const PSND={magout:1,magin:1,slideback:1,sliderel:1,boltup:1,boltback:1,boltfwd:
 // moments of a bolt cycle, 0 to 1 (when it starts and ends comes from the gun animations' GA table, if loaded), and reloads when no gun animation table (RELEV) is loaded
 const BOLTS=[[.25,'boltup'],[.42,'boltback'],[.72,'boltfwd'],[.84,'boltdown']],RELS={pistol:[[.1,'cloth'],[.2,'magout'],[.56,'magin'],[.6,'tap'],[.78,'sliderel']],sniper:[[.05,'cloth'],[.16,'magout'],[.44,'magin'],[.6,'boltup'],[.68,'boltback'],[.83,'boltfwd'],[.9,'boltdown']],rifle:[[.08,'cloth'],[.2,'magout'],[.52,'magin'],[.55,'tap'],[.74,'charge'],[.82,'boltfwd']]};
 class Audio3{
-  constructor(){this.b={};this.last={};this.vo=[[],[],[],[],[]];/* whose sound it is: 0 you, 1 the opponent, 3 and 4 two more in a deathmatch */this.who=1;this.fires={};this.ex=0;this.ez=0;this.ey=0;this.lag=0;this.ready=typeof ASSETS==='undefined'?Promise.resolve():this.load()}
+  constructor(){this.b={};this.last={};this.vo=[[],[],[],[],[]];/* whose sound it is: 0 you, 1 the opponent, 3 and 4 two more in a deathmatch */this.who=1;this.fires={};this.ex=0;this.ez=0;this.ey=0;this.lag=0;this.ready=typeof ASSETS==='undefined'?Promise.resolve():(typeof Load==='undefined'?Promise.resolve():Load.get('snd')).then(()=>this.load())}
   // decoding needs no click from the player, so it runs while the menu loads. Guns first, the browser decodes on its own thread
-  async load(){let c;try{c=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,48000)}catch(e){return}const L=Object.keys(ASSETS).filter(k=>k.endsWith('.snd'));
-    for(let i=0;i<L.length;i+=6){await Promise.all(L.slice(i,i+6).map(async k=>{try{this.b[k.slice(0,-4)]=await c.decodeAudioData(bytes(k).buffer);delete ASSETS[k]}catch(e){}}));await new Promise(r=>setTimeout(r))}}
+  // everything that has arrived and is not decoded yet
+  async load(){const L=Object.keys(ASSETS).filter(k=>k.endsWith('.snd'));if(!L.length)return;let c;try{c=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,48000)}catch(e){return}
+    for(let i=0;i<L.length;i+=6){await Promise.all(L.slice(i,i+6).map(async k=>{if(!ASSETS[k])return;const b=bytes(k).buffer;delete ASSETS[k];try{this.b[k.slice(0,-4)]=await c.decodeAudioData(b)}catch(e){}}));await new Promise(r=>setTimeout(r))}}
   // ctx: another context to draw into, for tests
   // Audio is optional. Some WebKit builds omit it, and a device may refuse a new context.
   init(ctx){
@@ -85,7 +86,7 @@ class Audio3{
   // What you hit, told apart by ear: helmet rings, bare head cracks, body thuds. Your gun drops for a moment to let it through
   hit(head,helmet=true){if(!this.c)return;const n=head?helmet?'dink':'crack':'thud';if(!this.b[n+'1'])return this.hit0(head);this.duck(head?.4:.55,head?.1:.06);this.play(this.pick(n,3),head?helmet?1.1:1.2:1.15,null,{rate:.985+Math.random()*.03,rev:head?.1:.04})}
   // n: kills in a row, the bell climbs a step each time, up to five. A headshot answers itself a fifth higher. Made by tools/pack_kill.py
-  kill(head,n=1){if(!this.c)return;const k='kill'+(head?'h':'b')+clamp((n|0)||1,1,5);if(!this.b[k])return this.kill0();this.duck(.6,.12);this.play(k,1.4)}
+  kill(head,n=1){if(!this.c)return;let k='kill'+(head?'h':'b')+clamp((n|0)||1,1,5);if(!this.b[k])k=k.slice(0,-1)+1;if(!this.b[k])return this.kill0();this.duck(.6,.12);this.play(k,1.4)}
   hurt(head){if(!this.play('hurt',1.1,null,{rate:.95+Math.random()*.1}))return this.hurt0(head);if(head)this.play('dink3',.5,null,{rate:.72})}
   wall(at,k){if(k==='net')return;if(!this.play(this.pick('wall',3),1.1,at,{rate:(k==='crate'?.78:k==='floor'?1.1:.95)+Math.random()*.12,far:3,rev:.15}))this.wall0(at);else if(METAL.test(k))this.play(this.pick('clang',3),.5,at,{rate:1.1+Math.random()*.2,far:3,rev:.2})}
   zoom(){if(!this.play('tap',.6,null,{rate:1.35}))if(this.c)this.click(this.t,3100,.12)}

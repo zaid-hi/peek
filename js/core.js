@@ -31,10 +31,15 @@ const slim=t=>{if(MOB)t.onUpdate=()=>{const c=t.image;t.onUpdate=null;if(c&&c.ge
 function tone(x,sat,br,draw){if('filter'in x){x.filter=`saturate(${sat}) brightness(${br})`;draw();x.filter='none';return}
   draw();const{width:w,height:h}=x.canvas,d=x.getImageData(0,0,w,h),p=d.data;for(let i=0;i<p.length;i+=4){const l=(p[i]*.213+p[i+1]*.715+p[i+2]*.072)*(1-sat);p[i]=(p[i]*sat+l)*br;p[i+1]=(p[i+1]*sat+l)*br;p[i+2]=(p[i+2]*sat+l)*br}x.putImageData(d,0,0)}
 // the loading bar (index.html) moves on with every picture and model that is ready
-const made={n:0,of:Object.keys(window.ASSETS||{}).filter(k=>!k.endsWith('.snd')).length||1},loadUp=()=>{made.n++;if(window.LOADP)LOADP(.6+.32*Math.min(1,made.n/made.of))};
-const texC={};
-const tex=(n,srgb,rep)=>texC[n]||(texC[n]=(async()=>{await turnIn();let im;try{im=await createImageBitmap(new Blob([bytes(n)],{type:mime(n)}))}finally{if(!im)turnOut()}const k=MOB?Math.min(1,(/^sky/.test(n)?2048:/_a$/.test(n)?256:512)/im.width):1,c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(MOB){im.close();delete ASSETS[n]}turnOut();
-  const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.flipY=!!rep;t.anisotropy=MOB?4:8;slim(t);if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;loadUp();return t})());
+const made={n:0,of:typeof Load!=='undefined'&&Load.count||Object.keys(window.ASSETS||{}).filter(k=>!k.endsWith('.snd')).length||1},loadUp=()=>{made.n++;if(window.LOADP&&made.n<=made.of/* later ones come while you play */)LOADP(.6+.32*Math.min(1,made.n/made.of))};
+const texC={},here=n=>typeof Load==='undefined'?null:Load.asset(n);
+// a picture out of its piece, onto a canvas
+const pic=async n=>{await here(n);await turnIn();let im;try{im=await createImageBitmap(new Blob([bytes(n)],{type:mime(n)}))}finally{if(!im)turnOut()}const k=MOB?Math.min(1,(/^sky/.test(n)?2048:/_a$/.test(n)?256:512)/im.width):1,c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(MOB){im.close();/* two arenas share each sky photo */if(!/^sky/.test(n))delete ASSETS[n]}turnOut();return c};
+// relief that is still on its way is flat until it comes, then it is put into the same texture. One at a time, so a match does not stutter
+let fineQ=Promise.resolve();const flat=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=4;x.fillStyle='#8080ff';x.fillRect(0,0,4,4);return c},
+ fine=(n,t)=>Load.asset(n,0).then(()=>fineQ=fineQ.then(async()=>{const c=await pic(n);t.dispose();t.image=c;slim(t);t.needsUpdate=true;await new Promise(r=>setTimeout(r,120))}).catch(()=>{}));
+const tex=(n,srgb,rep)=>texC[n]||(texC[n]=(async()=>{const later=typeof Load!=='undefined'&&Load.later(n),t=new THREE.CanvasTexture(later?flat():await pic(n));if(later)fine(n,t);
+  t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.flipY=!!rep;t.anisotropy=MOB?4:8;if(!later)slim(t);if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;loadUp();return t})());
 // Models are stored packed (tools/squeeze.py says how). This turns one back into an ordinary GLB.
 async function unpack(b){const u=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()),n=new DataView(u.buffer).getUint32(0,true),j=JSON.parse(new TextDecoder().decode(u.subarray(4,4+n))),L=j.buffers[0].byteLength,g=new ArrayBuffer(28+n+L),d=new DataView(g),B=28+n;let p=4+n;
   [0x46546C67,2,28+n+L,n,0x4E4F534A].forEach((v,i)=>d.setUint32(i*4,v,true));new Uint8Array(g,20,n).set(u.subarray(4,4+n));d.setUint32(20+n,L,true);d.setUint32(24+n,0x4E4942,true);
@@ -46,8 +51,8 @@ async function unpack(b){const u=new Uint8Array(await new Response(new Blob([b])
   return g}
 // all start straight away, so nothing waits for its turn
 const packed={};for(const n in window.ASSETS||{})if(n.endsWith('.glb')){packed[n]=unpack(bytes(n));packed[n].catch(()=>{})}
-const glb=async n=>{const g=await(packed[n]||unpack(bytes(n)));delete packed[n];return new Promise((y,x)=>new THREE.GLTFLoader().parse(g,'',o=>{loadUp();y(o)},x))};
-const pbr=async(n,rep,o={})=>{const[d,m,a]=await Promise.all([tex(n+'_d',true,rep),tex(n+'_n',false,rep),ASSETS[n+'_a']?tex(n+'_a',false,rep):null]);
+const glb=async n=>{await here(n);const g=await(packed[n]||unpack(bytes(n)));delete packed[n];return new Promise((y,x)=>new THREE.GLTFLoader().parse(g,'',o=>{loadUp();y(o)},x))};
+const pbr=async(n,rep,o={})=>{const[d,m,a]=await Promise.all([tex(n+'_d',true,rep),tex(n+'_n',false,rep),(typeof Load==='undefined'?ASSETS[n+'_a']:Load.has(n+'_a'))?tex(n+'_a',false,rep):null]);
   return new THREE.MeshStandardMaterial({map:d,normalMap:m,...(a?{roughnessMap:a,metalnessMap:a,metalness:1,roughness:1}:{roughness:.85}),...o})};
 // Rays against the solid boxes of the current map. Returns distance or Infinity.
 let BOX=[];const hitInfo={d:Infinity,b:null,ax:0,s:0};
