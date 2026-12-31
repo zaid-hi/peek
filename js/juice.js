@@ -33,8 +33,8 @@ class Juice{
 const _jv=new V3(),_jn=new V3(),_jz=new V3(0,0,1),_dn=new V3(0,-1,0);
 // white side-on pictures of every weapon, drawn once from the real models
 const ICON={};
-function icons(R){const W=300,H=100,rt=new THREE.WebGLRenderTarget(W,H,{samples:4}),sc=new THREE.Scene(),m=new THREE.MeshBasicMaterial({color:'#fff'}),cam=new THREE.OrthographicCamera(-1,1,1,-1,-3,3),px=new Uint8Array(W*H*4),c=document.createElement('canvas'),x=c.getContext('2d'),bg=R.getClearAlpha();c.width=W;c.height=H;R.setClearAlpha(0);
-  for(const k of[...Object.keys(HOLD),...Object.keys(CLIPS)]){const g=Kit.gun(k,'foe');if(g.userData.wick)g.userData.wick.removeFromParent();g.traverse(o=>{if(o.isMesh)o.material=m});const w=new THREE.Group();w.add(g);if(!HOLD[k])g.rotation.x=-PI/2;sc.add(w);sc.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g),y=(b.max.y+b.min.y)/2,z=(b.max.z+b.min.z)/2,s=Math.max((b.max.z-b.min.z)/W,(b.max.y-b.min.y)/H)*.53;cam.left=-W*s;cam.right=W*s;cam.top=H*s;cam.bottom=-H*s;cam.position.set(1,y,z);cam.lookAt(0,y,z);cam.updateProjectionMatrix();
+function icons(R,L=[...Object.keys(HOLD),...Object.keys(CLIPS)].filter(k=>Kit.here(k))){const W=300,H=100,rt=new THREE.WebGLRenderTarget(W,H,{samples:4}),sc=new THREE.Scene(),m=new THREE.MeshBasicMaterial({color:'#fff'}),cam=new THREE.OrthographicCamera(-1,1,1,-1,-3,3),px=new Uint8Array(W*H*4),c=document.createElement('canvas'),x=c.getContext('2d'),bg=R.getClearAlpha();c.width=W;c.height=H;R.setClearAlpha(0);
+  for(const k of L){const g=Kit.gun(k,'foe');if(g.userData.wick)g.userData.wick.removeFromParent();g.traverse(o=>{if(o.isMesh)o.material=m});const w=new THREE.Group();w.add(g);if(!HOLD[k])g.rotation.x=-PI/2;sc.add(w);sc.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g),y=(b.max.y+b.min.y)/2,z=(b.max.z+b.min.z)/2,s=Math.max((b.max.z-b.min.z)/W,(b.max.y-b.min.y)/H)*.53;cam.left=-W*s;cam.right=W*s;cam.top=H*s;cam.bottom=-H*s;cam.position.set(1,y,z);cam.lookAt(0,y,z);cam.updateProjectionMatrix();
     R.setRenderTarget(rt);R.clear();R.render(sc,cam);R.readRenderTargetPixels(rt,0,0,W,H,px);const d=x.createImageData(W,H);for(let r=0;r<H;r++)d.data.set(px.subarray((H-1-r)*W*4,(H-r)*W*4),r*W*4);x.putImageData(d,0,0);ICON[k]=c.toDataURL();sc.remove(w)}
   R.setRenderTarget(null);R.setClearAlpha(bg);rt.dispose();m.dispose()}
 // the same side view in full colour, with the player's own finish. The pictures are made ahead of time: one sheet per finish in data/pics, listed in data/pics.js.
@@ -54,7 +54,7 @@ const PIC={w:288,h:108,c:{},q:[],g:{},s:[],
     if(o.ok===0){if(!o.w.includes(e))o.w.push(e)}else this.q.push(e)},
   // finish or effect colour changed: the old picture stays until the new one is here
   again(root){for(const e of root.querySelectorAll('canvas.pic'))this.put(e)},
-  tick(){let e;const t=performance.now();while((e=this.q.shift())){if(!e.isConnected)continue;const k=e.dataset.k,id=this.key(k);this.show(e,this.c[id]||(this.c[id]=this.draw(k)),0,0);if(performance.now()-t>5)return}},
+  tick(){let e;const t=performance.now();while((e=this.q.shift())){if(!e.isConnected)continue;const k=e.dataset.k;if(!Late.fit(k)){Late.want(k).then(()=>{if(Late.fit(k))this.put(e)});continue}const id=this.key(k);this.show(e,this.c[id]||(this.c[id]=this.draw(k)),0,0);if(performance.now()-t>5)return}},
   draw(k){const W=this.w,H=this.h,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
     if(!this.rt){this.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4});this.out=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false});this.px=new Uint8Array(W*H*4);this.cam=new THREE.OrthographicCamera(-1,1,1,-1,.01,4);this.sc=new THREE.Scene();
       this.m=new THREE.ShaderMaterial({vertexShader:VS_FULL,fragmentShader:'varying vec2 u;uniform sampler2D t;void main(){vec4 q=texture2D(t,u);vec3 c=q.rgb/max(q.a,.004)*1.5;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.4545)),q.a);}',uniforms:{t:{value:this.rt.texture}},depthTest:false,depthWrite:false,toneMapped:false});const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.m);q.frustumCulled=false;this.sc.add(q)}
@@ -65,4 +65,4 @@ const PIC={w:288,h:108,c:{},q:[],g:{},s:[],
     const hid=vs.children.filter(o=>!o.isLight&&o!==vsun.target&&o.visible),p=vsun.position.clone(),t=vsun.target.position.clone(),I=vsun.intensity,a=R.getClearAlpha(),old=R.getRenderTarget();for(const o of hid)o.visible=false;vsun.target.position.set(0,0,0);vsun.position.set(1.4,1.5,-.6);vsun.intensity=3;vs.add(w);vs.updateMatrixWorld(true);
     try{R.setClearAlpha(0);R.setRenderTarget(this.rt);R.clear();R.render(vs,cam);R.setRenderTarget(this.out);R.clear();R.render(this.sc,cam);R.readRenderTargetPixels(this.out,0,0,W,H,this.px);const d=x.createImageData(W,H);for(let r=0;r<H;r++)d.data.set(this.px.subarray((H-1-r)*W*4,(H-r)*W*4),r*W*4);x.putImageData(d,0,0)}
     finally{vs.remove(w);w.remove(g);for(const o of hid)o.visible=true;vsun.position.copy(p);vsun.target.position.copy(t);vsun.intensity=I;vs.updateMatrixWorld(true);R.setClearAlpha(a);R.setRenderTarget(old)}return c}};
-PIC.mine();
+if(!Load.P||Load.all)PIC.mine();

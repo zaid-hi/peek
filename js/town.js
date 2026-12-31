@@ -76,11 +76,12 @@ const Skin={n:{value:null},
 const ALB={floor:[.24,.2,.15],wall:[.5,.44,.34],plaster:[.5,.44,.34],house:[.5,.44,.34],tilew:[.35,.5,.5],deck:[.42,.4,.35],step:[.38,.45,.45],tank:[.5,.5,.46],ac:[.4,.4,.4],duct:[.35,.35,.35],planter:[.45,.42,.36],crate:[.2,.13,.08],boxr:[.5,.45,.34],boxb:[.05,.16,.2],barrier:[.4,.37,.3],barrel:[.1,.18,.22],mcrate:[.12,.07,.04]};
 // houses, roofs, wires and wall fittings. T is the World being built
 const Town={
+ // the two that are asphalt underneath
+ ground(T,m){const F=o=>Skin.floor(T.asphalt_04.clone(),o),C=c=>new THREE.Color(...c);m.roof=F({lum:.226,dust:'#8f9094',amt:.45,stain:.5,tint:C([1.2,1.24,1.32])});m.snowf=F({lum:.226,dust:'#e6ecf2',amt:1.42,stain:.2,tint:C([.62,.64,.68])})},
  // surfaces of the rooftop, the pool and the snow yard, made here from what is already loaded
  extra(T,m,v,pl){const pic=(w,h,f,rep=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=MOB?4:8;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return slim(t)};
-  const F=(n,o)=>{const q=T[n].clone();return Skin.floor(q,o)},C=c=>new THREE.Color(...c);
-  m.roof=F('asphalt_04',{lum:.226,dust:'#8f9094',amt:.45,stain:.5,tint:C([1.2,1.24,1.32])});m.pad=v('concrete_wall_008',[1.75,1.68,1.7],{},.6);
-  m.snowf=F('asphalt_04',{lum:.226,dust:'#e6ecf2',amt:1.42,stain:.2,tint:C([.62,.64,.68])});m.snow=pl('#e9eef3',{roughness:.95},.1);
+  m.pad=v('concrete_wall_008',[1.75,1.68,1.7],{},.6);
+  m.snow=pl('#e9eef3',{roughness:.95},.1);
   // small square tiles, a slightly different shade each
   const tiles=(h,s,l)=>pic(512,512,x=>{let k=11;const r=()=>(k=k*16807%2147483647)/2147483647;x.fillStyle=`hsl(${h} ${s*.35}% ${l*.8}%)`;x.fillRect(0,0,512,512);for(let j=0;j<16;j++)for(let i=0;i<16;i++){x.fillStyle=`hsl(${h+r()*8-4} ${s}% ${l+r()*9-4.5}%)`;x.fillRect(i*32+1.5,j*32+1.5,29,29)}});
   m.pool=Skin.plain(new THREE.MeshStandardMaterial({map:tiles(182,32,72),roughness:.34}),.3);m.pool2=Skin.plain(new THREE.MeshStandardMaterial({map:tiles(204,58,30),roughness:.34}),.2);

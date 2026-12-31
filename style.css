@@ -201,3 +201,4 @@ body.rep{overflow:hidden}body.rep #hud{display:block}body.rep :is(#menu,#end,#pa
 body.rep :is(#hp,#am){bottom:170px}
 @media(max-height:480px){#rep{padding:8px 12px;gap:4px;bottom:6px}body.rep :is(#hp,#am){top:10px;bottom:auto!important}}
 body.mob [data-b=clip]{left:calc(212px + var(--sl))}
+[aria-busy=true]{animation:busy 1s ease-in-out infinite alternate}@keyframes busy{to{opacity:.45}}

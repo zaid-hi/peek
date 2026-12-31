@@ -82,15 +82,30 @@ function boxText(){const c=document.createElement('canvas');c.width=1024;c.heigh
 // builds and holds everything you can see of one map
 // The soft light asks for hundreds of thousands of rays when an arena is built. Same answers as cast(), without its small objects
 const STEEL=/^box[rb]f?$|^iron$/,METAL=/^(box[rb]|barrel|ac|duct|tank)$/;
-const RAY={n:0,b:null,i:0,ax:0,s:0,
-  set(B){this.n=B.length;const f=this.b=new Float64Array(B.length*6);B.forEach((q,i)=>{for(let k=0;k<3;k++){f[i*6+k]=q.a[k];f[i*6+3+k]=q.b[k]}})},
-  hit(ox,oy,oz,dx,dy,dz,max,any){const f=this.b,N=this.n*6,nx=Math.abs(dx)<1e-9,ny=Math.abs(dy)<1e-9,nz=Math.abs(dz)<1e-9;let best=max;
-    for(let k=0;k<N;k+=6){let t0=0,t1=best,ax=-1,sg=0,n,g;
-      if(ny){if(oy<f[k+1]||oy>f[k+4])continue}else{n=(f[k+1]-oy)/dy;g=(f[k+4]-oy)/dy;let s=-1;if(n>g){const q=n;n=g;g=q;s=1}if(n>t0){t0=n;ax=1;sg=s}if(g<t1)t1=g;if(t0>t1)continue}
-      if(nx){if(ox<f[k]||ox>f[k+3])continue}else{n=(f[k]-ox)/dx;g=(f[k+3]-ox)/dx;let s=-1;if(n>g){const q=n;n=g;g=q;s=1}if(n>t0){t0=n;ax=0;sg=s}if(g<t1)t1=g;if(t0>t1)continue}
-      if(nz){if(oz<f[k+2]||oz>f[k+5])continue}else{n=(f[k+2]-oz)/dz;g=(f[k+5]-oz)/dz;let s=-1;if(n>g){const q=n;n=g;g=q;s=1}if(n>t0){t0=n;ax=2;sg=s}if(g<t1)t1=g;if(t0>t1)continue}
-      if(t0<best&&ax>=0){if(any)return 0;best=t0;this.i=k/6;this.ax=ax;this.s=sg}}
-    return best},
+// The boxes are sorted into a grid seen from above and a ray only asks the ones in the squares it crosses, so a big arena takes no longer per ray than a small one.
+// Of two boxes hit at exactly the same distance the first one in the list counts, as if all had been asked in turn: the light comes out the same to the last bit
+const RAY={n:0,b:null,i:0,ax:0,s:0,C:2,
+  set(B){const n=this.n=B.length,f=this.b=new Float64Array(n*6),C=this.C,big=[];this.st=new Int32Array(n);this.k=0;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,top=0;
+    B.forEach((q,i)=>{for(let k=0;k<3;k++){f[i*6+k]=q.a[k];f[i*6+3+k]=q.b[k]}if(q.k==='floor'){big.push(i*6);return}x0=Math.min(x0,q.a[0]);z0=Math.min(z0,q.a[2]);x1=Math.max(x1,q.b[0]);z1=Math.max(z1,q.b[2]);top=Math.max(top,q.b[1])});
+    this.x0=x0-=.01;this.z0=z0-=.01;this.x1=x1+=.01;this.z1=z1+=.01;this.top=top+.01;this.big=big;const w=this.w=Math.max(1,Math.ceil((x1-x0)/C)),h=this.h=Math.max(1,Math.ceil((z1-z0)/C)),L=Array.from({length:w*h},()=>[]),e=.001,at=(v,m)=>Math.max(0,Math.min(m-1,Math.floor(v/C)));
+    B.forEach((q,i)=>{if(q.k!=='floor')for(let z=at(q.a[2]-z0-e,h);z<=at(q.b[2]-z0+e,h);z++)for(let x=at(q.a[0]-x0-e,w);x<=at(q.b[0]-x0+e,w);x++)L[z*w+x].push(i*6)});
+    this.of=new Int32Array(w*h+1);const all=[];L.forEach((l,i)=>{all.push(...l);this.of[i+1]=all.length});this.li=Int32Array.from(all)},
+  hit(ox,oy,oz,dx,dy,dz,max,any){const f=this.b,nx=Math.abs(dx)<1e-9,ny=Math.abs(dy)<1e-9,nz=Math.abs(dz)<1e-9,{C,w,h,x0,z0,st,of,li,big}=this,id=++this.k;let best=max,bi=-1,
+      L=big,p=0,e=big.length,cx=0,cz=0,sx=0,sz=0,tx=Infinity,tz=Infinity,ux=0,uz=0,t=0,end=max,go=true;
+    if(dy>1e-9)end=Math.min(max,(this.top-oy)/dy);
+    // from outside the grid: start in the square where it comes in, if it ever does
+    if(!(ox>x0&&ox<this.x1&&oz>z0&&oz<this.z1)){let out=end;if(nx){if(ox<x0||ox>this.x1)go=false}else{const a=(x0-ox)/dx,b=(this.x1-ox)/dx;t=Math.max(t,Math.min(a,b));out=Math.min(out,Math.max(a,b))}if(nz){if(oz<z0||oz>this.z1)go=false}else{const a=(z0-oz)/dz,b=(this.z1-oz)/dz;t=Math.max(t,Math.min(a,b));out=Math.min(out,Math.max(a,b))}if(t>out)go=false}
+    if(go){cx=Math.max(0,Math.min(w-1,Math.floor((ox+dx*t-x0)/C)));cz=Math.max(0,Math.min(h-1,Math.floor((oz+dz*t-z0)/C)));if(!nx){sx=dx>0?1:-1;ux=C/Math.abs(dx);tx=(x0+(cx+(dx>0?1:0))*C-ox)/dx}if(!nz){sz=dz>0?1:-1;uz=C/Math.abs(dz);tz=(z0+(cz+(dz>0?1:0))*C-oz)/dz}}
+    for(;;){
+      for(;p<e;p++){const k=L[p];if(L!==big){const i=k/6;if(st[i]===id)continue;st[i]=id}let t0=0,t1=best,ax=-1,sg=0,n,g;
+        if(ny){if(oy<f[k+1]||oy>f[k+4])continue}else{n=(f[k+1]-oy)/dy;g=(f[k+4]-oy)/dy;let s=-1;if(n>g){const q=n;n=g;g=q;s=1}if(n>t0){t0=n;ax=1;sg=s}if(g<t1)t1=g;if(t0>t1)continue}
+        if(nx){if(ox<f[k]||ox>f[k+3])continue}else{n=(f[k]-ox)/dx;g=(f[k+3]-ox)/dx;let s=-1;if(n>g){const q=n;n=g;g=q;s=1}if(n>t0){t0=n;ax=0;sg=s}if(g<t1)t1=g;if(t0>t1)continue}
+        if(nz){if(oz<f[k+2]||oz>f[k+5])continue}else{n=(f[k+2]-oz)/dz;g=(f[k+5]-oz)/dz;let s=-1;if(n>g){const q=n;n=g;g=q;s=1}if(n>t0){t0=n;ax=2;sg=s}if(g<t1)t1=g;if(t0>t1)continue}
+        if(ax>=0&&(t0<best||t0===best&&k<bi)){if(any)return 0;best=t0;bi=k;this.i=k/6;this.ax=ax;this.s=sg}}
+      if(!go)return best;
+      // the square the ray is in now, then on to the next. t: where it came in
+      if(L===big){if(t>best)return best}else{if(tx<tz){t=tx;tx+=ux;cx+=sx}else{t=tz;tz+=uz;cz+=sz}if(t>best+1e-6||t>end||cx<0||cz<0||cx>=w||cz>=h)return best}
+      const c=cz*w+cx;L=li;p=of[c];e=of[c+1]}},
   any(x,y,z,a,b,c,m){return this.hit(x,y,z,a,b,c,m,1)<m}};
 const SURF={sun:.32};
 class World{
@@ -104,28 +119,36 @@ class World{
       if(this.kept!==this.M){const v=sc.children.filter(o=>o!==this.g&&o.visible);for(const o of v)o.visible=false;draw(L,sc,cam);for(const o of v)o.visible=true;
         if(!this.keep){this.keep=new THREE.WebGLRenderTarget(sh.map.width,sh.map.height);R.initRenderTarget(this.keep)}const t=R.getRenderTarget();R.setRenderTarget(sh.map);copy(sh.map,this.keep);R.setRenderTarget(t);this.kept=this.M}
       const clear=R.clear;this.g.visible=false;R.clear=()=>copy(this.keep,sh.map);try{draw(L,sc,cam)}finally{R.clear=clear;this.g.visible=true}}}
-  async load(){const P=await Promise.all(['wooden_military_crate','Barrel_01','concrete_road_barrier_02'].map(n=>glb(n+'.glb')));Skin.n.value=noiseTex();
-    const ms=await Promise.all([pbr('mcrate'),pbr('barrel'),pbr('barrier')]);this.prop={};ms[1].map=await this.grey('barrel_d',.95,false);ms[1].color.set('#5f8794');['mcrate','barrel','barrier'].forEach((k,i)=>{const s=P[i].scene;s.traverse(o=>{if(o.isMesh){o.material=ms[i];o.castShadow=o.receiveShadow=true}});this.prop[k]=s});
-    const T={};await Promise.all(['plastered_wall','damaged_plaster','concrete_pavers_02','asphalt_04','rock_tile_floor','concrete_wall_008','box_profile_metal_sheet','painted_metal_shutter','weathered_brown_planks','clay_roof_tiles_02'].map(async n=>{T[n]=await pbr(n,true)}));
-    const P0=T.plastered_wall,D0=T.damaged_plaster,m=this.mt={},v=(t,c,o={},dirt=.35)=>{const q=Skin.plain(T[t].clone(),dirt);if(Array.isArray(c))q.color.setRGB(...c);else q.color.set(c);Object.assign(q,o);return q},pl=(c,o,dirt)=>{const q=Skin.plain(new THREE.MeshStandardMaterial({color:c,...o}),dirt);return q};
+  // each thing an arena is made of is made once, when the first arena that shows it needs it. Load.arena says what that is
+  async load(){Skin.n.value=noiseTex();this.T={};this.mt={};this.prop={};this.sky={};this.kept_={};this.has={};await Promise.all(Load.arenas().map(i=>this.need(i)))}
+  mk(k){return this.kept_[k]||(this.kept_[k]=this.make(k).then(()=>{this.has[k]=true},e=>{delete this.kept_[k];throw e}))}
+  need(i){return Promise.all(Load.arena(i).map(k=>this.mk(k)))}
+  ready(i){return!Load.P||Load.arena(i).every(k=>this.has[k])}
+  async make(k){const T=this.T,m=this.mt,v=(t,c,o={},dirt=.35)=>{const q=Skin.plain(T[t].clone(),dirt);if(Array.isArray(c))q.color.setRGB(...c);else q.color.set(c);Object.assign(q,o);return q},pl=(c,o,dirt)=>{const q=Skin.plain(new THREE.MeshStandardMaterial({color:c,...o}),dirt);return q};
+    // one after the other: two skies can come from the same photo
+    if(/^sky/.test(k))return this.skyQ=(this.skyQ||Promise.resolve()).catch(()=>{}).then(async()=>{const p=this.pm||(this.pm=new THREE.PMREMGenerator(this.R));this.sky[k]=await this.mkSky(Load.photo(k),k);if(Object.keys(this.sky).length===4){p.dispose();this.pm=null}});
+    if(/^(mcrate|barrel|barrier)$/.test(k)){const[P,q]=await Promise.all([glb({mcrate:'wooden_military_crate',barrel:'Barrel_01',barrier:'concrete_road_barrier_02'}[k]+'.glb'),pbr(k)]);if(k==='barrel'){q.map=await this.grey('barrel_d',.95,false);q.color.set('#5f8794')}P.scene.traverse(o=>{if(o.isMesh){o.material=q;o.castShadow=o.receiveShadow=true}});this.prop[k]=P.scene;return}
+    if(k!=='base'){T[k]=await pbr(k,true);
+      if(k==='concrete_pavers_02')m[k]=Skin.floor(T[k],{lum:.124,dust:'#a98f6c',amt:.55,tint:new THREE.Color(1.5,1.62,1.75)});
+      else if(k==='asphalt_04'){m[k]=Skin.floor(T[k],{lum:.226,dust:'#9a8462',amt:.5,stain:.4,tint:new THREE.Color(1.02,.94,.8)});Town.ground(T,m)}
+      else if(k==='rock_tile_floor')m[k]=Skin.floor(T[k],{lum:.278,dust:'#ab916c',amt:.6,stain:.3,tint:new THREE.Color(.92,.86,.78)});
+      else m.tile=v(k,[1.25,2.1,3.4],{},.6);return}
+    // what every arena has
+    const[kit]=await Promise.all([pbr('kit',false,{roughness:.75,metalness:0}),this.fit(),...Load.BASE.map(async n=>{T[n]=await pbr(n,true)})]),P0=T.plastered_wall,D0=T.damaged_plaster;
     MAPS.forEach((M,i)=>{if(M.of===undefined)m['w'+i]=Skin.wall(P0,D0,M.paint)});Town.extra(T,m,v,pl);
     [['#d6cab0',.35],['#c29a78',.5],['#dfd9cb',.45],['#ad7560',.4],['#98a6a2',.45],['#c8ae7c',.4]].forEach(([c,w],i)=>{m['h'+i]=Skin.wall(P0,D0,{c1:c,wear:w,top:99})});
-    m.concrete_pavers_02=Skin.floor(T.concrete_pavers_02,{lum:.124,dust:'#a98f6c',amt:.55,tint:new THREE.Color(1.5,1.62,1.75)});
-    m.asphalt_04=Skin.floor(T.asphalt_04,{lum:.226,dust:'#9a8462',amt:.5,stain:.4,tint:new THREE.Color(1.02,.94,.8)});
-    m.rock_tile_floor=Skin.floor(T.rock_tile_floor,{lum:.278,dust:'#ab916c',amt:.6,stain:.3,tint:new THREE.Color(.92,.86,.78)});
     m.trim=v('concrete_wall_008',[1.9,1.85,2.05]);m.cap=v('concrete_wall_008',[1.35,1.3,1.4],{},.5);{const K=boxText();[['boxr','#cfc7b2','#27465a',.5],['boxb','#36646b','#e4e0d2',.62]].forEach(([k,c,ink,w])=>{m[k]=Skin.steel(c,ink,w,K);m[k+'f']=Skin.steel(c,ink,w+.18,null)})}
-    m.wood=v('weathered_brown_planks',[3.1,3.5,3.9],{},.7);m.woodd=v('weathered_brown_planks',[2.1,2.35,2.6]);m.tile=v('clay_roof_tiles_02',[1.25,2.1,3.4],{},.6);m.painted_metal_shutter=v('painted_metal_shutter',[1.5,1.42,1.3],{},.5);
+    m.wood=v('weathered_brown_planks',[3.1,3.5,3.9],{},.7);m.woodd=v('weathered_brown_planks',[2.1,2.35,2.6]);m.painted_metal_shutter=v('painted_metal_shutter',[1.5,1.42,1.3],{},.5);
     ['#4f6d58','#5b7d8c','#7a5236'].forEach((c,i)=>{const q=v('painted_metal_shutter','#fff');q.color.set(c).multiplyScalar(2.6);m['shut'+i]=q});
     m.frame=pl('#d8d0be',{roughness:.7});m.framew=pl('#6b4a33',{roughness:.8});m.iron=pl('#2b2a29',{roughness:.6,metalness:.6});m.zinc=pl('#8d8f8d',{roughness:.5,metalness:.55},.6);m.glass=pl('#12181b',{roughness:.12,metalness:.1},.1);m.glassl=pl('#5d5a50',{roughness:.25},.5);
     m.tankb=pl('#2d3236',{roughness:.6},.5);m.tankw=pl('#c9c6bb',{roughness:.65},.6);m.wire=pl('#1b1a19',{roughness:.9},0);
-    ['#d9d5cb','#6f8494','#a35646','#c7b48a'].forEach((c,i)=>{m['cloth'+i]=pl(c,{roughness:.95,side:2},.3)});m.kit=Skin.plain(await pbr('kit',false,{roughness:.75,metalness:0}),.3);await this.fit();
-    this.pm=new THREE.PMREMGenerator(this.R);this.sky={};for(const[k,p]of[['sky2','sky0'],['sky3','sky1'],['sky0','sky0'],['sky1','sky1']])this.sky[k]=await this.mkSky(p,k);this.pm.dispose()}
+    ['#d9d5cb','#6f8494','#a35646','#c7b48a'].forEach((c,i)=>{m['cloth'+i]=pl(c,{roughness:.95,side:2},.3)});m.kit=Skin.plain(kit,.3)}
   async fit(){const a=atob(KITZ),z=new Uint8Array(a.length);for(let i=0;i<a.length;i++)z[i]=a.charCodeAt(i);const b=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();let o=0;this.kit={};
     for(const k in KITM){const[n,m]=KITM[k],v=new Int16Array(b,o,n*8),i=new Uint16Array(b,o+n*16,m),p=[],q=[],u=[];o+=n*16+m*2;let z0=9,z1=-9;for(let j=0;j<n;j++){for(let c=0;c<3;c++){p.push(v[c*n+j]/8000);q.push(v[(c+3)*n+j]/30000)}u.push(v[6*n+j]/32767,1-v[7*n+j]/32767);z0=Math.min(z0,p[j*3+2]);z1=Math.max(z1,p[j*3+2])}this.kit[k]={p,n:q,u,i:[...i],z0,z1}}}
   async grey(n,b=2.1,rep=true){const t=await tex(n,true,rep),c=document.createElement('canvas');c.width=t.image.width;c.height=t.image.height;const x=c.getContext('2d');tone(x,0,b,()=>x.drawImage(t.image,0,0));const r=t.clone();r.image=c;r.needsUpdate=true;return r}
   // the sky photo, a little paler, with haze near the horizon
   // two more are made from the same two: grey snow clouds, and the sun going down. n: which one
-  async mkSky(k,n=k){const own=n===k,t=await tex(k,true),c=document.createElement('canvas'),z=MOB?.5:1;c.width=4096*z;c.height=2048*z;const x=c.getContext('2d');tone(x,...{sky0:[.62,1.12],sky1:[.8,1.05],sky2:[.12,1.18],sky3:[.7,.92]}[n],()=>x.drawImage(t.image,0,0,4096*z,1100*z));if(own){t.image.width=t.image.height=1;delete texC[k]}x.scale(z,z);if(!own){this.paintSky(x,n);const e=this.half(c);if(n==='sky2'){c.width=1}return this.skyOf(n==='sky2'?e:c,e)}
+  async mkSky(k,n=k){const own=n===k,t=await tex(k,true),c=document.createElement('canvas'),z=MOB?.5:1;c.width=4096*z;c.height=2048*z;const x=c.getContext('2d');tone(x,...{sky0:[.62,1.12],sky1:[.8,1.05],sky2:[.12,1.18],sky3:[.7,.92]}[n],()=>x.drawImage(t.image,0,0,4096*z,1100*z));t.image.width=t.image.height=1;delete texC[k];x.scale(z,z);if(!own){this.paintSky(x,n);const e=this.half(c);if(n==='sky2'){c.width=1}return this.skyOf(n==='sky2'?e:c,e)}
     let g=x.createLinearGradient(0,520,0,1040);g.addColorStop(0,'rgba(226,226,218,0)');g.addColorStop(1,'rgba(228,222,208,.8)');x.fillStyle=g;x.fillRect(0,520,4096,560);
     g=x.createLinearGradient(0,1010,0,1100);g.addColorStop(0,'rgba(168,146,116,0)');g.addColorStop(1,'rgb(168,146,116)');x.fillStyle=g;x.fillRect(0,1010,4096,90);x.fillStyle='rgb(168,146,116)';x.fillRect(0,1099,4096,949);
     return this.skyOf(c)}
@@ -142,10 +165,10 @@ class World{
     this.bat={};this.rays=[];for(let k=0;k<32;k++){const y=1-(k+.5)/32,r=Math.sqrt(1-y*y),a=k*2.39996;this.rays.push([Math.cos(a)*r,y,Math.sin(a)*r])}const sc=this.sun.color;this.lit=[sc.r*M.sunI/Math.PI,sc.g*M.sunI/Math.PI,sc.b*M.sunI/Math.PI];
     for(const b of BOX)this.solid(b,M);if(M.roof)this.city(M);else this.dress(M);this.fittings(M);this.contact(M);
     for(const k in this.bat){const q=this.bat[k],h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));h.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));h.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));h.setAttribute('shade',new THREE.Float32BufferAttribute(q.s,4));h.setIndex(q.i);
-      const m=new THREE.Mesh(h,this.mt[M.mat&&M.mat[k]||k]);if(!this.mt[k])console.error('no surface',k);m.castShadow=k!==M.floor&&k!=='mesh'&&k!=='sign';m.receiveShadow=true;m.userData.own=1;m.matrixAutoUpdate=false;this.g.add(m)}
+      const m=new THREE.Mesh(h,this.mt[M.mat&&M.mat[k]||k]);if(!this.mt[M.mat&&M.mat[k]||k])console.error('no surface',k);m.castShadow=k!==M.floor&&k!=='mesh'&&k!=='sign';m.receiveShadow=true;m.userData.own=1;m.matrixAutoUpdate=false;this.g.add(m)}
     this.bat=this.seen=null}
   // light reaching one corner: how open the sky is, and sunlight bounced once off whatever else it sees
-  shade(x,y,z,n){const N=n,t=Math.abs(N[1])>.9?[1,0,0]:[0,1,0],u=new V3(...t).cross(_n.set(...N)).normalize(),w=new V3(...N).cross(u),ox=x+N[0]*.02,oy=y+N[1]*.02,oz=z+N[2]*.02,d=_sd,L=this.lit,S=this.sd;let a=0,r0=0,g0=0,b0=0,W=0;
+  shade(x,y,z,n){const N=n,f=Math.abs(N[1])>.9,u=_su.set(f?1:0,f?0:1,0).cross(_n.set(N[0],N[1],N[2])).normalize(),w=_sw.set(N[0],N[1],N[2]).cross(u),ox=x+N[0]*.02,oy=y+N[1]*.02,oz=z+N[2]*.02,d=_sd,L=this.lit,S=this.sd;let a=0,r0=0,g0=0,b0=0,W=0;
     for(const r of this.rays){d.set(u.x*r[0]+N[0]*r[1]+w.x*r[2],u.y*r[0]+N[1]*r[1]+w.y*r[2],u.z*r[0]+N[2]*r[1]+w.z*r[2]);const c=r[1],k=RAY.hit(ox,oy,oz,d.x,d.y,d.z,40);W+=c;
       if(k>=40){a+=c*(d.y>-.05?1:.4);continue}const h=this.lb[RAY.i],A=ALB[h.k]||ALB.wall,ax=RAY.ax,s=RAY.s,q=(ax===0?this.sd.x:ax===1?this.sd.y:this.sd.z)*s;let e=.10;
       if(q>.02){const v=k-.01;if(!RAY.any(ox+d.x*v,oy+d.y*v,oz+d.z*v,S.x,S.y,S.z,40))e+=q}r0+=c*A[0]*e*L[0];g0+=c*A[1]*e*L[1];b0+=c*A[2]*e*L[2];a+=c*.04}
@@ -154,8 +177,11 @@ class World{
   share(x,y,z,n){const f=this.M.of===undefined?500:4,k=Math.round(x*f)+','+Math.round(y*f)+','+Math.round(z*f)+n;let S=this.seen.get(k);if(!S)this.seen.set(k,S=this.shade(x,y,z,n));return S}
   // a flat panel split into a grid so the soft shading has somewhere to live. flat 2: open to the sky, 3: deep in shade
   face(mat,o,U,V,n,sc,flat){const q=this.bat[mat]||(this.bat[mat]={p:[],n:[],u:[],s:[],i:[]}),lu=Math.hypot(...U),lv=Math.hypot(...V),st=flat?99:this.M.of===undefined?.42:.6,a=Math.max(1,Math.round(lu/st)),b=Math.max(1,Math.round(lv/st)),B=q.p.length/3;
-    for(let j=0;j<=b;j++)for(let i=0;i<=a;i++){const p=[0,1,2].map(k=>o[k]+U[k]*i/a+V[k]*j/b);q.p.push(...p);q.n.push(...n);
-        let u=Math.abs(n[0])>.5?p[2]:p[0],v=Math.abs(n[1])>.5?p[2]:p[1];if(sc.r){const e=u;u=v;v=e}if(sc.L){const L=sc.L,r=L.r||[n[2],-n[0]];q.u.push((p[0]-L.c[0])*r[0]+(p[2]-L.c[2])*r[1]+L.k*100,p[1]-L.c[1])}else q.u.push(u*sc.s+(sc.x||0),v*sc.s+(sc.y||0));if(sc.N){/* neighbouring strips of steel share their edges */const S=this.share(p[0]+sc.N[0]*.07,clamp(p[1],.05,9),p[2]+sc.N[1]*.07,[sc.N[0],0,sc.N[1]]);q.s.push(...S.map(v=>v*sc.d));continue}const e=[0,1,2].map(k=>p[k]+(U[k]/lu)*(i===0?.03:i===a?-.03:0)+(V[k]/lv)*(j===0?.03:j===b?-.03:0));q.s.push(...(flat===2?FAR:flat===3?DEEP:STEEL.test(mat)?this.share(...e,n):this.shade(...e,n)))}
+    const{p:P,n:Q,u:X,s:H}=q,[n0,n1,n2]=n,nx=Math.abs(n0)>.5,ny=Math.abs(n1)>.5,SL=STEEL.test(mat),Z=flat===2?FAR:flat===3?DEEP:null,L=sc.L,r=L&&(L.r||[n2,-n0]);
+    for(let j=0;j<=b;j++)for(let i=0;i<=a;i++){const p0=o[0]+U[0]*i/a+V[0]*j/b,p1=o[1]+U[1]*i/a+V[1]*j/b,p2=o[2]+U[2]*i/a+V[2]*j/b;P.push(p0,p1,p2);Q.push(n0,n1,n2);
+        let u=nx?p2:p0,v=ny?p2:p1;if(sc.r){const e=u;u=v;v=e}if(L)X.push((p0-L.c[0])*r[0]+(p2-L.c[2])*r[1]+L.k*100,p1-L.c[1]);else X.push(u*sc.s+(sc.x||0),v*sc.s+(sc.y||0));
+        if(sc.N){/* neighbouring strips of steel share their edges */const S=this.share(p0+sc.N[0]*.07,clamp(p1,.05,9),p2+sc.N[1]*.07,[sc.N[0],0,sc.N[1]]),d=sc.d;H.push(S[0]*d,S[1]*d,S[2]*d,S[3]*d);continue}
+        let S=Z;if(!S){const g=i===0?.03:i===a?-.03:0,h=j===0?.03:j===b?-.03:0,x=p0+(U[0]/lu)*g+(V[0]/lv)*h,y=p1+(U[1]/lu)*g+(V[1]/lv)*h,z=p2+(U[2]/lu)*g+(V[2]/lv)*h;S=SL?this.share(x,y,z,n):this.shade(x,y,z,n)}H.push(S[0],S[1],S[2],S[3])}
     for(let j=0;j<b;j++)for(let i=0;i<a;i++){const k=B+j*(a+1)+i;q.i.push(k,k+1,k+a+2,k,k+a+2,k+a+1)}}
   tri(mat,P,n){const q=this.bat[mat]||(this.bat[mat]={p:[],n:[],u:[],s:[],i:[]}),B=q.p.length/3,[a,b,c]=P,x=(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]),z=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
     for(const p of P){q.p.push(...p);q.n.push(...n);q.u.push((Math.abs(n[0])>.5?p[2]:p[0])*.4,p[1]*.4);q.s.push(...FAR)}q.i.push(...(x*n[0]+z*n[2]>0?[B,B+1,B+2]:[B,B+2,B+1]))}
@@ -301,4 +327,4 @@ class World{
     if(M.snow)return;
     this.laundry(this.hook(-1,0,-L*.4,6.6,1),this.hook(1,0,-L*.4+2,7,1),r);this.laundry(this.hook(-1,0,L*.4,6.9,1),this.hook(1,0,L*.4-2,6.5,1),r);}
 }
-const _n=new V3(),_sd=new V3(),FAR=[.05,.042,.03,.85],DEEP=[.05,.042,.03,.22];
+const _n=new V3(),_sd=new V3(),_su=new V3(),_sw=new V3(),FAR=[.05,.042,.03,.85],DEEP=[.05,.042,.03,.22];

@@ -24,7 +24,7 @@ class Net{
         if(!this.room){this.room=new TeamRoom(this);clearInterval(this.room.beat)}
         this.room.canReady=m.rematch===1;
         this.room.id=m.id;this.room.names=m.names.map(n=>n?cleanName(n,'Player'):null);
-        this.room.ffa=m.ffa===1;this.foe=this.room.names[0];this.ok=true;this.yes();this.on.ready(first);Party.sync();return
+        this.room.ffa=m.ffa===1;Late.arena(m.map);this.foe=this.room.names[0];this.ok=true;this.yes();this.on.ready(first);Party.sync();return
       }
       if(m.k==='lineup'&&this.room&&[0,1,2].includes(m.shift)){
         this.room.shift=m.shift;this.room.readyMask=m.ready&14;
@@ -110,7 +110,7 @@ class TeamRoom{
     this.roster();
   }
   roster(){
-    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,ffa:this.ffa?1:0,rematch:1})});
+    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,ffa:this.ffa?1:0,rematch:1,map:+S.map})});
     this.net.ok=this.names.filter(Boolean).length>=(this.ffa?2:3)&&!(this.ffa&&this.stale());this.net.foe=this.names[2]||this.names[3]||'Other team';lobby();
   }
   // the first player whose page has to be reloaded before a free for all
