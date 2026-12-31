@@ -32,13 +32,14 @@ const DM={on:false,ffa:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:
   shoot(){const s=this.cur,a=s.a;if(!a.canFire())return;const zm=+a.zoom,d=a.shoot(),o=a.eye(),wd=cast(o,d,200),wb=hitInfo.b,ax=hitInfo.ax,sg=hitInfo.s;let h=null,v=null;
     for(const t of this.living(a)){const r=rayCaps(o,d,plainCaps(t),h?h.t:wd);if(r){h=r;v=t}}
     const end=o.clone().addScaledVector(d,h?h.t:wd);foeShot(end,!h&&wb,ax,sg);for(const q of this.all)if(q!==s&&!q.a.dead)q.bot.hear(a.p,q.a===v);
-    if(!h||G.st!=='live'||v===me&&this.safe>0)return;const dm=+G.cfg.hs?(h.part==='head'?100:0):wear(v,rawDmg(a.g,h.part,h.t),a.G.arm,h.part);if(!dm)return;if(v===me){hurtMe(dm,d,h.part,a.g,zm===0);return}
-    const q=this.all.find(q=>q.a===v);v.hp-=dm;v.tag=Math.min(1,v.tag+.5);q.s.flinch(h.part,d);ju.blood(end,d,0);if(v.hp>0)return;
-    v.dead=true;SFX.hush(q.who);q.s.die(v.v,d,h.part,PUSH[a.g]||1);ju.feed(s.name,a.g,q.name,h.part==='head',0,'',GUNS[a.g].c==='sniper'&&!zm);this.fell(q);s.k++;this.heal(a);this.board()},
+    if(!h||G.st!=='live'||v===me&&this.safe>0)return;const dm=+G.cfg.hs?(h.part==='head'?100:0):wear(v,rawDmg(a.g,h.part,h.t),a.G.arm,h.part);if(!dm)return;if(v===me){hurtMe(dm,d,h.part,a.g,zm===0);return}this.take(v,dm,d,end,h.part,a.g,GUNS[a.g].c==='sniper'&&!zm)},
+  // one of the three hits another, with a bullet or a knife. g: with what, end: where
+  take(v,dm,d,end,part,g,ns){const s=this.cur,q=this.all.find(q=>q.a===v);v.hp-=dm;v.tag=Math.min(1,v.tag+.5);q.s.flinch(part,d);ju.blood(end,d,part==='back'?2:part==='knife'?1:0);if(v.hp>0){if(!GUNS[g])q.bot.hear(s.a.p,true);return}
+    v.dead=true;SFX.hush(q.who);q.s.die(v.v,d,part,PUSH[g]||1);ju.feed(s.name,g,q.name,part==='head',0,'',ns);this.fell(q);s.k++;this.heal(s.a);this.board()},
   fell(q){q.d++;q.rt=1.4+Math.random()*1.2},
   // called by finish(): 0 you got the one in foe, 1 you died
   score(w){if(w===0){this.fell(this.cur);this.k++;if(!me.dead)this.heal(me);RD.shots=RD.hits=0}
-    else{this.d++;this.rt=1.7;const own=RD.by==='self';this.killer=own?null:this.cur;if(!own){this.cur.k++;this.heal(this.cur.a)}rel=null;kHit=null;trig=trig2=false;tipFor(own?'You burned in your own fire.':this.cur.name+' got you with the '+this.cur.a.G.n+'.')}this.board()},
+    else{this.d++;this.rt=1.7;const own=RD.by==='self';this.killer=own?null:this.cur;if(!own){this.cur.k++;this.heal(this.cur.a)}rel=null;kHit=null;trig=trig2=false;tipFor(own?'You burned in your own fire.':this.cur.name+' got you with the '+(RD.by==='knife'||RD.by==='back'?KNAME[this.cur.a.kk]:this.cur.a.G.n)+'.')}this.board()},
   rank(){return[{name:'You',k:this.k,d:this.d,me:1},...this.all.filter(q=>q.name)].sort((a,b)=>b.k-a.k||a.d-b.d)},
   board(){const r=this.rank(),o=r.find(q=>!q.me);if(!o)return;G.sc=[this.k,o.k];put('#n1',o.name);$('#lead').replaceChildren(...r.map(q=>{const l=document.createElement('li'),b=document.createElement('b');l.textContent=q.name;b.textContent=q.k;l.append(b);if(q.me)l.className='me';return l}));if(G.st==='live'&&r[0].k>=+G.cfg.dk)this.ffa?Party.end():this.end()},
   title(){const L=this.all.filter(q=>q.name),i=L.filter(q=>q.k>this.k||q.k===this.k&&q.d<this.d).length;return i?'You came '+(i===L.length?'last':['','second','third'][i]):L.some(q=>q.k===this.k&&q.d===this.d)?'You tied for first':'You won the '+(this.ffa?'free for all':'deathmatch')},
