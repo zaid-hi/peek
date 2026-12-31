@@ -28,11 +28,11 @@ const Late=(()=>{const ALL=!Load.P||Load.all,fitted=new Set(),J={},WEP=[...Objec
  const end=()=>{tok=null;clearInterval(bar);document.body.classList.remove('loading')};
  // f runs at once if everything is here, otherwise as soon as it is, with the seconds that took. after: only in that case. False: it has to wait
  function go(c,f,after){if(tok)end();const L=guns(c),i=+c.map;if((ALL||W.ready(i))&&!L.length){f(0);return true}
-  const me=tok={live:net.live},t0=now(),parts=[...Load.parts(i),...L.map(piece)];q=[];$('#lm').textContent='Loading '+MAPS[i].name;LOADP(0);document.body.classList.add('loading');bar=setInterval(()=>LOADP(.03+.92*Load.done(parts)),100);
+  const t0=now(),me=tok={live:net.live,t:t0},parts=[...Load.parts(i),...L.map(piece)];q=[];$('#lm').textContent='Loading '+MAPS[i].name;LOADP(0);document.body.classList.add('loading');bar=setInterval(()=>LOADP(.03+.92*Load.done(parts)),100);
   Promise.all([W.need(i),...L.map(make)]).then(()=>{if(tok!==me)return;end();if(me.live&&!net.live)return;f((now()-t0)/1000);for(const g of q.splice(0))g();if(after)after()},
    e=>{if(tok!==me)return;console.error(e);end();net.leave();toMenu('Part of the game did not load. Check your internet and try again.')});return false}
  // giving up on it
- const quit=()=>{if(!tok||tok.live)return;end();if(document.pointerLockElement)document.exitPointerLock();if(!G.on)toMenu()};
+ const quit=()=>{if(!tok)return;/* online that ends the match for the others too, so not by accident in the first moments */if(tok.live){if(now()-tok.t<3000)return;end();net.leave();toMenu();return}end();if(document.pointerLockElement)document.exitPointerLock();if(!G.on)toMenu()};
  addEventListener('keydown',e=>{if(!tok)return;if(e.key==='Escape')quit();else if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();e.stopImmediatePropagation()},true);
  // what the others say while you wait for a match that has begun is kept, apart from what only counts at that moment
  const hold=(m,f)=>{if(!tok)return false;if(['round','end','dead','deal','up','clock','re'].includes(m.k)&&q.length<400)q.push(f);return true};
