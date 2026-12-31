@@ -41,7 +41,7 @@ class Hand{
 }
 const CURL=[.62,1.35,1.9],FIST=[1.05,2.2,2.95],GRIPC=[.36,1.8,2.85],TRIG=[.12,.5,1.35],HOOK=[-.05,.3,.45],_hq=new Q4(),_hr=new Q4(),_hs=new Q4(),_hp=new V3(),_hv=new V3(),_he=new THREE.Euler();
 // thumb: three joints, each [towards the little finger, towards the palm, roll]. Wrapped round a handguard, and round a grip
-const THUMB={L:[[-.1,.1,0],[.05,.1,0],[.1,.1,0]],R:[[-.36,.02,0],[-.12,.06,0],[-.1,.08,0]],P:[[-.05,.5,0],[0,.4,0],[0,.35,0]],K:[[-.36,.4,0],[-.1,.75,0],[0,.75,0]]};
+const THUMB={L:[[-.1,.1,0],[.05,.1,0],[.1,.1,0]],R:[[-.36,.02,0],[-.12,.06,0],[-.1,.08,0]],P:[[-.05,.5,0],[0,.4,0],[0,.35,0]],K:[[-.5,.36,0],[-.46,.6,0],[-.62,.55,0]]};
 // Keeps the fingers out of the way of a moving blade. Every frame it looks at the knife now and a few moments ahead,
 // and opens each finger (and the thumb) just far enough that nothing passes through it.
 const DODGE={on:1,c:{},AH:[0,.026,.054],R:[.0098,.0088,.0078],
