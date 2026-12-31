@@ -305,7 +305,7 @@ function simTick(dt){const freeze=G.st==='count',I=me.in;if(G.st==='end')return;
     if(me.step-stepM>1.85){stepM=me.step;if(me.speed>3.1&&me.ground){SFX.step(null,.2);if(bot)DM.each(()=>{if(me.p.distanceTo(foe.p)<15)bot.hear(me.p)})}}if(me.step<stepM)stepM=0}
   if(fires)fires.tick(dt);fire(dt);
   if(DM.on&&!DM.team)DM.tick(dt);
-  DM.each(q=>{if(bot){bot.tick(dt,q?DM.target(q,dt):me,G.st==='live');if(G.st==='live'&&!q)botMol(dt);if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.land){SFX.land(foe.p);foe.land=0}}}
+  DM.each(q=>{if(bot){bot.tick(dt,q?DM.target(q,dt):me,G.st==='live');if(G.st==='live'&&!q)botMol(dt);if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.kn===1&&bot.cut)bot.cut(dt);if(foe.land){SFX.land(foe.p);foe.land=0}}}
   else if(net.live){foe.pstep=foe.step;foe.since+=dt;foe.gapT=Math.max(0,foe.gapT-dt);foe.relT=Math.max(0,foe.relT-dt);if(foe.ground)foe.step+=foe.speed*dt}
   if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15)}if(foe.step<stepF)stepF=0})}
 function loop(t){requestAnimationFrame(loop);if(PIC.q.length||ENG.want)PIC.tick();Late.tick(t);prevTick();const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;run(dt)}
