@@ -100,7 +100,7 @@ function frame(){const on=G.on&&G.st!=='end',port=on&&innerHeight>innerWidth;
   if(playing()&&port)letGo();if(!playing()&&P.size)drop();
   if(G.st!==lst){lst=G.st;if(G.st==='count')K.c=0;if(G.st==='over'&&G.lap){tipN++;$('#tip').textContent=me.dead?'Tap Scoreboard to go on.':'It is over. Shoot, hop, inspect. Tap Scoreboard when you are done.'}}
   help();if(!trig){E.fire.classList.remove('on');E.fire2.classList.remove('on')}
-  const mode=me.kn===2?2:me.kn?1:0,shop=(G.st==='count'||G.st==='over'&&!G.lap)&&!me.dead||DM.on&&!DM.team&&G.st==='live'||buyT>0,skip=G.st==='over'&&!!G.lap,clip=on&&REP.can&&(G.st==='over'||G.st==='count'||DM.on&&!DM.team||!!G.cfg.range),k=[clip?1:0,on?1:0,port?1:0,mode,!mode&&me.G.scope?1:0,shop?1:0,skip?1:0,K.c?1:0].join('');
+  const mode=me.kn===2?2:me.kn?1:0,shop=(G.st==='count'||G.st==='over'&&!G.lap)&&!me.dead||G.st==='live'&&buyNow()||buyT>0,skip=G.st==='over'&&!!G.lap,clip=on&&REP.can&&(G.st==='over'||G.st==='count'||DM.on&&!DM.team||!!G.cfg.range),k=[clip?1:0,on?1:0,port?1:0,mode,!mode&&me.G.scope?1:0,shop?1:0,skip?1:0,K.c?1:0].join('');
   if(k===ui)return;ui=k;B.classList.toggle('tplay',on);B.classList.toggle('tport',port);
   E.fire.innerHTML=E.fire2.innerHTML=mode===2?'Throw':mode?'Slash':IC.fire;E.ads.hidden=!mode&&!me.G.scope;E.ads.textContent=mode===2?'Lob':mode?'Stab':'Scope';
   E.rel.hidden=!!mode;E.buy.hidden=!on||!shop;E.skip.hidden=!on||!skip;E.clip.hidden=!clip;E.duck.classList.toggle('on',!!K.c)}
