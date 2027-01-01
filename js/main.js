@@ -160,7 +160,7 @@ function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;if(following(
     foe.since=0;foe.gapT=foe.G.gap;V.fire();
     if(+S.vm)fx.flashMe(HOLD[foe.g].fl,Fan.tint(foe.g,'foe'));
   }
-  foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());const tint=Fan.tint(foe.g,'foe');if(!foe.G.quiet)fx.flashFoe(m,tint);fx.tracer(m,end,.016,tint);SFX.shot(foe.g,m);if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
+  foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());const tint=Fan.tint(foe.g,'foe');if(!foe.G.quiet)fx.flashFoe(m,tint);fx.tracer(m,end,.016,tint);SFX.shot(foe.g,m,foe.eye(new V3()));if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
 
 /* ---------- rounds ---------- */
 function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T['#n1']=undefined;played(cfg);G.lap=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(page==='kit')kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');if(big||net.room)DM.models();GAD.start(cfg);for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room&&!cfg.ffa?6:big||cfg.ffa?3:0),cfg.range);
@@ -170,7 +170,7 @@ function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T
   if(cfg.dm&&!net.live){DM.start(cfg);round(0);DM.begin();return}
   bot=net.live?null:cfg.range?new Target(foe):new Bot(foe,+cfg.level,MAPS[+cfg.map]);if(bot)bot.onReload=()=>SFX.reload(foe.g,foe.p);round(0)}
 // the range is the Depot with the middle cleared
-function loadMap(i,range){const k=i+(range?100:0);if(G.mapK!==k){const M=MAPS[i],h=M.half;if(range)M.half=h.filter(o=>o[5]==='boxb'||Math.abs(o[0])>6);W.build(i);M.half=h;/* falling snow instead of dust in the light */motes.u.f.value=M.snow?1:0;motes.u.k.value.setScalar(M.snow?4:1);G.mapI=i;G.mapK=k}vs.environment=W.scene.environment;vs.environmentIntensity=1.5;exp=MAPS[i].exp*1.36;vsun.color.copy(W.sun.color);vsun.position.copy(W.sd);R.shadowMap.needsUpdate=true}
+function loadMap(i,range){const k=i+(range?100:0);if(G.mapK!==k){const M=MAPS[i],h=M.half;if(range)M.half=h.filter(o=>o[5]==='boxb'||Math.abs(o[0])>6);W.build(i);M.half=h;/* falling snow instead of dust in the light */motes.u.f.value=M.snow?1:0;motes.u.k.value.setScalar(M.snow?4:1);G.mapI=i;G.mapK=k}vs.environment=W.scene.environment;vs.environmentIntensity=1.5;exp=MAPS[i].exp*1.36;vsun.color.copy(W.sun.color);vsun.position.copy(W.sd);R.shadowMap.needsUpdate=true;SFX.echo()}
 function round(r){
   G.gold=!G.cfg.range&&!G.cfg.dm&&!G.cfg.ffa&&(!net.live||G.cfg.ballot)&&G.sc.every(x=>x===+G.cfg.to-1)?G.cfg:null;
   if(!G.gold&&!G.cfg.range&&(!DM.on||DM.team)&&G.sc.includes(+G.cfg.to-1))goldenGuns(G.cfg).filter(Boolean).forEach(Late.want);
@@ -381,19 +381,19 @@ function sendState(){net.state([Math.round(now()*10)/10,me.p.x,me.p.y-me.up,me.p
 /* ---------- loop ---------- */
 let last=0,acc=0,fpsN=0,fpsT=0,stepF=0,stepM=0,seenGap=1,netT=0,ping=0,frame=0;const vA=new V3(),vB=new V3();
 function simTick(dt){const freeze=G.st==='count',I=me.in;if(G.st==='end')return;
-  I.f=(K.f||0)-(K.b||0);I.s=(K.r||0)-(K.l||0);I.crouch=K.c?1:0;I.walk=K.w?1:0;I.jump=K.j&&RULE.bh&&(me.speed>2.6||!(I.f||I.s))||now()-jq<70?1:0;me.kk=S.knife;FINU.kme.value=+S.kfin;FINU.gme.value=+S.gfin;GAD.actor(me,dt);if(!me.dead){me.tick(dt,freeze);if(I.jumped){I.jumped=0;jq=0}if(me.land){SFX.land();V.landed(me.land);if(+S.cm)camD.v-=clamp(me.land*.07,0,.6);me.land=0}
+  I.f=(K.f||0)-(K.b||0);I.s=(K.r||0)-(K.l||0);I.crouch=K.c?1:0;I.walk=K.w?1:0;I.jump=K.j&&RULE.bh&&(me.speed>2.6||!(I.f||I.s))||now()-jq<70?1:0;me.kk=S.knife;FINU.kme.value=+S.kfin;FINU.gme.value=+S.gfin;GAD.actor(me,dt);if(!me.dead){me.tick(dt,freeze);if(I.jumped){I.jumped=0;jq=0}if(me.land){SFX.land(undefined,HEAR.foot(me.p));V.landed(me.land);if(+S.cm)camD.v-=clamp(me.land*.07,0,.6);me.land=0}
     if(me.kn===2){if(buf&&now()-buf<300)stab(0);else if(buf2&&now()-buf2<300)stab(1);}else if(me.kn){if(trig||buf&&now()-buf<200)stab(0);if(trig2||buf2&&now()-buf2<200)stab(1);if(kHit&&(kHit.t-=dt)<=0){const{h,first}=kHit;kHit=null;cutNow(h,first)}}
     else
     if(trig&&me.G.auto||buf&&now()-buf<110)tryFire();
     // an empty gun reloads by itself once its last shot has settled (a sniper's bolt has cycled) or it is back in the hands
     if(!me.kn&&me.ammo===0&&me.gapT<=0&&me.drawT<=0&&me.since>.15)reload();
     if(me.G.scope&&me.rezoom&&me.gapT<=0&&me.relT<=0&&!me.dead){me.zoom=me.rezoom;me.zoomT=0;me.rezoom=0;SFX.zoom()}
-    if(me.step-stepM>1.85){stepM=me.step;if(me.speed>3.1&&me.ground){SFX.step(null,.2);if(bot)DM.each(()=>{if(me.p.distanceTo(foe.p)<15)bot.hear(me.p)})}}if(me.step<stepM)stepM=0}
+    if(me.step-stepM>1.85){stepM=me.step;if(me.speed>3.1&&me.ground){SFX.step(null,.2,HEAR.foot(me.p));if(bot)DM.each(()=>{if(me.p.distanceTo(foe.p)<15)bot.hear(me.p)})}}if(me.step<stepM)stepM=0}
   if(fires)fires.tick(dt);GAD.tick(dt);if(G.st==='end')return;fire(dt);
   if(DM.on&&!DM.team)DM.tick(dt);
-  DM.each(q=>{if(bot){GAD.actor(foe,dt);bot.tick(dt,q?GAD.eyes(DM.target(q,dt)):GAD.eyes(),G.st==='live');if(G.st==='live')GAD.think(dt);if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.kn===1&&bot.cut)bot.cut(dt);if(foe.land){SFX.land(foe.p);foe.land=0}}}
+  DM.each(q=>{if(bot){GAD.actor(foe,dt);bot.tick(dt,q?GAD.eyes(DM.target(q,dt)):GAD.eyes(),G.st==='live');if(G.st==='live')GAD.think(dt);if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.kn===1&&bot.cut)bot.cut(dt);if(foe.land){SFX.land(foe.p,HEAR.foot(foe.p));foe.land=0}}}
   else if(net.live){GAD.actor(foe,dt,false);foe.pstep=foe.step;foe.since+=dt;foe.gapT=Math.max(0,foe.gapT-dt);foe.relT=Math.max(0,foe.relT-dt);if(foe.ground)foe.step+=foe.speed*dt}
-  if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15)}if(foe.step<stepF)stepF=0})}
+  if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15,HEAR.foot(foe.p))}if(foe.step<stepF)stepF=0})}
 function loop(t){requestAnimationFrame(loop);if(PIC.q.length||ENG.want)PIC.tick();Late.tick(t);prevTick();const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;Fan.tick(dt);run(dt)}
 function run(dt){if(REP.on)return REP.run(dt);const idle=G.pause&&!net.live&&G.on;if(!idle){edge(dt);REP.clock(dt)}
   if(G.on&&!idle){acc+=dt;while(acc>=TICK){simTick(TICK);acc-=TICK}G.t-=dt;clock(dt)}

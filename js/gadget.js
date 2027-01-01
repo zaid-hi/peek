@@ -159,7 +159,7 @@ function actor(a,dt,live=true){if(!on)return;const o=own(a);if(a.dead){hook[o]=t
   const M=MAPS[G.mapI],X=M.W/2-HALF,Z=M.L/2-HALF;if(Math.abs(a.p.x)>X){a.p.x=clamp(a.p.x,-X,X);a.v.x=0}if(Math.abs(a.p.z)>Z){a.p.z=clamp(a.p.z,-Z,Z);a.v.z=0}}
 function tick(dt){if(!on&&!REP.on)return;T+=dt;
   for(const L of[ice,webs])for(let i=L.length;i--;)if((L[i].t-=dt)<=0){W.scene.remove(L[i].m);if(L===ice)L[i].m.geometry.dispose();L.splice(i,1)}
-  for(const o of ALL4){const q=dec[o];if(!q)continue;const a=q.a;if((q.t-=dt)<=0||G.st==='count'){GAD.pop(o);continue}a.in.f=q.st>.3?0:1;a.in.s=0;a.in.jump=a.in.crouch=0;a.tick(dt,false);q.st=a.speed<1.2&&q.t<GSET.decoy.t-.5?q.st+dt:q.st>.3?q.st:0;if(a.step-q.sp>1.85){q.sp=a.step;if(!q.st)SFX.step(a.p,o?1.15:.5)}}
+  for(const o of ALL4){const q=dec[o];if(!q)continue;const a=q.a;if((q.t-=dt)<=0||G.st==='count'){GAD.pop(o);continue}a.in.f=q.st>.3?0:1;a.in.s=0;a.in.jump=a.in.crouch=0;a.tick(dt,false);q.st=a.speed<1.2&&q.t<GSET.decoy.t-.5?q.st+dt:q.st>.3?q.st:0;if(a.step-q.sp>1.85){q.sp=a.step;if(!q.st)SFX.step(a.p,o?1.15:.5,HEAR.foot(a.p))}}
   for(const q of[...rk]){q.q.copy(q.p);q.t+=dt;const L=GSET.rpg.v*(dt+Math.min(.15,q.late));q.late=0;const w=sweep(q.p,q.d,L,.04);if(REP.on){/* a clip has its own word for when it goes off */q.p.addScaledVector(q.d,Math.min(L,w));if(q.t>4){q.g.visible=false;rk=rk.filter(x=>x!==q)}continue}
     // online everybody's own page decides whether it met them, and says so
     let b=null,v=null;for(const o of net.live?rivals(q.o).filter(o=>!o):rivals(q.o)){const r=rayCaps(q.p,q.d,plainCaps(who(o)).map(c=>(c[7]+=.07,c)),(b?b.t:Math.min(L,w))+1e-3);if(r){b=r;v=who(o)}}const dc=hitDecoy(q.o,q.p,q.d,Math.min(L,w)+.05);
