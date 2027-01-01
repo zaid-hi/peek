@@ -35,7 +35,7 @@ const Party={
   },
   // somebody is back in the fight
   up(q,p){
-    q.remote.clear();q.a.spawn([S.prim,S.sec],...p);q.a.ar=armor()?100:0;q.a.hpSeen=100;q.a.hat=false;q.a.nade=0;
+    q.remote.clear();q.a.spawn([S.prim,S.sec],...p);q.a.ar=armor()?100:0;q.a.hpSeen=100;q.a.hat=false;q.a.nade=0;q.a.szT=q.a.blind=0;
     q.s.revive();q.s.helmet(armor());q.s.col.value.set(S.enemy);q.s.walk(q.a,.016);
     q.gap=1;q.step=0;if(q===DM.cur){seenGap=1;stepF=0}
   },
@@ -60,6 +60,7 @@ const Party={
     try{
       if(m.k==='dead')this.fell(q,m);
       else if(m.k==='h'){if(m.to===net.room.id&&!(DM.safe>0)){m.r=G.r;net.on.msg(m)}}
+      else if(m.k==='gd'){m.r=G.r;net.on.msg(m)}
       else if(['f','kn','rl'].includes(m.k))net.on.msg(m);
     }finally{DM.use(keep)}
   },
@@ -75,7 +76,7 @@ const Party={
       }
     }
     q.d++;
-    if(mine){DM.k++;if(!me.dead)DM.heal(me);RD.shots=RD.hits=0}
+    if(mine){DM.k++;GAD.earn(0);if(!me.dead)DM.heal(me);RD.shots=RD.hits=0}
     else{const by=DM.all.find(o=>o.id===m.by&&o.name&&o!==q);if(by)by.k++}
     DM.board();
   },
@@ -83,8 +84,8 @@ const Party={
   died(d,part,g){
     const q=DM.cur;
     net.tx({k:'dead',by:q.id,v:d.toArray(),p:part,g});
-    DM.d++;DM.rt=this.START;DM.killer=q;q.k++;rel=null;kHit=null;trig=trig2=false;
-    tipFor(q.name+' got you with the '+(Object.hasOwn(KNAME,g)?KNAME[g]:GUNS[g].n)+'.');DM.board();
+    DM.d++;DM.rt=this.START;GAD.earn(1);DM.killer=q;q.k++;rel=null;kHit=null;trig=trig2=false;
+    tipFor(q.name+' got you with the '+(Object.hasOwn(KNAME,g)?KNAME[g]:g==='g_rpg'?'RPG':GUNS[g].n)+'.');DM.board();
   },
   // time is up or somebody has enough kills. Guests wait for the host to say so
   end(){

@@ -37,8 +37,8 @@ const soak=(d,ratio,part,ar)=>{let h=d;if(ar>0&&part!=='leg'){h=d*ratio/2;const 
 const damage=(g,part,dist,armor=true)=>soak(rawDmg(g,part,dist),GUNS[g].arm,part,armor?100:0)[0];
 class Actor{
   constructor(){this.p=new V3();this.pp=new V3();this.v=new V3();this.in={f:0,s:0,jump:0,crouch:0,walk:0,fire:0};this.spawn(['ak','usp'],0,0,0)}
-  // lo: main gun and pistol. Slots are 0 main, 1 pistol, 2 knife, 3 molotov (nade: how many are left). kn: 0 gun, 1 knife, 2 molotov
-  spawn(lo,x,z,yaw){this.p.set(x,lift(x,z,HALF),z);this.pp.copy(this.p);this.v.set(0,0,0);this.yaw=yaw;this.pitch=0;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.kn=0;this.nade=1;this.ck=0;this.nx=[0,0,0,0];this.use(lo[0]?0:1);this.lastSlot=lo[0]?1:2;this.hp=this.ar=100;this.dead=false;this.cr=0;this.ground=true;this.gapT=0;this.relT=0;this.shot=0;this.since=9;this.zoom=this.rezoom=0;this.zoomT=9;this.tag=0;this.pen=0;this.tk=0;this.px=this.py=this.qx=this.qy=0;this.kx=this.ky=0;this.step=0;this.land=0;this.eyeY=EYE;this.drawT=.35;this.knT=0;this.up=this.pup=0;this.pcr=0;this.pstep=0;this.pkx=this.pky=0;/* power-ups (gadget.js): size, hold on the floor, web on the floor, seconds stuck, seconds flung */this.sz=this.grip=this.slow=1;this.root=this.fling=0}
+  // lo: main gun and pistol. Slots are 0 main, 1 pistol, 2 knife, 3 power-up (nade: how many uses are left). kn: 0 gun, 1 knife, 2 power-up
+  spawn(lo,x,z,yaw){this.p.set(x,lift(x,z,HALF),z);this.pp.copy(this.p);this.v.set(0,0,0);this.yaw=yaw;this.pitch=0;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.kn=0;this.nade=0;this.ck=0;this.nx=[0,0,0,0];this.use(lo[0]?0:1);this.lastSlot=lo[0]?1:2;this.hp=this.ar=100;this.dead=false;this.cr=0;this.ground=true;this.gapT=0;this.relT=0;this.shot=0;this.since=9;this.zoom=this.rezoom=0;this.zoomT=9;this.tag=0;this.pen=0;this.tk=0;this.px=this.py=this.qx=this.qy=0;this.kx=this.ky=0;this.step=0;this.land=0;this.eyeY=EYE;this.drawT=.35;this.knT=0;this.up=this.pup=0;this.pcr=0;this.pstep=0;this.pkx=this.pky=0;/* power-ups (gadget.js): size, hold on the floor, seconds with a web on the face, seconds flung */this.sz=this.grip=1;this.blind=this.fling=0}
   use(s){this.slot=s;this.kn=s>1?s-1:0;if(s<2){this.gi=s;this.g=this.lo[s];this.G=GUNS[this.g]}}
   give(lo){const s=this.slot,l=this.lastSlot;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.use(s<2&&!lo[s]?1:s);this.lastSlot=l;this.relT=0;this.drawT=.35;this.zoom=this.rezoom=0}
   get ammo(){return this.mags[this.gi]}
@@ -48,10 +48,10 @@ class Actor{
   get speed(){return Math.hypot(this.v.x,this.v.z)}
   eye(o=new V3(),k=1){return o.set(lerp(this.pp.x,this.p.x,k),lerp(this.pp.y-this.pup,this.p.y-this.up,k)+this.sz*lerp(EYE,EYEC,(c=>c*c*(3-2*c))(lerp(this.pcr,this.cr,k))),lerp(this.pp.z,this.p.z,k))}
   hits(x,y,z,h){const H=HALF*this.sz;for(const b of BOX)if(x+H>b.a[0]&&x-H<b.b[0]&&z+H>b.a[2]&&z-H<b.b[2]&&y+h>b.a[1]+1e-4&&y<b.b[1]-1e-4)return b;return null}
-  tick(dt,freeze){this.pp.copy(this.p);this.pup=this.up;this.up*=Math.exp(-dt*13);if(this.up<1e-4)this.up=0;this.pcr=this.cr;this.pstep=this.step;this.pkx=this.kx;this.pky=this.ky;this.knT-=dt;this.ck+=dt;const I=this.in,v=this.v,h=()=>this.sz*lerp(1.8,1.35,this.cr);if(this.root>0){this.root-=dt;freeze=true}this.fling-=dt;
+  tick(dt,freeze){this.pp.copy(this.p);this.pup=this.up;this.up*=Math.exp(-dt*13);if(this.up<1e-4)this.up=0;this.pcr=this.cr;this.pstep=this.step;this.pkx=this.kx;this.pky=this.ky;this.knT-=dt;this.ck+=dt;const I=this.in,v=this.v,h=()=>this.sz*lerp(1.8,1.35,this.cr);this.fling-=dt;
     const wantC=I.crouch?1:0;if(wantC>this.cr)this.cr=Math.min(1,this.cr+dt*7);else if(wantC<this.cr){const n=Math.max(0,this.cr-dt*6);if(!this.hits(this.p.x,this.p.y,this.p.z,this.sz*lerp(1.8,1.35,n)))this.cr=n}
     let f=I.f,s=I.s;if(freeze){f=s=0}const l=Math.hypot(f,s)||1,sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),wx=(-sy*f+cy*s)/l,wz=(-cy*f-sy*s)/l;
-    let max=this.zoom&&this.G.zrun?this.G.zrun:this.run;if(this.cr>.3)max*=.36;else if(I.walk)max*=.52;max*=this.slow*(1-.45*this.tag);this.tag=Math.max(0,this.tag-dt*2.2);if(!f&&!s)max=0;
+    let max=this.zoom&&this.G.zrun?this.G.zrun:this.run;if(this.cr>.3)max*=.36;else if(I.walk)max*=.52;max*=1-.45*this.tag;this.tag=Math.max(0,this.tag-dt*2.2);if(!f&&!s)max=0;
     // jumping on the moment you land keeps your speed, up to a limit
     if(this.ground&&I.jump&&!freeze){v.y=JUMP;this.ground=false;I.jumped=1;const sp=this.speed,m=RULE.bh?HOPMAX:this.run*1.1;if(sp>m){v.x*=m/sp;v.z*=m/sp}}
     if(this.ground){const sp=this.speed;if(sp>0){const c=Math.max(sp,2.03),n=Math.max(0,sp-c*5.2*this.grip*dt)/sp;v.x*=n;v.z*=n}}

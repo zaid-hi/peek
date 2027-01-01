@@ -30,7 +30,7 @@ function hook(){hooked=true;F=new Float32Array(N*W1);at=new Float64Array(N);
   {const f=P.die;P.die=function(...a){const i=on?0:slotOf(this),s=forced||seedN++;const e=i>0?log('B','die',a,{i,s}):null;const r=Math.random;Math.random=mulb(s);try{f.apply(this,a);if(e)e.f=snap(this.fall)}finally{Math.random=r}}}}
 function put1(o,a,i,k){const l=(x,y)=>x+(y-x)*k,tw=!i||bot;/* online the others are already in between */
   F[o]=tw?l(a.pp.x,a.p.x):a.p.x;F[o+1]=(tw?l(a.pp.y,a.p.y):a.p.y)-(a.up||0);F[o+2]=tw?l(a.pp.z,a.p.z):a.p.z;F[o+3]=a.yaw;F[o+4]=a.pitch;F[o+5]=a.cr;F[o+6]=a.v.x;F[o+7]=a.v.y;F[o+8]=a.v.z;
-  F[o+9]=(a.ground?1:0)|(a.dead?2:0)|a.kn<<2|(+a.zoom||0)<<4|(!i&&V.held?64:0)|(!i&&V.lookHold?128:0)|256;if(a.gad)F[o+9]+=GKEY.indexOf(a.gad)+1<<10;if(a.szT>0||a.sz<1)F[o+9]+=8192;if(a.root>0)F[o+9]+=16384;F[o+10]=Math.max(0,GID.indexOf(a.g));F[o+11]=Math.max(0,KID.indexOf(a.kk));F[o+12]=a.ammo||0;F[o+13]=a.relT;F[o+14]=a.gapT;F[o+15]=a.since;F[o+16]=a.step;F[o+17]=net.live&&i?a.hpSeen??a.hp:a.hp;F[o+18]=a.ar||0}
+  F[o+9]=(a.ground?1:0)|(a.dead?2:0)|a.kn<<2|(+a.zoom||0)<<4|(!i&&V.held?64:0)|(!i&&V.lookHold?128:0)|256;if(a.gad)F[o+9]+=GKEY.indexOf(a.gad)+1<<10;if(a.szT>0||a.sz<1)F[o+9]+=8192;if(a.blind>0)F[o+9]+=16384;F[o+10]=Math.max(0,GID.indexOf(a.g));F[o+11]=Math.max(0,KID.indexOf(a.kk));F[o+12]=a.ammo||0;F[o+13]=a.relT;F[o+14]=a.gapT;F[o+15]=a.since;F[o+16]=a.step;F[o+17]=net.live&&i?a.hpSeen??a.hp:a.hp;F[o+18]=a.ar||0}
 const others=()=>DM.on?DM.all.map(q=>q.name?q.a:null):[foe];
 function frame1(k,fol){const j=fn%N,o=j*W1;F.fill(0,o,o+W1);const c=cam.position,r=cam.rotation;F[o]=c.x;F[o+1]=c.y;F[o+2]=c.z;F[o+3]=r.x;F[o+4]=r.y;F[o+5]=r.z;F[o+6]=cam.fov;put1(o+CAM,me,0,k);if(fol)F[o+CAM+9]+=512;/* you were down and watched through your teammate's eyes */others().forEach((a,i)=>a&&put1(o+CAM+ACT*(i+1),a,i+1,k));at[j]=TM;fn++;lastT=TM;dirty=false}
 const first=()=>fn?at[fn>N?fn%N:0]:0;
@@ -78,7 +78,7 @@ const mix=(D,a,b,k,o)=>D[a+o]+(D[b+o]-D[a+o])*k,turn1=(D,a,b,k,o)=>D[a+o]+wrap(D
 // everybody where they were at time t
 function pose(t){const D=c.D,j=find(t),n=Math.min(c.n-1,j+1),k=n>j?clamp((t-c.t[j])/(c.t[n]-c.t[j]||1),0,1):0;
   for(let i=0;i<4;i++){if(!A[i])continue;const a=A[i],x=j*W1+CAM+ACT*i,y=n*W1+CAM+ACT*i;a.on=!!(D[x+9]&256);if(!a.on)continue;const far=!(D[y+9]&256)||Math.hypot(D[x]-D[y],D[x+2]-D[y+2])>1.5||isDead(j,i)!==isDead(n,i),q=far?0:k,f=D[x+9],l=o=>mix(D,x,y,q,o);
-    a.pp.copy(a.p);a.p.set(l(0),l(1),l(2));a.yaw=turn1(D,x,y,q,3);a.pitch=l(4);a.cr=a.pcr=l(5);a.v.set(l(6),l(7),l(8));a.up=a.pup=0;a.ground=!!(f&1);a.dead=!!(f&2);a.kn=f>>2&3;a.zoom=f>>4&3;a.held=!!(f&64);a.lh=!!(f&128);a.fol=!!(f&512);a.gad=GKEY[(f>>10&7)-1]||'';a.nade=1;a.sz=f&8192?GSET.shrink.s:1;a.root=f&16384?1:0;a.g=GID[D[x+10]]||'ak';a.G=GUNS[a.g];a.gi=0;a.lo=[a.g,'usp'];a.kk=KID[D[x+11]]||'fly';a.mags=[D[x+12],0];
+    a.pp.copy(a.p);a.p.set(l(0),l(1),l(2));a.yaw=turn1(D,x,y,q,3);a.pitch=l(4);a.cr=a.pcr=l(5);a.v.set(l(6),l(7),l(8));a.up=a.pup=0;a.ground=!!(f&1);a.dead=!!(f&2);a.kn=f>>2&3;a.zoom=f>>4&3;a.held=!!(f&64);a.lh=!!(f&128);a.fol=!!(f&512);a.gad=GKEY[(f>>10&7)-1]||'';a.nade=1;a.sz=f&8192?GSET.shrink.s:1;a.blind=f&16384?1:0;a.g=GID[D[x+10]]||'ak';a.G=GUNS[a.g];a.gi=0;a.lo=[a.g,'usp'];a.kk=KID[D[x+11]]||'fly';a.mags=[D[x+12],0];
     const dt=k*(c.t[n]-c.t[j]);a.relT=D[x+13]>0?Math.max(.001,D[x+13]-dt):0;a.gapT=D[x+14]-dt;a.since=D[x+15]+dt;const s0=D[x+16],s1=D[y+16];a.step=a.pstep=s1>=s0?s0+(s1-s0)*q:s0;a.hp=D[x+17];a.ar=D[x+18]}
   return[j,n,k]}
 const eyeCam=()=>view1&&A[view1]&&A[view1].on;

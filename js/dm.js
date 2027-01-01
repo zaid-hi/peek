@@ -17,8 +17,8 @@ const DM={on:false,ffa:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:
   // out of everybody's sight first, then as far from them as possible
   spot(who){const g=field(MAPS[G.mapI]).g,L=this.living(who),e=new V3(),y=new V3();const M=MAPS[G.mapI],far=Math.max(14,M.W*.65);let b=M.spawn,bs=-1e9;for(let n=0;n<200;n++){const i=Math.floor(Math.random()*g.f.length);if(g.f[i])continue;const[x,z]=g.at(i),h=g.y[i];if(fires&&fires.near(x,z,2.5))continue;let s=far,see=0;for(const a of L){s=Math.min(s,Math.hypot(a.p.x-x,a.p.z-z));if(clear(a.eye(y),e.set(x,h+1.65,z))||clear(y,e.set(x,h+1,z))||clear(y,e.set(x,h+.4,z)))/* worse if they are looking that way */see+=Math.abs(wrap(Math.atan2(a.p.x-x,a.p.z-z)-a.yaw))<1.15?2:1}if(s<4)see++;s+=Math.random()*2-see*20;if(s>bs){bs=s;b=[x,z]}if(n>50&&bs>8)break}return b},
   place(a,lo,at){const[x,z]=at||this.spot(a);a.spawn(lo,x,z,Math.atan2(x,z));a.ar=armor()?100:0;a.hat=false},
-  mine(at){this.place(me,loadout(2*this.life++,S.prim,S.sec),at);this.safe=1.2;this.killer=null;me.in.jump=0;if(+G.cfg.hs||this.ffa)me.nade=0;if(+S.ch)K.c=0;buf=buf2=0;rel=null;kHit=null;combo=0;stepM=0;hurtA=dirA=0;G.ks=0;RD.shots=RD.hits=RD.took=RD.dealt=0;V.held=false;V.show(me.g);if(this.ffa)net.tx({k:'up',p:[me.p.x,me.p.z,me.yaw]})},
-  back(q){const R=l=>{l=Late.some(l);return l[Math.floor(Math.random()*l.length)]},any=()=>loadout(2*Math.floor(Math.random()*999),R(PRIM),R(SEC));let lo=any();/* with a random gun for everybody: one that is here */for(let i=0;i<20&&!lo.every(k=>!k||Late.fit(k));i++)lo=any();this.place(q.a,lo);if(G.cfg.mode==='snipe')q.a.give([R(['awp','scout']),q.a.lo[1]]);q.a.nade=0;/* effect knives share one colour, so only one of the three may carry one */q.a.kk=R(q.i?KID.filter(k=>!LUX[k]):KID);if(LUX[q.a.kk])luxPaint('foe',q.a.kk,0);q.s.col.value.set(S.enemy);q.a.kcn=q.a.ktr=-1;q.s.revive();q.s.helmet(armor());q.s.walk(q.a,.016);q.bot.reset(1);this.forget(q.bot);q.tg=null;q.tT=0;q.gap=1;if(q===this.cur)seenGap=1},
+  mine(at){const left=me.nade;this.place(me,loadout(2*this.life++,S.prim,S.sec),at);this.safe=1.2;this.killer=null;me.in.jump=0;if(+S.ch)K.c=0;buf=buf2=0;rel=null;kHit=null;combo=0;stepM=0;hurtA=dirA=0;G.ks=0;RD.shots=RD.hits=RD.took=RD.dealt=0;V.held=false;V.show(me.g);if(this.ffa)net.tx({k:'up',p:[me.p.x,me.p.z,me.yaw]});GAD.again(left)},
+  back(q){const left=q.a.nade,R=l=>{l=Late.some(l);return l[Math.floor(Math.random()*l.length)]},any=()=>loadout(2*Math.floor(Math.random()*999),R(PRIM),R(SEC));let lo=any();/* with a random gun for everybody: one that is here */for(let i=0;i<20&&!lo.every(k=>!k||Late.fit(k));i++)lo=any();this.place(q.a,lo);if(G.cfg.mode==='snipe')q.a.give([R(['awp','scout']),q.a.lo[1]]);GAD.arm(q.a,left);/* effect knives share one colour, so only one of the three may carry one */q.a.kk=R(q.i?KID.filter(k=>!LUX[k]):KID);if(LUX[q.a.kk])luxPaint('foe',q.a.kk,0);q.s.col.value.set(S.enemy);q.a.kcn=q.a.ktr=-1;q.s.revive();q.s.helmet(armor());q.s.walk(q.a,.016);q.bot.reset(1);this.forget(q.bot);q.tg=null;q.tT=0;q.gap=1;if(q===this.cur)seenGap=1},
   // it has no idea where anybody is: every place is as likely as the next
   forget(b){b.see=false;b.seen=b.lost=0;b.aimAt=undefined;b.last=null;b.pl=null;b.path=[];b.ang=-1;for(let k=0;k<b.F.n;k++)b.b[k]=Math.random();let s=0;for(const v of b.b)s+=v;for(let k=0;k<b.F.n;k++)b.b[k]/=s;b.top()},
   heal(a){a.hp=Math.min(100,a.hp+this.HEAL);if(armor())a.ar=Math.min(100,a.ar+this.HEAL);if(a.relT<=0&&a.gi!==undefined)a.mags[a.gi]=a.G.mag},
@@ -31,15 +31,15 @@ const DM={on:false,ffa:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:
   // one of the three fires: the nearest body in the way takes it, yours or anybody's
   shoot(){const s=this.cur,a=s.a;if(!a.canFire())return;const zm=+a.zoom,d=a.shoot(),o=a.eye(),wd=cast(o,d,200),wb=hitInfo.b,ax=hitInfo.ax,sg=hitInfo.s;let h=null,v=null;
     for(const t of this.living(a)){const r=rayCaps(o,d,plainCaps(t),h?h.t:wd);if(r){h=r;v=t}}
-    const end=o.clone().addScaledVector(d,h?h.t:wd);foeShot(end,!h&&wb,ax,sg);for(const q of this.all)if(q!==s&&!q.a.dead)q.bot.hear(a.p,q.a===v);
+    const dc=GAD.hitDecoy(GAD.own(a),o,d,h?h.t:wd);if(dc)h=null;const end=o.clone().addScaledVector(d,dc||(h?h.t:wd));foeShot(end,!h&&!dc&&wb,ax,sg);if(dc)GAD.popped(GAD.hitO,a);for(const q of this.all)if(q!==s&&!q.a.dead)q.bot.hear(a.p,q.a===v);
     if(!h||G.st!=='live'||v===me&&this.safe>0)return;const hm=h.part==='head'&&v.ar>0,dm=+G.cfg.hs?(h.part==='head'?100:0):wear(v,rawDmg(a.g,h.part,h.t),a.G.arm,h.part);if(!dm)return;if(v===me){hurtMe(dm,d,h.part,a.g,zm===0);return}this.take(v,dm,d,end,h.part,a.g,GUNS[a.g].c==='sniper'&&!zm,hm)},
   // one of the three hits another, with a bullet or a knife. g: with what, end: where, hm: on the helmet
   take(v,dm,d,end,part,g,ns,hm=false){const s=this.cur,q=this.all.find(q=>q.a===v);v.hp-=dm;v.tag=Math.min(1,v.tag+.5);q.s.flinch(part,d);ju.blood(end,d,part==='head'?1:0,dm,hm);if(hm)ju.sparks(end,d);if(v.hp<=0)ju.blood(end,d,2,dm,hm);if(v.hp>0){if(!GUNS[g])q.bot.hear(s.a.p,true);return}
     v.dead=true;SFX.hush(q.who);q.s.die(v.v,d,part,PUSH[g]||1);ju.feed(s.name,g,q.name,part==='head',0,'',ns);this.fell(q);s.k++;this.heal(s.a);this.board()},
   fell(q){q.d++;q.rt=1.4+Math.random()*1.2},
   // called by finish(): 0 you got the one in foe, 1 you died
-  score(w){if(w===0){this.fell(this.cur);this.k++;if(!me.dead)this.heal(me);RD.shots=RD.hits=0}
-    else{this.d++;this.rt=1.7;const own=RD.by==='self';this.killer=own?null:this.cur;if(!own){this.cur.k++;this.heal(this.cur.a)}rel=null;kHit=null;trig=trig2=false;tipFor(own?'You burned in your own fire.':this.cur.name+' got you with the '+(RD.by==='knife'||RD.by==='back'?KNAME[this.cur.a.kk]:this.cur.a.G.n)+'.')}this.board()},
+  score(w){GAD.earn(w);if(w===0){this.fell(this.cur);this.k++;if(!me.dead)this.heal(me);RD.shots=RD.hits=0}
+    else{this.d++;this.rt=1.7;const own=RD.by==='self';this.killer=own?null:this.cur;if(!own){this.cur.k++;this.heal(this.cur.a)}rel=null;kHit=null;trig=trig2=false;tipFor(own?'You blew yourself up.':this.cur.name+' got you with the '+(RD.by==='boom'?'RPG':RD.by==='knife'||RD.by==='back'?KNAME[this.cur.a.kk]:this.cur.a.G.n)+'.')}this.board()},
   rank(){return[{name:'You',k:this.k,d:this.d,me:1},...this.all.filter(q=>q.name)].sort((a,b)=>b.k-a.k||a.d-b.d)},
   board(){const r=this.rank(),o=r.find(q=>!q.me);if(!o)return;G.sc=[this.k,o.k];put('#n1',o.name);$('#lead').replaceChildren(...r.map(q=>{const l=document.createElement('li'),b=document.createElement('b');l.textContent=q.name;b.textContent=q.k;l.append(b);if(q.me)l.className='me';return l}));if(G.st==='live'&&r[0].k>=+G.cfg.dk)this.ffa?Party.end():this.end()},
   title(){const L=this.all.filter(q=>q.name),i=L.filter(q=>q.k>this.k||q.k===this.k&&q.d<this.d).length;return i?'You came '+(i===L.length?'last':['','second','third'][i]):L.some(q=>q.k===this.k&&q.d===this.d)?'You tied for first':'You won the '+(this.ffa?'free for all':'deathmatch')},
@@ -127,7 +127,7 @@ const Teams={
         }
         this.status();this.judge();
       }else if(m.k==='h'&&m.to===net.room.id&&!DM.ally(q)&&!DM.safe)net.on.msg(m);
-      else if(['f','kn','rl'].includes(m.k))net.on.msg(m);
+      else if(['f','kn','rl','gd'].includes(m.k))net.on.msg(m);
     }finally{DM.use(keep)}
   },
   died(d,part,g){
