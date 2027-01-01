@@ -168,7 +168,7 @@ function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;if(following(
   foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());const tint=Fan.tint(foe.g,'foe');if(!foe.G.quiet)fx.flashFoe(m,tint);fx.tracer(m,end,.016,tint);SFX.shot(foe.g,m,foe.eye(new V3()));if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
 
 /* ---------- rounds ---------- */
-function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T['#n1']=undefined;played(cfg);G.lap=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(page==='kit')kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');if(big||net.room)DM.models();GAD.start(cfg);for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room&&!cfg.ffa?6:big||cfg.ffa?3:0),cfg.range);
+function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T['#n1']=undefined;played(cfg);G.lap=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(page==='kit')kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');if(big||net.room)DM.models();GAD.start(cfg);for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(net.room&&!cfg.ffa?+cfg.map+6:big||cfg.ffa?bigOf(cfg.map):+cfg.map,cfg.range);
   if(net.room)net.room.shift=net.room.readyMask=0;
   if(net.room&&cfg.ffa){Party.start();round(0);Party.begin();return}
   if(net.room){Teams.start();round(0);return}
@@ -244,7 +244,8 @@ const Votes={
   rows:[],
   reset(){this.rows=[];$('#votes').hidden=true},
   active(){return net.live&&G.on&&G.lap&&G.cfg.ballot},
-  maps(){return net.room&&!G.cfg.ffa?ARENAS.slice(0,3):ARENAS},
+  // only arenas every page in the match has
+  maps(){const n=net.arenas;return(net.room&&!G.cfg.ffa?ARENAS.slice(0,3):ARENAS).filter(v=>v<n)},
   modes:['own','pistol','snipe','mix'],
   clean(v){
     if(!v)return null;
@@ -621,7 +622,7 @@ document.querySelectorAll('.rule button').forEach(b=>b.onclick=()=>go('rules'));
 $('#replay').onclick=()=>{if(inRoom()||S.last&&S.last!=='bot'){go('friend');return}tab='bot';begin(cfg())};$('#hbot').onclick=()=>go('bot');$('#hfriend').onclick=()=>go('friend');$('#hleave').onclick=()=>$('#leave').click();
 const begin=c=>{net.leave();enter(()=>startMatch(c),c)};
 $('#play').onclick=()=>begin(cfg());$('#range').onclick=()=>begin({...cfg(),dm:0,range:1,mode:'own',map:1,hs:0});
-$('#begin').onclick=()=>{if(!net.live||!net.isHost)return;const c=cfg(),old=!c.ffa&&c.map>=net.maps;if(old)c.map=0;const og=!c.gad;enter(()=>{net.tx({k:'go',c});startMatch(c);if(old)tipFor('Your friend has an older page without that arena, so this is Courtyard. Reloading their page fixes it.');else if(og)tipFor('Your friend has an older page without power-ups, so this match has none. Reloading their page fixes it.')},c)};
+$('#begin').onclick=()=>{if(!net.live||!net.isHost)return;const c=cfg(),old=c.map>=net.arenas;if(old)c.map=0;const og=!c.gad;enter(()=>{net.tx({k:'go',c});startMatch(c);if(old)tipFor((net.room?'A friend has':'Your friend has')+' an older page without that arena, so this is Courtyard. Reloading their page fixes it.');else if(og)tipFor('Your friend has an older page without power-ups, so this match has none. Reloading their page fixes it.')},c)};
 $('#swapLobby').onclick=()=>{
   const room=net.room;
   if(G.on||!net.isHost||!net.live||!room||room.ffa)return;

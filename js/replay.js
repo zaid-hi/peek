@@ -35,7 +35,7 @@ function put1(o,a,i,k){const l=(x,y)=>x+(y-x)*k,tw=!i||bot;/* online the others 
   F[o]=tw?l(a.pp.x,a.p.x):a.p.x;F[o+1]=(tw?l(a.pp.y,a.p.y):a.p.y)-(a.up||0);F[o+2]=tw?l(a.pp.z,a.p.z):a.p.z;F[o+3]=a.yaw;F[o+4]=a.pitch;F[o+5]=a.cr;F[o+6]=a.v.x;F[o+7]=a.v.y;F[o+8]=a.v.z;
   F[o+9]=(a.ground?1:0)|(a.dead?2:0)|a.kn<<2|(+a.zoom||0)<<4|(!i&&V.held?64:0)|(!i&&V.lookHold?128:0)|256;if(a.gad)F[o+9]+=GKEY.indexOf(a.gad)+1<<10;if(a.szT>0||a.sz<1)F[o+9]+=8192;if(a.blind>0)F[o+9]+=16384;F[o+10]=Math.max(0,GID.indexOf(a.g));F[o+11]=Math.max(0,KID.indexOf(a.kk));F[o+12]=a.ammo||0;F[o+13]=a.relT;F[o+14]=a.gapT;F[o+15]=a.since;F[o+16]=a.step;F[o+17]=net.live&&i?a.hpSeen??a.hp:a.hp;F[o+18]=a.ar||0}
 const others=()=>DM.on?DM.all.map(q=>q.name?q.a:null):[foe];
-function frame1(k,fol){const j=fn%N,o=j*W1;F.fill(0,o,o+W1);const c=cam.position,r=cam.rotation;F[o]=c.x;F[o+1]=c.y;F[o+2]=c.z;F[o+3]=r.x;F[o+4]=r.y;F[o+5]=r.z;F[o+6]=cam.fov;put1(o+CAM,me,0,k);if(fol)F[o+CAM+9]+=512;/* you were down and watched through your teammate's eyes */others().forEach((a,i)=>a&&put1(o+CAM+ACT*(i+1),a,i+1,k));at[j]=TM;fn++;lastT=TM;dirty=false}
+function frame1(k,fol){const j=fn%N,o=j*W1;F.fill(0,o,o+W1);const c=cam.position,r=cam.rotation;F[o]=c.x;F[o+1]=c.y;F[o+2]=c.z;F[o+3]=r.x;F[o+4]=r.y;F[o+5]=r.z;F[o+6]=cam.fov;put1(o+CAM,me,0,k);if(fol)F[o+CAM+9]+=512;/* you were down and watched through your teammate's eyes */const w=fol?DM.all[2].a:me;if(!w.dead&&V.name===V.want(w))F[o+CAM+9]+=V.move<<15;/* which draw or inspect your hands were at */others().forEach((a,i)=>a&&put1(o+CAM+ACT*(i+1),a,i+1,k));at[j]=TM;fn++;lastT=TM;dirty=false}
 const first=()=>fn?at[fn>N?fn%N:0]:0;
 
 /* ---------- which part is a clip ---------- */
@@ -86,9 +86,14 @@ function pose(t){const D=c.D,j=find(t),n=Math.min(c.n-1,j+1),k=n>j?clamp((t-c.t[
     a.pp.copy(a.p);a.p.set(l(0),l(1),l(2));a.yaw=turn1(D,x,y,q,3);a.pitch=l(4);a.cr=a.pcr=l(5);a.v.set(l(6),l(7),l(8));a.up=a.pup=0;a.ground=!!(f&1);a.dead=!!(f&2);a.kn=f>>2&3;a.zoom=f>>4&3;a.held=!!(f&64);a.lh=!!(f&128);a.fol=!!(f&512);a.gad=GKEY[(f>>10&7)-1]||'';a.nade=1;a.sz=f&8192?GSET.shrink.s:1;a.blind=f&16384?1:0;a.g=GID[D[x+10]]||'ak';a.G=GUNS[a.g];a.gi=0;a.lo=[a.g,'usp'];a.kk=KID[D[x+11]]||'fly';a.mags=[D[x+12],0];
     const dt=k*(c.t[n]-c.t[j]);a.relT=D[x+13]>0?Math.max(.001,D[x+13]-dt):0;a.gapT=D[x+14]-dt;a.since=D[x+15]+dt;const s0=D[x+16],s1=D[y+16];a.step=a.pstep=s1>=s0?s0+(s1-s0)*q:s0;a.hp=D[x+17];a.ar=D[x+18]}
   return[j,n,k]}
+let inEv=null;// when the thing happened that is being played
 const eyeCam=()=>view1&&A[view1]&&A[view1].on;
 const whoOf=w=>w===3?2:w===4?3:1,wOf=i=>[0,1,3,4][i];
 const chestOf=i=>A[i].p.clone().setY(A[i].p.y+1.2);
+// which draw or inspect it was, when the hands start one: as it was in the match. Older links do not say, and nobody saw the hands of the others: then always the same one, worked out from how many changes of weapon and inspects are still to come
+function pick1(a){const j=find(pt),D=c.D,at=i=>i*W1+CAM+ACT*view1;/* a key is pressed between two pictures: the next one shows what it did */let k=j;if(inEv!==null){k=find(inEv);while(k<c.n-1&&c.t[k]<=inEv+5e-4)k++}if(!view1)for(let i=k;i<c.n&&c.t[i]<=c.t[k]+.12;i++){const m=D[at(i)+9]>>15&3;if(m&&m<=a.length)return a[m-1]}
+  let n=0;for(let i=j+1;i<c.n;i++){const x=at(i),y=at(i-1);if((D[x+9]&12)!==(D[y+9]&12)||D[x+10]!==D[y+10]||D[x+11]!==D[y+11])n++}
+  let l=0;if(inEv!==null)for(let i=ei;i<c.E.length;i++)if(c.E[i].n==='look')l++;/* one change to the knife and one away from it, so this takes turns */return a[(n>>1)+l&1]||a[0]}
 // one thing that happened. In the eyes of somebody else, what was yours is theirs and the other way round
 function doEv(e){const v=eyeCam()?view1:0,i=whoOf(e.w),a=e.a.map(copy),n=e.n;
   if(e.k==='B'){const s=B[e.i];if(!s)return;if(n==='die'){forced=e.s;dieT[e.i]=e.t;try{s.die(...a)}finally{forced=0}}else s[n](...a);if(e.f)lay(s.fall,e.f);if(v===e.i){if(n==='slash')V.attack(a[0]);if(n==='flinch'&&!quiet){SFX.hurt(a[0]==='head');hurtA=Math.min(1,hurtA+.6)}}return}
@@ -105,7 +110,7 @@ function doEv(e){const v=eyeCam()?view1:0,i=whoOf(e.w),a=e.a.map(copy),n=e.n;
     if(quiet)return;SFX.who=e.w;
     if(v){if(['dry','hit','kill','hurt','zoom','pin','sizzle','cut'].includes(n))return;if(n==='hush'){SFX.hush(a[0]===wOf(v)?0:a[0]===0?wOf(v):a[0]);return}if(p!==undefined){if(theirs&&i===v)a[p]=undefined;else if(!theirs){if(n==='draw')return;a[p]=chestOf(0);SFX.who=wOf(v);if(n==='step')a[1]=1.15}}}
     if(n==='hurt')hurtA=Math.min(1,hurtA+.55);SFX[n]&&SFX[n](...a)}}
-const run1=t=>{while(ei<c.E.length&&c.E[ei].t<=t)doEv(c.E[ei++])};
+const run1=t=>{try{while(ei<c.E.length&&c.E[ei].t<=t){inEv=c.E[ei].t;doEv(c.E[ei++])}}finally{inEv=null}};
 function bodies(dt,j){for(let i=0;i<4;i++){const s=B[i],a=A[i];if(!s)continue;if(s.fall&&!a.dead&&pt-dieT[i]>.1){s.revive();s.helmet(c.arm)}s.root.visible=a.on&&i!==view1&&!(i===3&&!view1&&A[0].fol)&&(!a.dead||!!s.fall);if(!a.on)continue;if(s.fall)s.drop(dt);else if(!a.dead)s.walk(a,dt)}}
 function step(dt){pt=Math.min(c.e,pt+dt);pose(pt);V.held=A[view1].held;V.lookHold=A[view1].lh;run1(pt);if(fires)fires.tick(dt);GAD.tick(dt);bodies(dt)}
 // jumping to a moment. What stays behind (bodies, holes, stains, fires) is worked out from the start of the round, the last half second is played without sound
@@ -199,7 +204,7 @@ addEventListener('keydown',e=>{
   // the mouse is free (paused, or on the result page): the key still saves, and the page does not reload
   if(!V||!G.on||locked&&G.st!=='end'||e.ctrlKey||e.metaKey||e.altKey||!$('#bset').hidden||BIND.of(e.code)!=='clip'||e.target.closest&&e.target.closest('input'))return;e.preventDefault();if(!e.repeat)save1()},true);
 wire();
-return{ch:chOf,get on(){return on},get can(){return armed&&!!(pend?!pend.keep:last&&!last.kept)},clock(dt){if(armed)TM+=dt},rec,cross:cross1,run:run2,save:save1,open,show,close,
+return{ch:chOf,get on(){return on},get can(){return armed&&!!(pend?!pend.keep:last&&!last.kept)},clock(dt){if(armed)TM+=dt},rec,cross:cross1,pick:pick1,run:run2,save:save1,open,show,close,
   begin(){close(true);if(!hooked)hook();if(last&&!last.kept)last=null;pend=seg=null;prev=cnt='';pr=-1;wish=dead0=false;ev=[];fn=0;lastT=-9;last=null;armed=true;ui()},
   halt(){close(true);if(armed)settle();armed=false;ui()},
   // your own body falls in a clip as it did in the match

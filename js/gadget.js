@@ -156,7 +156,9 @@ function actor(a,dt,live=true){if(!on)return;const o=own(a);if(a.dead){hook[o]=t
     else{const k=Math.min(1,dt*8);a.v.x+=(x/l*C.v-a.v.x)*k;a.v.y+=(y/l*C.v-a.v.y)*k+GRAV*dt;a.v.z+=(z/l*C.v-a.v.z)*k;if(a.ground&&y>.3){a.v.y=Math.max(a.v.y,3);a.ground=false}a.fling=.5}}
   if(a.over){a.v.x=a.over.x;a.v.z=a.over.z;if((a.over.t-=dt)<=0||a.ground)a.over=null}
   // nobody leaves the arena over the top
-  const M=MAPS[G.mapI],X=M.W/2-HALF,Z=M.L/2-HALF;if(Math.abs(a.p.x)>X){a.p.x=clamp(a.p.x,-X,X);a.v.x=0}if(Math.abs(a.p.z)>Z){a.p.z=clamp(a.p.z,-Z,Z);a.v.z=0}}
+  const M=MAPS[G.mapI],X=M.W/2-HALF,Z=M.L/2-HALF;if(Math.abs(a.p.x)>X){a.p.x=clamp(a.p.x,-X,X);a.v.x=0}if(Math.abs(a.p.z)>Z){a.p.z=clamp(a.p.z,-Z,Z);a.v.z=0}
+  // nor onto something nobody is meant to stand on, like the bridge in Underpass: lid is as high as feet go there, and a rocket jump stops rising at it
+  if(a.p.y>M.lid){a.p.y=M.lid;if(a.v.y>0)a.v.y=0}}
 function tick(dt){if(!on&&!REP.on)return;T+=dt;
   for(const L of[ice,webs])for(let i=L.length;i--;)if((L[i].t-=dt)<=0){W.scene.remove(L[i].m);if(L===ice)L[i].m.geometry.dispose();L.splice(i,1)}
   for(const o of ALL4){const q=dec[o];if(!q)continue;const a=q.a;if((q.t-=dt)<=0||G.st==='count'){GAD.pop(o);continue}a.in.f=q.st>.3?0:1;a.in.s=0;a.in.jump=a.in.crouch=0;a.tick(dt,false);q.st=a.speed<1.2&&q.t<GSET.decoy.t-.5?q.st+dt:q.st>.3?q.st:0;if(a.step-q.sp>1.85){q.sp=a.step;if(!q.st)SFX.step(a.p,o?1.15:.5,HEAR.foot(a.p))}}

@@ -37,7 +37,7 @@ const Late=(()=>{const ALL=!Load.P||Load.all,fitted=new Set(),J={},WEP=[...Objec
  // what the others say while you wait for a match that has begun is kept, apart from what only counts at that moment
  const hold=(m,f)=>{if(!tok)return false;if(['round','end','dead','deal','up','clock','re','gd'].includes(m.k)&&q.length<400)q.push(f);return true};
  // ---- everything else, quietly
- const DECK=[S.prim,S.sec,'awp','deagle','m4','glock','m4s','mp9','p250','scout','p90'],MAPQ=[0,1,2,9,10,11];
+ const DECK=[S.prim,S.sec,'awp','deagle','m4','glock','m4s','mp9','p250','scout','p90'],MAPQ=ARENAS;
  function start(){SFX.load();if(ALL)return;for(const k of WEP)if(Kit.here(k))fitted.add(k);PIC.mine();
   Load.rest(['fine','snd2',piece(DECK[0]),piece(DECK[1]),...DECK.slice(2).map(piece),...MAPQ.flatMap(Load.parts),...Object.keys(LUX).map(piece)],()=>net.live&&G.on)}
  // one at a time what has arrived is got ready: weapons in the menu, between rounds and while you are down, arenas only in the menu
