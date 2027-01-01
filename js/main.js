@@ -481,7 +481,7 @@ function modes(){
   const room=tab==='friend'&&net.room,ffa=!!room&&room.ffa,xl=room&&!ffa;
   for(const btn of document.querySelectorAll('[data-key=map] button'))if(+btn.dataset.v>=9)btn.hidden=!!xl;
   if(xl&&+S.map>=9){S.map=0;if(!G.on)menuMap(0)}
-  $("#arenaLabel").textContent=xl?"XL arena":"Arena";$('#rmrow').hidden=!room;const d=S.gm==='dm'&&tab==='bot'||ffa;$('#gmrow').hidden=tab!=='bot';$('#torow').hidden=d;$('#dkrow').hidden=!d;$('#lvn').textContent=d?'Opponents':'Opponent';$('#play').textContent=d?'Start deathmatch':'Start duel'}
+  $("#arenaLabel").textContent=xl?"XL arena":"Arena";$('#rmrow').hidden=!room||!net.isHost;const d=S.gm==='dm'&&tab==='bot'||ffa;$('#gmrow').hidden=tab!=='bot';$('#torow').hidden=d;$('#dkrow').hidden=!d;$('#lvn').textContent=d?'Opponents':'Opponent';$('#play').textContent=d?'Start deathmatch':'Start duel'}
 function segs(){kname();modes();$('#rfin').hidden=!!LUX[S.knife];$('#rglow').hidden=!LUX[S.knife];$('#rkct').hidden=S.knife==='ovr';document.querySelectorAll('.seg').forEach(g=>{const k=g.dataset.key;g.querySelectorAll('button').forEach(b=>{const on=String(S[k])===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})})}
 document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.key,v=b.dataset.v;S[k]=typeof DEF[k]==='number'?+v:v;save();if(k==='rm'&&net.room&&net.isHost&&!G.on){net.room.ffa=v==='ffa';net.room.roster()}segs();if(k==='knife')$(LUX[v]?'#rglow':'#rfin').scrollIntoView({block:'nearest'});
   if(k==='map'&&!G.on){menuMap(+v);/* a friend's page can fetch it already */if(net.room&&net.isHost)net.room.roster();else sayLo()}if(['prim','sec','knife','kfin','kglow','gfin','kct','ktr'].includes(k)){startShow(k==='kfin'||k==='kglow'||k==='kct'||k==='ktr'?'knife':k==='gfin'?(showing==='sec'?'sec':'prim'):k);stats();if(k==='kfin'||k==='kglow'||k==='gfin')PIC.again($('#kit'));if(k==='ktr')showCut=3;ENG.look();if(k==='prim'||k==='sec')sayLo()}if(k==='enemy'){if(DM.on)DM.each(q=>{if(!DM.ally(q))foeS.col.value.set(v)});else foeS.col.value.set(v);document.documentElement.style.setProperty('--foe',v)}if(k==='q')size();if(XK.includes(k))prev()}));
@@ -497,14 +497,25 @@ function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList
   const mode=ffa?'free for all':team?(n===3?'2v1':'2v2'):'duel';
   $('#roomTitle').textContent=joining?'Joining room…':ffa?'Free for all':team?'Team room':'Duel room';
   $('#count').textContent=joining?'':n+' / '+names.length+' players';
+  const canMove=team&&team.canMove&&!ffa&&!joining&&n<4;
+  const flip=team&&!ffa?team.hostSeat:0;
+  $('#seatHelp').hidden=!canMove;
   $('#swapLobby').hidden=joining||!host||!team||ffa||n<3;
   $('#sides').hidden=joining;$('#sides').classList.toggle('ffa',ffa);
   $('#sides').replaceChildren(...[0,1].map(side=>{
     const col=document.createElement('div'),size=names.length/2;
     const label=document.createElement('b');
-    label.textContent=ffa?'':(meId<size?0:1)===side?(team?'Your team':'You'):(team?'Rivals':'Opponent');
+    label.textContent=ffa?'':team?(side?'Team B':'Team A')+(((meId^flip)>>1)===side?' · You':''):side===meId?'You':'Opponent';
     col.append(label);
-    for(let i=side*size;i<(side+1)*size;i++){
+    for(let seat=side*size;seat<(side+1)*size;seat++){
+      const i=seat^flip;
+      if(canMove&&!names[i]){
+        const button=document.createElement('button');
+        button.className='openSeat';button.textContent='+ Open seat';
+        button.setAttribute('aria-label','Move to Team '+(side?'B':'A')+', seat '+(seat%2+1));
+        button.onclick=()=>team.move(meId,seat);
+        col.append(button);continue;
+      }
       const row=document.createElement('div'),tag=document.createElement('small');
       row.textContent=names[i]||'Open seat';
       if(!names[i])row.className='vacant';

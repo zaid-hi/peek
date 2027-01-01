@@ -22,6 +22,8 @@ class Net{
       if(m.k==='seats'&&!this.isHost&&Array.isArray(m.names)&&m.names.length===4&&[1,2,3].includes(m.id)){
         const first=!this.ok;
         if(!this.room){this.room=new TeamRoom(this);clearInterval(this.room.beat)}
+        this.room.canMove=[0,1,2,3].includes(m.hostSeat);
+        this.room.hostSeat=this.room.canMove?m.hostSeat:0;
         this.room.canReady=m.rematch===1;this.ballot=m.vote===1;
         this.room.id=m.id;this.room.names=m.names.map(n=>n?cleanName(n,'Player'):null);
         this.room.ffa=m.ffa===1;Late.arena(m.map);this.foe=this.room.names[0];this.ok=true;this.yes();this.on.ready(first);Party.sync();return
@@ -65,7 +67,7 @@ class Remote{
 class TeamRoom{
   constructor(net){
     this.net=net;this.id=0;this.ffa=false;/* seats whose page is from before free for all */this.old=[];this.names=[net.name,null,null,null];this.links=[];
-    this.shift=0;this.readyMask=0;
+    this.shift=0;this.readyMask=0;this.hostSeat=0;this.canMove=net.isHost;
     this.beat=setInterval(()=>this.links.forEach(c=>{
       if(performance.now()-c.seen>15000)this.drop(c);
       else this.send(c,{k:'pi',t:performance.now()});
@@ -81,6 +83,7 @@ class TeamRoom{
       const id=this.links.indexOf(c); // A team swap can move this connection to another seat.
       if(id<1||this.net.room!==this||!m)return;
       if(m.k==='vote'&&this.names[id])Votes.take(id,m);
+      if(m.k==='move'){this.move(id,m.seat);return}
       if(m.k==='ready'&&G.lap&&this.names[id]){
         this.readyMask|=1<<id;this.preview();
       }
@@ -105,7 +108,24 @@ class TeamRoom{
   }
   applyLineup(shift=this.shift){
     if(!shift)return;
-    const order=this.order(shift);
+    this.reseat(this.order(shift));
+  }
+  move(from,seat){
+    if(G.on||this.ffa||!this.canMove||!this.names[from]||![0,1,2,3].includes(seat))return;
+    if(!this.net.isHost){this.send(this.net.c,{k:'move',seat});return}
+    // Resolve the visible seat against the latest roster. Never displace a player or a pending join.
+    const to=seat^this.hostSeat;
+    if(this.names[to]||this.links[to])return;
+    const order=[0,1,2,3];
+    [order[from],order[to]]=[order[to],order[from]];
+    // Gameplay keeps the host at ID zero and teammates in adjacent pairs.
+    // XOR flips rows and/or columns so everyone else stays in the same visible seat.
+    if(from===0){
+      this.hostSeat=seat;
+      this.reseat(order.map((_,i)=>order[i^to]));
+    }else this.reseat(order);
+  }
+  reseat(order){
     this.names=order.map(i=>this.names[i]);this.old=order.map(i=>this.old[i]);
     const links=[];
     this.links.forEach((c,id)=>{links[order.indexOf(id)]=c});
@@ -113,7 +133,7 @@ class TeamRoom{
     this.roster();
   }
   roster(){
-    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,ffa:this.ffa?1:0,rematch:1,vote:+this.supportsVotes(),map:+S.map})});
+    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,hostSeat:this.hostSeat,ffa:this.ffa?1:0,rematch:1,vote:+this.supportsVotes(),map:+S.map})});
     this.net.ok=this.names.filter(Boolean).length>=(this.ffa?2:3)&&!(this.ffa&&this.stale());this.net.foe=this.names[2]||this.names[3]||'Other team';lobby();
   }
   // the first player whose page has to be reloaded before a free for all

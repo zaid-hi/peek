@@ -160,6 +160,10 @@ body.mob #lead{display:none}
 #sides b,#inviteRow>div{font-size:12px;text-transform:uppercase;letter-spacing:.09em;font-weight:700}
 #sides>div>div{padding:6px 0;overflow-wrap:anywhere;font-weight:650}
 #sides>div>div+div{border-top:1px solid var(--line)}
+#lobby #rmrow{display:block}#rmrow>span{display:none}
+#seatHelp{color:var(--dim);text-align:center}
+#sides .openSeat{display:block;width:100%;margin:4px 0;padding:6px 2px;font-size:15px;border:1px dashed #f3b53a99;color:var(--och);background:#f3b53a09}
+#sides .openSeat:hover,#sides .openSeat:focus-visible{background:#f3b53a22;border-color:var(--och)}
 #sides .vacant,#inviteRow>div{color:var(--dim)}
 #inviteRow{border-bottom:1px solid var(--line);padding-bottom:10px}
 #lobby #code{display:block;color:var(--pl);font-size:30px}
