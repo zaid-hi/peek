@@ -395,19 +395,19 @@ function sendState(){net.state([Math.round(now()*10)/10,me.p.x,me.p.y-me.up,me.p
 /* ---------- loop ---------- */
 let last=0,acc=0,fpsN=0,fpsT=0,stepF=0,stepM=0,seenGap=1,netT=0,ping=0,frame=0;const vA=new V3(),vB=new V3();
 function simTick(dt){const freeze=G.st==='count',I=me.in;if(G.st==='end')return;
-  I.f=(K.f||0)-(K.b||0);I.s=(K.r||0)-(K.l||0);I.crouch=K.c?1:0;I.walk=K.w?1:0;I.jump=K.j&&RULE.bh&&(me.speed>2.6||!(I.f||I.s))||now()-jq<70?1:0;me.kk=S.knife;FINU.kme.value=+S.kfin;FINU.gme.value=+S.gfin;GAD.actor(me,dt);if(!me.dead){me.tick(dt,freeze);if(I.jumped){I.jumped=0;jq=0}if(me.land){SFX.land();V.landed(me.land);if(+S.cm)camD.v-=clamp(me.land*.07,0,.6);me.land=0}
+  I.f=(K.f||0)-(K.b||0);I.s=(K.r||0)-(K.l||0);I.crouch=K.c?1:0;I.walk=K.w?1:0;I.jump=K.j&&RULE.bh&&(me.speed>2.6||!(I.f||I.s))||now()-jq<70?1:0;me.kk=S.knife;FINU.kme.value=+S.kfin;FINU.gme.value=+S.gfin;GAD.actor(me,dt);if(!me.dead){me.tick(dt,freeze);if(I.jumped){I.jumped=0;jq=0}if(me.land){SFX.land(undefined,HEAR.foot(me.p));V.landed(me.land);if(+S.cm)camD.v-=clamp(me.land*.07,0,.6);me.land=0}
     if(me.kn===2){if(buf&&now()-buf<300)stab(0);else if(buf2&&now()-buf2<300)stab(1);tossTick(dt)}else if(me.kn){if(trig||buf&&now()-buf<200)stab(0);if(trig2||buf2&&now()-buf2<200)stab(1);if(kHit&&(kHit.t-=dt)<=0){const{h,first}=kHit;kHit=null;cutNow(h,first)}}
     else
     if(trig&&me.G.auto||buf&&now()-buf<110)tryFire();
     // an empty gun reloads by itself once its last shot has settled (a sniper's bolt has cycled) or it is back in the hands
     if(!me.kn&&me.ammo===0&&me.gapT<=0&&me.drawT<=0&&me.since>.15)reload();
     if(me.G.scope&&me.rezoom&&me.gapT<=0&&me.relT<=0&&!me.dead){me.zoom=me.rezoom;me.zoomT=0;me.rezoom=0;SFX.zoom()}
-    if(me.step-stepM>1.85){stepM=me.step;if(me.speed>3.1&&me.ground){SFX.step(null,.2);if(bot)DM.each(()=>{if(me.p.distanceTo(foe.p)<15)bot.hear(me.p)})}}if(me.step<stepM)stepM=0}
+    if(me.step-stepM>1.85){stepM=me.step;if(me.speed>3.1&&me.ground){SFX.step(null,.2,HEAR.foot(me.p));if(bot)DM.each(()=>{if(me.p.distanceTo(foe.p)<15)bot.hear(me.p)})}}if(me.step<stepM)stepM=0}
   if(fires)fires.tick(dt);GAD.tick(dt);if(G.st==='end')return;fire(dt);
   if(DM.on&&!DM.team)DM.tick(dt);
-  DM.each(q=>{if(bot){if(!q)GAD.actor(foe,dt);bot.tick(dt,q?DM.target(q,dt):GAD.eyes(),G.st==='live');if(G.st==='live'&&!q){if(GAD.on)GAD.think(dt);else botMol(dt)}if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.kn===1&&bot.cut)bot.cut(dt);if(foe.land){SFX.land(foe.p);foe.land=0}}}
+  DM.each(q=>{if(bot){if(!q)GAD.actor(foe,dt);bot.tick(dt,q?DM.target(q,dt):GAD.eyes(),G.st==='live');if(G.st==='live'&&!q){if(GAD.on)GAD.think(dt);else botMol(dt)}if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.kn===1&&bot.cut)bot.cut(dt);if(foe.land){SFX.land(foe.p,HEAR.foot(foe.p));foe.land=0}}}
   else if(net.live){GAD.actor(foe,dt,false);foe.pstep=foe.step;foe.since+=dt;foe.gapT=Math.max(0,foe.gapT-dt);foe.relT=Math.max(0,foe.relT-dt);if(foe.ground)foe.step+=foe.speed*dt}
-  if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15)}if(foe.step<stepF)stepF=0})}
+  if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15,HEAR.foot(foe.p))}if(foe.step<stepF)stepF=0})}
 function loop(t){requestAnimationFrame(loop);if(PIC.q.length||ENG.want)PIC.tick();Late.tick(t);prevTick();const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;Fan.tick(dt);run(dt)}
 function run(dt){if(REP.on)return REP.run(dt);const idle=G.pause&&!net.live&&G.on;if(!idle){edge(dt);REP.clock(dt)}
   if(G.on&&!idle){acc+=dt;while(acc>=TICK){simTick(TICK);acc-=TICK}G.t-=dt;clock(dt)}
