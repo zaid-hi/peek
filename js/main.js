@@ -244,7 +244,8 @@ const Votes={
   rows:[],
   reset(){this.rows=[];$('#votes').hidden=true},
   active(){return net.live&&G.on&&G.lap&&G.cfg.ballot},
-  maps(){return net.room&&!G.cfg.ffa?ARENAS.slice(0,3):ARENAS},
+  // only arenas every page in the match has
+  maps(){const n=net.arenas;return(net.room&&!G.cfg.ffa?ARENAS.slice(0,3):ARENAS).filter(v=>v<n)},
   modes:['own','pistol','snipe','mix'],
   clean(v){
     if(!v)return null;
@@ -605,7 +606,7 @@ document.querySelectorAll('.rule button').forEach(b=>b.onclick=()=>go('rules'));
 $('#replay').onclick=()=>{if(inRoom()||S.last&&S.last!=='bot'){go('friend');return}tab='bot';begin(cfg())};$('#hbot').onclick=()=>go('bot');$('#hfriend').onclick=()=>go('friend');$('#hleave').onclick=()=>$('#leave').click();
 const begin=c=>{net.leave();enter(()=>startMatch(c),c)};
 $('#play').onclick=()=>begin(cfg());$('#range').onclick=()=>begin({...cfg(),dm:0,range:1,mode:'own',map:1,hs:0});
-$('#begin').onclick=()=>{if(!net.live||!net.isHost)return;const c=cfg(),old=!c.ffa&&c.map>=net.maps;if(old)c.map=0;const og=!c.gad;enter(()=>{net.tx({k:'go',c});startMatch(c);if(old)tipFor('Your friend has an older page without that arena, so this is Courtyard. Reloading their page fixes it.');else if(og)tipFor('Your friend has an older page without power-ups, so this match has none. Reloading their page fixes it.')},c)};
+$('#begin').onclick=()=>{if(!net.live||!net.isHost)return;const c=cfg(),old=c.map>=net.arenas;if(old)c.map=0;const og=!c.gad;enter(()=>{net.tx({k:'go',c});startMatch(c);if(old)tipFor((net.room?'A friend has':'Your friend has')+' an older page without that arena, so this is Courtyard. Reloading their page fixes it.');else if(og)tipFor('Your friend has an older page without power-ups, so this match has none. Reloading their page fixes it.')},c)};
 $('#swapLobby').onclick=()=>{
   const room=net.room;
   if(G.on||!net.isHost||!net.live||!room||room.ffa)return;
