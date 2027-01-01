@@ -464,8 +464,12 @@ function banner(a,b='',c=''){const e=$('#ban');e.classList.remove('late','gold')
 let showing=0;const pv=new Actor();
 {const e=$('#eng'),see=()=>{if(showing!=='knife'){startShow('knife');stats()}};e.onfocus=see;e.oninput=()=>{S.keng=ENG.clean(e.value);save();see();ENG.look()};e.onchange=()=>{e.value=S.keng;sayLo()};e.onkeydown=v=>{if(v.key==='Enter'){v.preventDefault();e.blur()}}}
 // the Character page: the one you picked stands in the room beside the list and turns round
-let charT=0,charB=null,charBT=0;
-function showChar(dt){const w=innerWidth,h=innerHeight,f=foe.p,a=1.95;charT+=dt;foe.yaw=a+Math.max(0,charT-.8)*.7;foe.pitch=0;foe.v.set(0,0,0);foeS.wear(S.char);foeS.walk(foe,dt);
+let charT=0,charB=null,charBT=0,charA=null;
+// from where the whole figure is seen, feet included: the side nearest the usual one that no wall or barrier stands in
+function charSide(){const f=foe.p,key=G.mapK+' '+f.x.toFixed(1)+' '+f.z.toFixed(1);if(charA&&charA.key===key)return charA.a;let best=1.95,top=-1;
+  for(let i=0;i<24&&top<15;i++){const a=1.95+(i%2?-1:1)*Math.ceil(i/2)*TAU/24,sx=Math.sin(a),cz=Math.cos(a);let n=0;vA.set(f.x-sx*2.9,f.y+1.02,f.z-cz*2.9);for(const y of[.06,.5,.95,1.4,1.78])for(const r of[-.34,0,.34])if(clear(vB.set(f.x+cz*r,f.y+y,f.z-sx*r),vA))n++;if(n>top){top=n;best=a}}
+  charA={key,a:best};return best}
+function showChar(dt){const w=innerWidth,h=innerHeight,f=foe.p,a=charSide();charT+=dt;foe.yaw=a+Math.max(0,charT-.8)*.7;foe.pitch=0;foe.v.set(0,0,0);foeS.wear(S.char);foeS.walk(foe,dt);
   // the room that is free: beside the list, or above it on an upright phone (#menu.kon)
   if(!charB||now()-charBT>300||charB.w!==w||charB.h!==h){if(!charB||charB.w!==w||charB.h!==h)charFit();const m=$('#menu').getBoundingClientRect(),k=$('#kit').getBoundingClientRect(),t=$('#top'),bar=t.hidden?0:t.getBoundingClientRect().bottom,up=m.top>h*.25;charBT=now();charB=up?{w,h,x0:0,x1:w,y0:bar,y1:m.top}:{w,h,x0:Math.min(k.right+16,w*.7),x1:w,y0:bar,y1:h}}
   const B=charB,bw=B.x1-B.x0,bh=B.y1-B.y0,k=Math.max(.12,Math.min(bh*.96/h,bw/(h*.5)));cam.position.set(f.x-Math.sin(a)*2.9,f.y+1.02,f.z-Math.cos(a)*2.9);cam.fov=40;cam.lookAt(vB.set(f.x,f.y+.96,f.z));cam.setViewOffset(w*k,h*k,w*k/2-(B.x0+bw/2),h*k/2-(B.y0+bh/2),w,h);cam.updateProjectionMatrix()}

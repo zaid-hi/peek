@@ -56,7 +56,7 @@ const Kit={
       if(a){m.alphaMap=await tex('ch_'+k+'_'+q+'_o',false);m.side=THREE.DoubleSide}
       // hair is drawn twice: what is solid first, as part of the body, then its soft edge over it. Glass is only ever see-through
       if(a==='hair'){mats[q+'~']=new THREE.MeshStandardMaterial({...m,roughness:.7,transparent:true,depthWrite:false,alphaTest:.03});m.alphaTest=.5;m.roughness=.7}
-      if(a==='glass')Object.assign(m,{transparent:true,depthWrite:false,roughness:.12,metalness:.2});
+      /* the library paints a visor white and 40% solid, which is milk in this light: darker and thinner, so the face shows through */if(a==='glass')Object.assign(m,{transparent:true,depthWrite:false,roughness:.1,metalness:.3,color:'#6f7c84',opacity:.55});
       mats[q]=new THREE.MeshStandardMaterial(m)}
     for(const o of skin)if(see[o.userData.part]==='hair'){const f=new THREE.SkinnedMesh(o.geometry,o.material);f.name=o.name+'~';f.userData={part:o.userData.part,edge:1};f.bind(o.skeleton,o.bindMatrix);o.parent.add(f)}
     const hat=CHAR.get(k).hat&&skin.find(o=>o.userData.part==='helmet');
