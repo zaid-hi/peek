@@ -90,7 +90,7 @@ const PARTS={
  c_pilot_female_01:['5c47345a',385,'ch_pilot_female_01.glb ch_pilot_female_01_body_d ch_pilot_female_01_head_d ch_pilot_female_01_hat_d ch_pilot_female_01_body_n'],
  c_pilot_male_01:['e11231c1',318,'ch_pilot_male_01.glb ch_pilot_male_01_body_d ch_pilot_male_01_head_d ch_pilot_male_01_body_n'],
  c_pilot_male_03:['0f9b0b7d',415,'ch_pilot_male_03.glb ch_pilot_male_03_body_d ch_pilot_male_03_head_d ch_pilot_male_03_body_n'],
- c_police_female_01:['1dc2e665',585,'ch_police_female_01.glb ch_police_female_01_body_d ch_police_female_01_head_d ch_police_female_01_equipment_d ch_police_female_01_helmet_d ch_police_female_01_pistol_d ch_police_female_01_opacity_d ch_police_female_01_opacity_o ch_police_female_01_body_n'],
+ c_police_female_01:['ffee5293',585,'ch_police_female_01.glb ch_police_female_01_body_d ch_police_female_01_head_d ch_police_female_01_equipment_d ch_police_female_01_helmet_d ch_police_female_01_pistol_d ch_police_female_01_opacity_d ch_police_female_01_opacity_o ch_police_female_01_body_n'],
  c_police_male_01:['d38f0cf2',443,'ch_police_male_01.glb ch_police_male_01_body_d ch_police_male_01_head_d ch_police_male_01_equipment_d ch_police_male_01_pistol_d ch_police_male_01_body_n'],
  c_police_male_04:['046e6bef',580,'ch_police_male_04.glb ch_police_male_04_body_d ch_police_male_04_head_d ch_police_male_04_equipment_d ch_police_male_04_pistol_d ch_police_male_04_body_n'],
  c_police_male_06:['5d7761ef',460,'ch_police_male_06.glb ch_police_male_06_body_d ch_police_male_06_head_d ch_police_male_06_body_n'],

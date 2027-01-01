@@ -60,7 +60,12 @@ const Kit={
       mats[q]=new THREE.MeshStandardMaterial(m)}
     for(const o of skin)if(see[o.userData.part]==='hair'){const f=new THREE.SkinnedMesh(o.geometry,o.material);f.name=o.name+'~';f.userData={part:o.userData.part,edge:1};f.bind(o.skeleton,o.bindMatrix);o.parent.add(f)}
     const hat=CHAR.get(k).hat&&skin.find(o=>o.userData.part==='helmet');
-    return this.bodies[k]={k,scene:sc,mats,see,hat:hat?'helmet':null,fly:hat?this.bake(hat):null}})().catch(e=>{console.warn('character not ready:',k,e);return null}))},
+    this.bodies[k]={k,scene:sc,mats,see,hat:hat?'helmet':null,fly:hat?this.bake(hat):null};this.trim();return this.bodies[k]})().catch(e=>{console.warn('character not ready:',k,e);return null}))},
+ // bodies nobody wears any more give their pictures back, the oldest first, so an evening of matches does not fill the graphics memory. The last few stay for the next match
+ trim(keep=MOB?2:6){const used=new Set(['soldier',CHAR.key(S.char)]);for(const s of Soldier.all){used.add(s.ch);used.add(s.want)}if(typeof BOTS!=='undefined')for(const k of BOTS.ch)used.add(k);
+  const free=Object.keys(this.bodies).filter(k=>!used.has(k));while(free.length>keep){const k=free.shift(),b=this.bodies[k];delete this.bodies[k];delete this.bj[k];
+   for(const n in b.mats){const m=b.mats[n];for(const t of['map','normalMap','alphaMap'])if(m[t]){m[t].dispose();m[t].image=null}m.dispose()}for(const n in texC)if(n.startsWith('ch_'+k+'_'))delete texC[n];
+   b.scene.traverse(o=>{if(o.isMesh)o.geometry.dispose()});if(b.fly)b.fly.geo.dispose()}},
  // a helmet as it sits on the head at rest, as a shape of its own that can fly off (Juice.popHelmet)
  bake(m){const g=m.geometry,b=new THREE.BufferGeometry(),p=g.attributes.position.clone(),v=new V3();m.skeleton.update();for(let i=0;i<p.count;i++){m.applyBoneTransform(i,v.fromBufferAttribute(p,i));p.setXYZ(i,v.x*.985,v.y*.985,v.z*.985)}
   b.setAttribute('position',p);for(const k of['normal','uv'])b.setAttribute(k,g.attributes[k].clone());b.setIndex(g.index);b.computeBoundingBox();const c=b.boundingBox.getCenter(new V3());b.translate(-c.x,-c.y,-c.z);return{geo:b,c}},
@@ -98,7 +103,7 @@ class Soldier{
     n.LM={L:lim('L'),R:lim('R')};for(const s in n.LM)n.LM[s].hi=n.LM[s].hq.clone().invert();return n}
   // puts it on in place of what was worn. The gun, the pose and a fall go on as they were
   put(n){const old=this.g,was=this.mats,sk=new Set();if(old){old.traverse(o=>{if(o.isSkinnedMesh)sk.add(o.skeleton)});this.root.remove(old);for(const m of was)m.dispose();for(const k of sk)k.dispose()}
-    this.g=n.g;this.mats=n.mats;this.mesh=n.mesh;this.B=n.B;this.rq=n.rq;this.rp=n.rp;this.LM=n.LM;this.hatM=n.hat;this.ch=n.b.k;this.hipY=n.rp.Pelvis.y;this.ankY=n.rp.L_Foot.y;this.root.add(n.g);if(this.hatM)this.hatM.visible=this.hatOn!==false;if(this.onWear)this.onWear()}
+    this.g=n.g;this.mats=n.mats;this.mesh=n.mesh;this.B=n.B;this.rq=n.rq;this.rp=n.rp;this.LM=n.LM;this.hatM=n.hat;this.ch=n.b.k;this.root.add(n.g);if(n.b.k==='soldier'){if(this.hit)this.root.remove(this.hit.g);this.hit=null}else if(!this.hit){const h=this.hit=this.make(Kit.bodies.soldier);for(const m of h.mesh)m.removeFromParent();for(const m of h.mats)m.dispose();h.g.visible=false;this.root.add(h.g)}{const r=(this.hit||n).rp;this.hipY=r.Pelvis.y;this.ankY=r.L_Foot.y}if(this.hatM)this.hatM.visible=this.hatOn!==false;if(this.onWear)this.onWear()}
   // the character this one is (a key of js/chars.js). It is the soldier until the body has arrived, and stays the soldier if it never does or does not fit
   wear(k){k=CHAR.key(k);if(this.own||this.want===k)return;this.want=k;const b=Kit.bodies[k];if(b&&b.ok){if(this.ch!==k)this.put(this.make(b));return}
     if(this.ch!=='soldier')this.put(this.make(Kit.bodies.soldier));
@@ -111,7 +116,11 @@ class Soldier{
   wp(n){return this.B[n].getWorldPosition(new V3())}
   limb(s,kind,T,pole){const l=this.LM[s][kind],n=kind==='arm'?['UpperArm','Forearm']:['Thigh','Calf'],A=this.wp(s+'_'+n[0]),d=T.clone().sub(A);let L=Math.min(d.length(),(l.l1+l.l2)*.997);d.normalize();const c=clamp((l.l1*l.l1+L*L-l.l2*l.l2)/(2*l.l1*L),-1,1),p=pole.clone().addScaledVector(d,-pole.dot(d)).normalize(),mid=A.clone().addScaledVector(d,l.l1*c).addScaledVector(p,l.l1*Math.sqrt(1-c*c)),end=A.clone().addScaledVector(d,L),a=mid.clone().sub(A).normalize(),b=end.sub(mid).normalize(),h=new V3().crossVectors(a,b).normalize();
     const q2=qF(b,h).multiply(l.q2);this.set(s+'_'+n[0],qF(a,h).multiply(l.q1).multiply(this.rq[s+'_'+n[0]]));this.set(s+'_'+n[1],q2.clone().multiply(this.rq[s+'_'+n[1]]));return q2}
-  pose(o){const{B,rq,LM}=this,p=B.Pelvis;this.root.updateMatrixWorld(true);p.position.copy(p.parent.worldToLocal(o.pel.clone()));this.set('Pelvis',o.qp.clone().multiply(rq.Pelvis));
+  // The hit areas are always the soldier's own. Under any other body the soldier's joints are there as well, unseen: they are put in the same pose by the same
+  // sums, and the hit areas (mkCaps) are read from them and never from the body that is drawn. So no character can have hit areas that differ, not by a hair
+  onHit(f){const h=this.hit,B=this.B,rq=this.rq,LM=this.LM;this.B=h.B;this.rq=h.rq;this.LM=h.LM;try{f()}finally{this.B=B;this.rq=rq;this.LM=LM}}
+  pose(o){this.pose1(o);if(this.hit)this.onHit(()=>this.pose1(o))}
+  pose1(o){const{B,rq,LM}=this,p=B.Pelvis;this.root.updateMatrixWorld(true);p.position.copy(p.parent.worldToLocal(o.pel.clone()));this.set('Pelvis',o.qp.clone().multiply(rq.Pelvis));
     this.set('Spine',o.qp.clone().slerp(o.qc,.25).multiply(rq.Spine));this.set('Spine1',o.qp.clone().slerp(o.qc,.62).multiply(rq.Spine1));this.set('Spine2',o.qc.clone().multiply(rq.Spine2));
     this.set('Neck',o.qc.clone().slerp(o.qh,.55).multiply(rq.Neck));this.set('Head',o.qh.clone().multiply(rq.Head));
     if(o.eye){const e=this.wp('Head').add(new V3(0,.085,.1).applyQuaternion(o.qh)),d=o.eye.clone().sub(e);p.position.copy(p.parent.worldToLocal(o.pel.clone().add(d)));p.updateMatrixWorld(true)}
@@ -155,7 +164,8 @@ class Soldier{
       const base=P.clone().addScaledVector(rt,k*(.13+cr*.05)).addScaledVector(fw,(k<0?.14:-.14)*(1-m)*(1+cr*.7)-.04);base.addScaledVector(dir,off*m);base.y+=this.ankY+lf*m;{const j=this.air;base.y+=(.16+(k>0?.12:0))*j;base.addScaledVector(fw,-.12*(k>0?1:-.3)*j)}
       o[s].foot=base;o[s].knee=fw.clone().addScaledVector(rt,k*(.22+cr*.25)+(1-m)*(k>0?.35:0));o[s].footQ=eul(0,a.yaw+Math.PI-k*.16*(1)-(1-m)*(k>0?.5:0),0).multiply(eul(sw?Math.sin(u*Math.PI)*.7*m:cr*(k>0?.55:0),0,0))}
     this.pose(o);this.mkCaps();if(this.gs.f)this.gs.f=0}
-  mkCaps(){const J=n=>this.wp(n),c=[],q=this.B.Head.getWorldQuaternion(new Q4()).multiply(this.rq.Head.clone().invert()),h=J('Head'),hc=h.clone().add(new V3(0,.085,.02).applyQuaternion(q)),ht=h.clone().add(new V3(0,.135,.0).applyQuaternion(q)),pu=(p,a,b,r)=>c.push([p,a.x,a.y,a.z,b.x,b.y,b.z,r]);
+  mkCaps(){if(this.hit)this.onHit(()=>this.caps1());else this.caps1()}
+  caps1(){const J=n=>this.wp(n),c=[],q=this.B.Head.getWorldQuaternion(new Q4()).multiply(this.rq.Head.clone().invert()),h=J('Head'),hc=h.clone().add(new V3(0,.085,.02).applyQuaternion(q)),ht=h.clone().add(new V3(0,.135,.0).applyQuaternion(q)),pu=(p,a,b,r)=>c.push([p,a.x,a.y,a.z,b.x,b.y,b.z,r]);
     pu('head',hc,ht,.118);const s2=J('Spine2'),nk=J('Neck'),pl=J('Pelvis'),s1=J('Spine1');pu('chest',s2,nk.clone().lerp(s2,.25),.175);pu('belly',pl,s1,.165);
     for(const s of'LR'){pu('chest',J(s+'_UpperArm'),J(s+'_Forearm'),.062);pu('chest',J(s+'_Forearm'),J(s+'_Hand'),.052);pu('leg',J(s+'_Thigh'),J(s+'_Calf'),.092);pu('leg',J(s+'_Calf'),J(s+'_Foot'),.07)}this.caps=c;this.headAt=hc}
   // ---- after the kill the body is a loose chain of joints with weight. It starts from exactly the pose it was in, keeps the speed it ran with, and the part that was hit takes most of the bullet.

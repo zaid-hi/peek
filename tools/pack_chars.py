@@ -68,7 +68,9 @@ def see_through(im):
     if im.mode!='RGBA':return ''
     h=im.getchannel('A').histogram();n=sum(h)
     if sum(h[250:])>n*.995:return ''
-    some=sum(h[8:]);mid=sum(h[40:216]);return 'BLEND' if mid>some*.6 else 'MASK'      # hair measures .15 to .4, a visor .97
+    gone=sum(h[:8]);some=sum(h[8:]);mid=sum(h[40:216])      # hair measures .15 to .4, a visor .97
+    # a visor that fills only half its picture: nothing of it is cut away, as hair always is
+    return 'BLEND' if mid>some*.6 or gone<n*.02 and mid>n*.2 else 'MASK'
 def model(D,S,c):
     """the body as the converter gives it: description and data"""
     name=c['src'].split('/')[-1];d=f'{S}/{name}';g=f'{d}/{name}.glb'
