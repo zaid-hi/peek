@@ -30,13 +30,18 @@ let free=false,everLock=false,why='',mX=null,mY=0;const wait=t=>new Promise(r=>s
 async function lock(){if(TEST){locked=true;return}if(MOB){freeOn();return}wantLock=true;const c=$('#c');why='';if(!c.requestPointerLock){why='none';return}
   for(let n=0;n<3&&!document.pointerLockElement;n++){if(n)await wait(n*200);try{await c.requestPointerLock(+S.raw&&n===0?{unadjustedMovement:true}:undefined);why='';free=false;return}catch(e){why=e&&e.name||'error';if(free)break}}if(free&&!document.pointerLockElement)freeOn()}
 function freeOn(){mX=null;locked=true;document.body.classList.add('free');hide('#pause');G.pause=false;last=now()}
-function letGo(){locked=false;document.body.classList.remove('free');trig=trig2=false;for(const k in K)K[k]=0;HELD.clear();BOARD.show(0);if(V)V.lookHold=false;if(rel&&rel.t>0){rel=null;me.knT=0;me.drawT=.45;V.held=false;V.show('mol')}if(G.on&&G.st!=='end')openPause()}
+// q: quietly, without the pause menu. Against the computer the match waits all the same
+function letGo(q){locked=false;document.body.classList.remove('free');trig=trig2=false;for(const k in K)K[k]=0;HELD.clear();BOARD.show(0);if(V)V.lookHold=false;if(rel&&rel.t>0){rel=null;me.knT=0;me.drawT=.45;V.held=false;V.show('mol')}if(q)G.pause=true;else if(G.on&&G.st!=='end')openPause()}
 function edge(dt){if(!free||!locked||!G.on||me.dead||mX===null)return;const f=(v,m)=>{const b=Math.min(110,m*.14);return v<b?-Math.min(1,(b-v)/b):v>m-b?Math.min(1,(v-m+b)/b):0},z=me.zoom?me.G.scope[me.zoom-1]/90:1,x=f(mX,innerWidth),y=f(mY,innerHeight);me.yaw=wrap(me.yaw-x*Math.abs(x)*2.8*z*dt);me.pitch=clamp(me.pitch-y*Math.abs(y)*1.1*z*dt,-1.55,1.55)}
-addEventListener('blur',()=>{if(V)V.lookHold=false;if(free&&locked)letGo()});
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===$('#c');document.body.classList.toggle('held',locked);if(locked){everLock=true;hide('#pause');G.pause=false;last=now()}else{letGo();regrab()}});
-// Esc leaves full screen as well. If full screen is still there, the browser dropped the mouse by itself (it does that while changing the window): take it back
-let grabT=0;function regrab(){if(TEST||MOB||!everLock)return;clearTimeout(grabT);grabT=setTimeout(()=>{if(G.on&&G.st!=='end'&&!locked&&document.fullscreenElement&&document.hasFocus()&&$('#set').hidden&&$('#xset').hidden&&$('#bset').hidden)lock()},180)}
-document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement&&G.on&&!locked)regrab()});
+addEventListener('blur',()=>{if(V)V.lookHold=false;if(free&&locked)letGo();else if(!TEST&&!MOB&&everLock&&!locked&&!grabT&&$('#pause').hidden)openPause()});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===$('#c');document.body.classList.toggle('held',locked);if(locked){everLock=true;hide('#pause');G.pause=false;last=now();if($('#tip').textContent===BACK)$('#tip').textContent=''}else{letGo(adrift());regrab()}});
+// Esc leaves full screen as well. If full screen is still there or on its way (fullT), the browser dropped the mouse by itself (it does that while changing the window). That is adrift: no pause menu, so no cursor either (style.css hides it while a match has no menu open), and the game takes the mouse back. Leaving full screen or the window opens the menu after all
+let grabT=0,fullT=false,poke=false;const BACK='Click or press a key to take the mouse back',adrift=()=>!TEST&&!MOB&&!free&&everLock&&G.on&&G.st!=='end'&&!document.pointerLockElement&&!!(document.fullscreenElement||fullT)&&!$('.panel:not([hidden])');
+function regrab(){if(TEST||MOB||!everLock)return;clearTimeout(grabT);poke=false;const t=grabT=setTimeout(async()=>{if((G.on&&G.st!=='end'||Late.on)&&!locked&&document.fullscreenElement&&document.hasFocus()&&$('#set').hidden&&$('#xset').hidden&&$('#bset').hidden)await lock();if(grabT!==t)return;grabT=0;if(document.pointerLockElement||fullT)return;
+  // Chrome gives it back by itself only within a few seconds of a click or key. Otherwise the next one asks again (below), and that it does not refuse. poke: there was one while this was still trying
+  if(adrift()&&document.hasFocus()){if(poke)lock().then(()=>need(1));else{tipN++;$('#tip').textContent=BACK}}else if($('#pause').hidden)openPause()},180)}
+document.addEventListener('fullscreenchange',()=>{if(TEST||MOB||!G.on&&!Late.on||locked)return;if(document.fullscreenElement)regrab();else if($('#pause').hidden)openPause()});
+for(const n of['mousedown','keydown'])addEventListener(n,e=>{if(e.repeat||/^(Esc|Alt|Meta|OS)/.test(e.code||'')||!adrift())return;/* the game's own keys do nothing else meanwhile, as when it has the mouse */if(e.code&&(BIND.of(e.code)||e.code==='Tab'))e.preventDefault();if(grabT)poke=true;else lock().then(()=>need(1))},true);
 document.addEventListener('mousemove',e=>{if(!locked||!G.on)return;if(free){const x=e.clientX,y=e.clientY;if(mX!==null&&!me.dead)turn(x-mX,y-mY);mX=x;mY=y}else if(!me.dead)turn(e.movementX,e.movementY)});
 function turn(x,y){if(Math.abs(x)>1500||Math.abs(y)>1500)return;const z=me.zoom?me.G.scope[me.zoom-1]/90*S.zoom:1,k=.022*S.sens*z*D2R;me.yaw=wrap(me.yaw-x*k);me.pitch=clamp(me.pitch-y*k,-1.55,1.55);mdx+=x;mdy+=y}
 // Everything goes through the player's own keys (binds.js). HELD: what is down now, so two keys on one action do not cut each other off.
@@ -173,7 +178,7 @@ function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;if(following(
     foe.since=0;foe.gapT=foe.G.gap;V.fire();
     if(+S.vm)fx.flashMe(HOLD[foe.g].fl,Fan.tint(foe.g,'foe'));
   }
-  foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());const tint=Fan.tint(foe.g,'foe');if(!foe.G.quiet)fx.flashFoe(m,tint);fx.tracer(m,end,.016,tint);SFX.shot(foe.g,m);if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
+  foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());const tint=Fan.tint(foe.g,'foe');if(!foe.G.quiet)fx.flashFoe(m,tint);fx.tracer(m,end,.016,tint);SFX.shot(foe.g,m,foe.eye(new V3()));if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
 
 /* ---------- rounds ---------- */
 function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T['#n1']=undefined;played(cfg);G.lap=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(page==='kit')kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');GAD.start(cfg);for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room&&!cfg.ffa?6:big||cfg.ffa?3:0),cfg.range);
@@ -183,7 +188,7 @@ function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T
   if(cfg.dm&&!net.live){DM.start(cfg);round(0);DM.begin();return}
   bot=net.live?null:cfg.range?new Target(foe):new Bot(foe,+cfg.level,MAPS[+cfg.map]);if(bot)bot.onReload=()=>SFX.reload(foe.g,foe.p);round(0)}
 // the range is the Depot with the middle cleared
-function loadMap(i,range){const k=i+(range?100:0);if(G.mapK!==k){const M=MAPS[i],h=M.half;if(range)M.half=h.filter(o=>o[5]==='boxb'||Math.abs(o[0])>6);W.build(i);M.half=h;/* falling snow instead of dust in the light */motes.u.f.value=M.snow?1:0;motes.u.k.value.setScalar(M.snow?4:1);G.mapI=i;G.mapK=k}vs.environment=W.scene.environment;vs.environmentIntensity=1.5;exp=MAPS[i].exp*1.36;vsun.color.copy(W.sun.color);vsun.position.copy(W.sd);R.shadowMap.needsUpdate=true}
+function loadMap(i,range){const k=i+(range?100:0);if(G.mapK!==k){const M=MAPS[i],h=M.half;if(range)M.half=h.filter(o=>o[5]==='boxb'||Math.abs(o[0])>6);W.build(i);M.half=h;/* falling snow instead of dust in the light */motes.u.f.value=M.snow?1:0;motes.u.k.value.setScalar(M.snow?4:1);G.mapI=i;G.mapK=k}vs.environment=W.scene.environment;vs.environmentIntensity=1.5;exp=MAPS[i].exp*1.36;vsun.color.copy(W.sun.color);vsun.position.copy(W.sd);R.shadowMap.needsUpdate=true;SFX.echo()}
 function round(r){
   G.gold=!G.cfg.range&&!G.cfg.dm&&!G.cfg.ffa&&(!net.live||G.cfg.ballot)&&G.sc.every(x=>x===+G.cfg.to-1)?G.cfg:null;
   if(!G.gold&&!G.cfg.range&&(!DM.on||DM.team)&&G.sc.includes(+G.cfg.to-1))goldenGuns(G.cfg).filter(Boolean).forEach(Late.want);
@@ -395,19 +400,19 @@ function sendState(){net.state([Math.round(now()*10)/10,me.p.x,me.p.y-me.up,me.p
 /* ---------- loop ---------- */
 let last=0,acc=0,fpsN=0,fpsT=0,stepF=0,stepM=0,seenGap=1,netT=0,ping=0,frame=0;const vA=new V3(),vB=new V3();
 function simTick(dt){const freeze=G.st==='count',I=me.in;if(G.st==='end')return;
-  I.f=(K.f||0)-(K.b||0);I.s=(K.r||0)-(K.l||0);I.crouch=K.c?1:0;I.walk=K.w?1:0;I.jump=K.j&&RULE.bh&&(me.speed>2.6||!(I.f||I.s))||now()-jq<70?1:0;me.kk=S.knife;FINU.kme.value=+S.kfin;FINU.gme.value=+S.gfin;GAD.actor(me,dt);if(!me.dead){me.tick(dt,freeze);if(I.jumped){I.jumped=0;jq=0}if(me.land){SFX.land();V.landed(me.land);if(+S.cm)camD.v-=clamp(me.land*.07,0,.6);me.land=0}
+  I.f=(K.f||0)-(K.b||0);I.s=(K.r||0)-(K.l||0);I.crouch=K.c?1:0;I.walk=K.w?1:0;I.jump=K.j&&RULE.bh&&(me.speed>2.6||!(I.f||I.s))||now()-jq<70?1:0;me.kk=S.knife;FINU.kme.value=+S.kfin;FINU.gme.value=+S.gfin;GAD.actor(me,dt);if(!me.dead){me.tick(dt,freeze);if(I.jumped){I.jumped=0;jq=0}if(me.land){SFX.land(undefined,HEAR.foot(me.p));V.landed(me.land);if(+S.cm)camD.v-=clamp(me.land*.07,0,.6);me.land=0}
     if(me.kn===2){if(buf&&now()-buf<300)stab(0);else if(buf2&&now()-buf2<300)stab(1);tossTick(dt)}else if(me.kn){if(trig||buf&&now()-buf<200)stab(0);if(trig2||buf2&&now()-buf2<200)stab(1);if(kHit&&(kHit.t-=dt)<=0){const{h,first}=kHit;kHit=null;cutNow(h,first)}}
     else
     if(trig&&me.G.auto||buf&&now()-buf<110)tryFire();
     // an empty gun reloads by itself once its last shot has settled (a sniper's bolt has cycled) or it is back in the hands
     if(!me.kn&&me.ammo===0&&me.gapT<=0&&me.drawT<=0&&me.since>.15)reload();
     if(me.G.scope&&me.rezoom&&me.gapT<=0&&me.relT<=0&&!me.dead){me.zoom=me.rezoom;me.zoomT=0;me.rezoom=0;SFX.zoom()}
-    if(me.step-stepM>1.85){stepM=me.step;if(me.speed>3.1&&me.ground){SFX.step(null,.2);if(bot)DM.each(()=>{if(me.p.distanceTo(foe.p)<15)bot.hear(me.p)})}}if(me.step<stepM)stepM=0}
+    if(me.step-stepM>1.85){stepM=me.step;if(me.speed>3.1&&me.ground){SFX.step(null,.2,HEAR.foot(me.p));if(bot)DM.each(()=>{if(me.p.distanceTo(foe.p)<15)bot.hear(me.p)})}}if(me.step<stepM)stepM=0}
   if(fires)fires.tick(dt);GAD.tick(dt);if(G.st==='end')return;fire(dt);
   if(DM.on&&!DM.team)DM.tick(dt);
-  DM.each(q=>{if(bot){if(!q)GAD.actor(foe,dt);bot.tick(dt,q?DM.target(q,dt):GAD.eyes(),G.st==='live');if(G.st==='live'&&!q){if(GAD.on)GAD.think(dt);else botMol(dt)}if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.kn===1&&bot.cut)bot.cut(dt);if(foe.land){SFX.land(foe.p);foe.land=0}}}
+  DM.each(q=>{if(bot){if(!q)GAD.actor(foe,dt);bot.tick(dt,q?DM.target(q,dt):GAD.eyes(),G.st==='live');if(G.st==='live'&&!q){if(GAD.on)GAD.think(dt);else botMol(dt)}if(!foe.dead){foe.tick(dt,freeze);if(foe.in.fire)botFire();if(foe.kn===1&&bot.cut)bot.cut(dt);if(foe.land){SFX.land(foe.p,HEAR.foot(foe.p));foe.land=0}}}
   else if(net.live){GAD.actor(foe,dt,false);foe.pstep=foe.step;foe.since+=dt;foe.gapT=Math.max(0,foe.gapT-dt);foe.relT=Math.max(0,foe.relT-dt);if(foe.ground)foe.step+=foe.speed*dt}
-  if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15)}if(foe.step<stepF)stepF=0})}
+  if(foe.step-stepF>1.85){stepF=foe.step;if(foe.speed>3.1&&foe.ground&&!foe.dead)SFX.step(foe.p,1.15,HEAR.foot(foe.p))}if(foe.step<stepF)stepF=0})}
 function loop(t){requestAnimationFrame(loop);if(PIC.q.length||ENG.want)PIC.tick();Late.tick(t);prevTick();const n=now();let dt=Math.min(.1,(n-last)/1000);last=n;if(dt<=0)return;frame++;Fan.tick(dt);run(dt)}
 function run(dt){if(REP.on)return REP.run(dt);const idle=G.pause&&!net.live&&G.on;if(!idle){edge(dt);REP.clock(dt)}
   if(G.on&&!idle){acc+=dt;while(acc>=TICK){simTick(TICK);acc-=TICK}G.t-=dt;clock(dt)}
@@ -598,14 +603,15 @@ function lobby(){modes();title(net.live&&net.isHost&&!G.on?net.foe+' is here':''
     !host?'Waiting for the host to start. Press Play when prompted.':
     n===3&&!ffa?'Start 2v1 now or invite a fourth for 2v2.':'Everyone’s here. Start when you’re ready.';
 }
-let keyLock=false;async function full(){if(TEST)return;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(navigator.keyboard&&navigator.keyboard.lock){await navigator.keyboard.lock([...new Set(['ControlLeft','ControlRight','KeyW','KeyS','KeyD','KeyA','KeyR','KeyC','KeyF','KeyB','KeyQ','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Space','Tab','ShiftLeft',...BIND.codes()])]);keyLock=true}}catch(e){}}
+let keyLock=false;async function full(){if(TEST)return;fullT=true;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();fullT=false;if(navigator.keyboard&&navigator.keyboard.lock){await navigator.keyboard.lock([...new Set(['ControlLeft','ControlRight','KeyW','KeyS','KeyD','KeyA','KeyR','KeyC','KeyF','KeyB','KeyQ','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Space','Tab','ShiftLeft',...BIND.codes()])]);keyLock=true}}catch(e){}fullT=false;/* no full screen after all: then a mouse that went gets the menu */if(!document.fullscreenElement&&!locked)regrab()}
 const cfg=()=>({gad:+S.g4&&!net.room?1:0,ballot:!!(net.live&&(net.room?net.room.supportsVotes():net.ballot)),ffa:tab==='friend'&&net.room&&net.room.ffa?1:0,dm:S.gm==='dm'&&tab==='bot'?1:0,dk:+S.dk,mode:S.mode,map:+S.map,to:+S.to,hs:+S.hs,ar:+S.ar,level:+S.level,bh:+S.bh,seed:1+Math.floor(Math.random()*1e8)});
 // c: the match it starts, so what that needs can be here first
-async function enter(f,c){SFX.init();const l=lock(),on=Late.go(c,f,()=>need());full();await l;if(on)need()}
+async function enter(f,c){SFX.init();const l=lock(),on=Late.go(c,f,()=>{regrab();need()});full();await l;if(on)need()}
 // if the browser refuses to hand over the mouse, stop and say so instead of leaving the player stuck
 // never captured since the page opened, so this is not the short wait browsers impose after Esc
 const refused=()=>!!why&&!everLock;
-function need(){setTimeout(()=>{if(G.on&&!locked&&G.st!=='end'){if($('#pause').hidden)openPause();blocked()}},300)}
+// g: a click or key asked for it just now, so there is nothing left to wait for
+function need(g){setTimeout(()=>{if(G.on&&!locked&&G.st!=='end'&&(g||!((fullT||grabT)&&adrift()))){if($('#pause').hidden)openPause();blocked()}},300)}
 function blocked(){const r=refused();$('#pfree').hidden=!r;if(r){$('#resume').classList.remove('big');$('#resume').textContent='Try the mouse again';$('#pfree').focus();$('#ph').textContent='This browser is holding your mouse';$('#pp').textContent='It looks like a preview or built-in browser, and those do not let games use the mouse. For proper aim, open Peek in Chrome or Edge. Or play here without it: move the mouse to turn, and hold it near an edge to keep turning.'}else if($('#resume').textContent!=='Play'){$('#resume').classList.add('big');$('#resume').textContent='Resume';$('#ph').textContent='Click to take the mouse';$('#pp').textContent='Browsers wait about a second after Esc before a game can use the mouse again. Press Resume.'}}
 $('#kopen').onclick=()=>kit(true);const fitOff=()=>{kcat($('#kit').dataset.cat);$('#kfit').focus()};$('#kfit').onclick=()=>{kcat($('#kit').dataset.cat,true);$('#kh').focus()};$('#kdone').onclick=()=>$('#kit').classList.contains('fit')?fitOff():kit(false);
 document.querySelectorAll('.rule button').forEach(b=>b.onclick=()=>go('rules'));$('#rdone').onclick=()=>go(rback);

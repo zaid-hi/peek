@@ -2,10 +2,10 @@
 <style>body{font:16px/1.5 system-ui,sans-serif;background:#16181b;color:#eee;margin:0 auto;padding:24px;max-width:1000px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 8px}p{margin:0 0 8px;color:#b9bec5}button{font:inherit;font-size:15px;background:#2a2e34;color:#fff;border:1px solid #474d56;border-radius:6px;padding:8px 13px;margin:0 6px 7px 0;cursor:pointer}button:hover{background:#3a4049}button:active{background:#ff5a1f}button:focus-visible{outline:2px solid #ff5a1f}label{display:inline-block;margin-right:20px}.top{position:sticky;top:0;background:#16181b;padding:10px 0;border-bottom:1px solid #333}</style>
 <h1>Listen to every sound</h1><p>Click a button. This plays the game's real sound code at the volume you set, so it sounds as it does in a match. Headphones are best.</p>
 <div class="top"><label>Volume <input type="range" id="v" min="0" max="100"> <output id="o"></output></label><label><input type="checkbox" id="old"> Use the old sounds, to compare</label><span id="st">Loading</span></div><div id="m"></div>
-<script src="vendor/three.js?v=9c426183"></script><script src="data/snd.js?v=0f01781b"></script><script src="js/core.js?v=3bd93ad7"></script><script src="js/maps.js?v=3b33b95c"></script><script src="js/sim.js?v=f40c0342"></script><script src="js/audio.js?v=a0069559"></script>
+<script src="vendor/three.js?v=9c426183"></script><script src="data/snd.js?v=db6fee12"></script><script src="js/core.js?v=3bd93ad7"></script><script src="js/maps.js?v=3b33b95c"></script><script src="js/sim.js?v=f40c0342"></script><script src="js/hear.js?v=7b7c8de3"></script><script src="js/audio.js?v=2264495d"></script>
 <script>
 const $m=document.getElementById('m'),far={x:5,y:1.5,z:-17},near={x:-2,y:0,z:-5};let keep,timers=[];const later=(t,f)=>timers.push(setTimeout(f,t*1000)),seq=(n,gap,f)=>{for(let i=0;i<n;i++)later(i*gap,()=>f(i))};
-const go=f=>{timers.forEach(clearTimeout);timers=[];SFX.init();SFX.ear({x:0,y:1.6,z:0},0,0);f()};
+const go=f=>{timers.forEach(clearTimeout);timers=[];SFX.init();if(typeof W!=='undefined'){BOX=[];RAY.n=0}SFX.tn=0;SFX.ear({x:0,y:1.6,z:0},0,0);f()};
 const sec=(t,p,L)=>{const h=document.createElement('h2');h.textContent=t;$m.append(h);if(p){const q=document.createElement('p');q.textContent=p;$m.append(q)}for(const[n,f]of L){const b=document.createElement('button');b.textContent=n;b.onclick=()=>go(f);$m.append(b)}};
 const N=k=>GUNS[k].n;
 sec('Your guns, one shot','',GID.map(k=>[N(k),()=>SFX.shot(k)]));
@@ -17,6 +17,15 @@ sec('Reloads','',GID.map(k=>[N(k),()=>SFX.reload(k)]));
 sec('Gun parts','',Object.keys(PSND).map(k=>[k,()=>SFX.gun('ak',k)]).concat([['Empty click',()=>SFX.dry()],['Draw rifle',()=>SFX.draw('rifle')],['Draw pistol',()=>SFX.draw('pistol')],['Draw sniper',()=>SFX.draw('sniper')],['Zoom',()=>SFX.zoom()]]));
 sec('Knives','',['flip','snap','spin','toss','catch','draw'].map(k=>[k,()=>SFX.knife(k)]).concat([['Slash',()=>SFX.swing(0)],['Stab',()=>SFX.swing(3)],['Cut',()=>SFX.cut(false)],['Stab in the back',()=>SFX.cut(true)],['Hit a wall',()=>SFX.clang({x:0,y:1.5,z:-1})]]));
 sec('Molotov','',[['Light it',()=>SFX.pin()],['Throw',()=>SFX.throwIt()],['Bottle breaks',()=>SFX.glass(near)],['Fire on',()=>SFX.burn('l',near,true)],['Fire off',()=>SFX.burn('l',near,false)],['You burn',()=>seq(6,.25,()=>SFX.sizzle())]]);
+// a yard with one wall across it and a narrow lane, only for listening
+var W={M:null};const yard=(ear,f)=>{W.M={floor:'concrete_pavers_02'};BOX=[{a:[-60,-1,-60],b:[60,0,60],k:'floor'},{a:[-5,0,-4.3],b:[5,3.2,-3.7],k:'plaster'},{a:[28,0,-9],b:[29,3.2,9],k:'plaster'},{a:[31,0,-9],b:[32,3.2,9],k:'plaster'}];RAY.set(BOX);SFX.tn=0;SFX.ear(ear,0,0);f()};
+const AT={yard:{x:0,y:1.6,z:20},wall:{x:0,y:1.6,z:0},lane:{x:30,y:1.6,z:3}},walk=(x,z,f)=>seq(8,.33,i=>SFX.step({x:x+i*.45-1.6,y:0,z},1.15,f)),FL=[['Concrete',''],['Wood','w'],['Metal','m'],['Tile','t'],['Asphalt and roof','g'],['Snow','s']];
+sec('Opponent walking, by floor','In the open, 7 metres in front of you.',FL.map(([n,f])=>[n,()=>yard(AT.yard,()=>walk(0,13,f))]));
+sec('The same, behind a wall','Same distance, with a wall between you.',FL.map(([n,f])=>[n,()=>yard(AT.wall,()=>walk(0,-7,f))]));
+sec('Your own steps and landings','',FL.map(([n,f])=>[n,()=>yard(AT.yard,()=>{seq(6,.33,()=>SFX.step(null,.2,f));later(2.3,()=>SFX.land(undefined,f))})]));
+sec('Coming round the corner','Somebody walks out from behind the wall: dull first, then clear.',FL.slice(0,3).map(([n,f])=>[n,()=>yard(AT.wall,()=>seq(14,.33,i=>SFX.step({x:1+i*.66,y:0,z:-7},1.15,f)))]));
+sec('Open ground or a narrow lane','The second of each pair is between two walls.',['ak','deagle','usp'].flatMap(g=>[['Your '+N(g)+', open',()=>yard(AT.yard,()=>SFX.shot(g))],['Your '+N(g)+', lane',()=>yard(AT.lane,()=>SFX.shot(g))]]).concat([['Steps, open',()=>yard(AT.yard,()=>walk(0,13,''))],['Steps, lane',()=>yard(AT.lane,()=>seq(8,.33,i=>SFX.step({x:30,y:0,z:-7+i*.5},1.15)))]]));
+sec('Opponent shooting, behind the wall','',['ak','awp','usp'].map(g=>[N(g),()=>yard(AT.wall,()=>SFX.shot(g,{x:0,y:1.5,z:-9}))]));
 sec('Moving and the rest','',[['Your steps',()=>seq(6,.33,()=>SFX.step(null,.2))],['Opponent steps',()=>seq(6,.33,i=>SFX.step({x:-4+i*.6,y:0,z:-6},1.15))],['Your landing',()=>SFX.land()],['Opponent lands',()=>SFX.land(near)],['Bullet hits a wall',()=>SFX.wall({x:1,y:1.5,z:-8})],['Countdown',()=>SFX.beep()],['Go',()=>SFX.beep(1)]]);
 const v=document.getElementById('v'),o=document.getElementById('o');v.value=S.vol;o.textContent=S.vol;v.oninput=()=>{S.vol=+v.value;o.textContent=S.vol;SFX.vol()};
 SFX.ready.then(()=>{keep=SFX.b;document.getElementById('st').textContent=Object.keys(keep).length+' recordings ready'});document.getElementById('old').onchange=e=>{SFX.b=e.target.checked?{}:keep};

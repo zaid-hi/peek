@@ -6,8 +6,10 @@ const GSND={ak:[1,1.25,'t_ak',1,4],m4:[1,1.25,'t_m4',.75,4],m4s:[1,1.5,'t_small'
 const PSND={magout:1,magin:1,slideback:1,sliderel:1,boltup:1,boltback:1,boltfwd:1,boltdown:1,charge:1,cloth:.9,spin:.9,tap:.8,grab:.9},PRATE={awp:.86,scout:.98,ak:.95,m4:1.03,m4s:1.05,mp9:1.15,p90:1.1,usp:1.1,glock:1.15,p250:1.12,deagle:.88};
 // moments of a bolt cycle, 0 to 1 (when it starts and ends comes from the gun animations' GA table, if loaded), and reloads when no gun animation table (RELEV) is loaded
 const BOLTS=[[.25,'boltup'],[.42,'boltback'],[.72,'boltfwd'],[.84,'boltdown']],RELS={pistol:[[.1,'cloth'],[.2,'magout'],[.56,'magin'],[.6,'tap'],[.78,'sliderel']],sniper:[[.05,'cloth'],[.16,'magout'],[.44,'magin'],[.6,'boltup'],[.68,'boltback'],[.83,'boltfwd'],[.9,'boltdown']],rifle:[[.08,'cloth'],[.2,'magout'],[.52,'magin'],[.55,'tap'],[.74,'charge'],[.82,'boltfwd']]};
+// how loud each floor is, and how much of it is left behind a wall. Measured so that none gives you away more than another: a wall takes the top off, and some floors are nearly all top
+const LOUDF={w:.8,m:.9,t:1.06,g:1.1,s:.95},THRU={'':.75,w:.45,m:.49,t:1.6,g:.9,s:.64};
 class Audio3{
-  constructor(){this.b={};this.last={};this.vo=[[],[],[],[],[]];/* whose sound it is: 0 you, 1 the opponent, 3 and 4 two more in a deathmatch */this.who=1;this.fires={};this.ex=0;this.ez=0;this.ey=0;this.lag=0;this.ready=typeof ASSETS==='undefined'?Promise.resolve():(typeof Load==='undefined'?Promise.resolve():Load.get('snd')).then(()=>this.load())}
+  constructor(){this.b={};this.last={};this.vo=[[],[],[],[],[]];/* whose sound it is: 0 you, 1 the opponent, 3 and 4 two more in a deathmatch */this.who=1;this.fires={};this.ex=0;this.ez=0;this.ey=0;this.lag=0;this.tn=0;/* how closed in the place around you is */this.tt=0;this.ready=typeof ASSETS==='undefined'?Promise.resolve():(typeof Load==='undefined'?Promise.resolve():Load.get('snd')).then(()=>this.load())}
   // decoding needs no click from the player, so it runs while the menu loads. Guns first, the browser decodes on its own thread
   // everything that has arrived and is not decoded yet
   async load(){const L=Object.keys(ASSETS).filter(k=>k.endsWith('.snd'));if(!L.length)return;let c;try{c=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,48000)}catch(e){return}
@@ -26,13 +28,28 @@ class Audio3{
     this.gb=c.createGain();this.gb.connect(this.out);
     const n=this.nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const ir=c.createBuffer(2,c.sampleRate*1.1,c.sampleRate);for(let k=0;k<2;k++){const q=ir.getChannelData(k);let lp=0;for(let i=0;i<q.length;i++){const t=i/c.sampleRate;lp+=((Math.random()*2-1)-lp)*(.5-.35*Math.min(1,t*2));q[i]=lp*Math.exp(-t*6.5)*(t<.012?0:1)+(i%Math.round(c.sampleRate*(.031+k*.007))===0&&t<.2?.5*Math.exp(-t*12):0)}}
-    this.rv=c.createConvolver();this.rv.buffer=ir;const g=c.createGain();g.gain.value=.5;this.rv.connect(g).connect(this.out)}
+    // two kinds of echo: this one for open ground, and a short hard one that comes back at once from walls on both sides of you. echo() turns them up and down as you walk
+    const it=c.createBuffer(2,c.sampleRate*.42,c.sampleRate);for(let k=0;k<2;k++){const q=it.getChannelData(k);let lp=0;for(let i=0;i<q.length;i++){const t=i/c.sampleRate;lp+=((Math.random()*2-1)-lp)*.62;q[i]=lp*Math.exp(-t*15)*(t<.005?0:1)}for(let n=1;n<9;n++){const i=Math.round(c.sampleRate*(.0068+k*.0011)*n*(1+.03*n));if(i<q.length)q[i]+=(n&1?1:-1)*2.2*Math.pow(.72,n)}}
+    const way=(b,to)=>{const v=c.createConvolver(),g=c.createGain();v.buffer=b;v.connect(g).connect(to);return[v,g]};
+    this.rv=c.createGain();const[a,ag]=way(ir,this.out),[b,bg]=way(it,this.out);this.rv.connect(a);this.rv.connect(b);this.ra=ag.gain;this.rb=bg.gain;
+    // straight to the short one: shots bring their own long echo with them
+    this.rg=c.createGain();this.rg.connect(b);this.echo(true)}
+  echo(at){if(!this.ra)return;const t=this.tt,s=typeof HEAR==='undefined'?1:HEAR.soft(),a=.5*(1-.3*t)*s,b=.6*t*s;if(at){this.ra.value=a;this.rb.value=b}else{this.ra.setTargetAtTime(a,this.t,.15);this.rb.setTargetAtTime(b,this.t,.15)}}
+  // 0: you would see it from where you are, 1: well behind a wall
+  behind(at){if(typeof HEAR==='undefined')return 0;const q=at.by||at;return HEAR.wall(this.ex,this.ey,this.ez,q.x,HEAR.out(q.x,Math.max(q.y,.25),q.z),q.z)}
+  dull(k){return 20000*Math.pow(.042,k)}
+  // far away the echo goes down too, but slower than the sound itself
+  wet(at,far){const d=this.far(at);return d<far?1:Math.sqrt(far/(far+1.25*(d-far)))}
   // the time sounds are placed at. lag is only used by tests, to lay out a sequence before rendering it
   get t(){return this.c.currentTime+this.lag}
   // up to 60 as it always was, then straight up to full: past full it would clip
   vol(){const v=S.vol/100;if(this.mv)this.mv.gain.value=v<.6?v**1.6*1.5:.662+(v-.6)*.845}
-  ear(p,yaw,pitch){this.ex=p.x;this.ey=p.y;this.ez=p.z;if(!this.c)return;const l=this.c.listener,f=[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f[0];l.forwardY.value=f[1];l.forwardZ.value=f[2];l.upX.value=0;l.upY.value=1;l.upZ.value=0}else{l.setPosition(p.x,p.y,p.z);l.setOrientation(...f,0,1,0)}}
-  dst(at,rev,far=4){const c=this.c,g=c.createGain();let o=this.out;if(at){const p=c.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=far;p.rolloffFactor=1.25;p.positionX.value=at.x;p.positionY.value=at.y;p.positionZ.value=at.z;p.connect(this.out);o=p}g.connect(o);if(rev){const r=c.createGain();r.gain.value=rev;g.connect(r).connect(this.rv)}return g}
+  ear(p,yaw,pitch){this.ex=p.x;this.ey=p.y;this.ez=p.z;if(!this.c)return;
+    if(!(this.tn++%10)&&typeof HEAR!=='undefined'){const t=HEAR.tight(p.x,p.y,p.z);if(Math.abs(t-this.tt)>.02){this.tt=t;this.echo()}
+      // a fire goes on while you walk, so what is between you and it is looked at again and again
+      for(const id in this.fires){const f=this.fires[id];if(f.f){const k=this.behind({x:f.p.positionX.value,y:f.p.positionY.value+.5,z:f.p.positionZ.value});f.f.frequency.setTargetAtTime(this.dull(k),this.t,.08)}}}
+    const l=this.c.listener,f=[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f[0];l.forwardY.value=f[1];l.forwardZ.value=f[2];l.upX.value=0;l.upY.value=1;l.upZ.value=0}else{l.setPosition(p.x,p.y,p.z);l.setOrientation(...f,0,1,0)}}
+  dst(at,rev,far=4){const c=this.c,g=c.createGain();let o=this.out;if(at){const p=c.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=far;p.rolloffFactor=1.25;p.positionX.value=at.x;p.positionY.value=at.y;p.positionZ.value=at.z;const k=this.behind(at);if(k>.02){const f=c.createBiquadFilter();f.type='lowpass';f.Q.value=.3;f.frequency.value=this.dull(k);f.connect(p);p.connect(this.out);o=f;rev*=1-.5*k}else{p.connect(this.out);o=p}rev*=this.wet(at,far)}g.connect(o);if(rev){const r=c.createGain();r.gain.value=rev;g.connect(r).connect(this.rv)}return g}
   noise(d,t,len,type,f0,f1,q,v,rate=1){const c=this.c,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.nb;s.playbackRate.value=rate;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+len);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(f).connect(g).connect(d);s.start(t,Math.random()*1.5);s.stop(t+len+.02)}
   tone(d,t,len,type,f0,f1,v){const c=this.c,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(d);o.start(t);o.stop(t+len+.02)}
   click(t,f,v,at,d=this.dst(at,.1,2)){this.noise(d,t,.03,'bandpass',f,f*.8,5,v*2.2);this.tone(d,t,.02,'square',f*.4,f*.2,v*.12)}
@@ -41,21 +58,23 @@ class Audio3{
   pick(n,k){let i=1+Math.floor(Math.random()*k);if(i===this.last[n])i=i%k+1;this.last[n]=i;return n+i}
   // Plays a recording. at: place in the world, or nothing for your own. o: rate, when (seconds from now), far (metres before it gets quieter), lp (cut everything above, Hz), bus, rev, loop
   play(n,v=1,at,o={}){const b=this.b[n];if(!this.c||!b)return null;const c=this.c,t=this.t+(o.when||0),s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=v;let e=s;
-    if(o.lp){const f=c.createBiquadFilter();f.type='lowpass';f.Q.value=.3;f.frequency.value=o.lp;e.connect(f);e=f}e.connect(g);let p=null;const d=o.bus||this.out;
+    const k=at?this.behind(at):0;if(k>.02){o={...o,lp:Math.min(o.lp||2e4,this.dull(k))};g.gain.value=v*(1+((o.thru||.7)-1)*k)}if(o.loop)o={...o,lp:o.lp||2e4};let F=null;
+    if(o.lp){const f=c.createBiquadFilter();f.type='lowpass';f.Q.value=.3;f.frequency.value=o.lp;e.connect(f);e=F=f}e.connect(g);let p=null;const d=o.bus||this.out;
     if(at){p=c.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=o.far||3;p.rolloffFactor=1.25;p.positionX.value=at.x;p.positionY.value=at.y;p.positionZ.value=at.z;g.connect(p).connect(d)}else g.connect(d);
-    if(o.rev){const r=c.createGain();r.gain.value=o.rev;g.connect(r).connect(this.rv)}
-    if(o.loop){s.loop=true;s.loopStart=.2;s.loopEnd=o.loop}s.start(t);return{s,g,p,v}}
+    for(const[q,to]of[[o.rev,this.rv],[o.rg,this.rg]])if(q){const r=c.createGain();r.gain.value=q*(at?this.wet(at,o.far||3):1);g.connect(r).connect(to)}
+    if(o.loop){s.loop=true;s.loopStart=.2;s.loopEnd=o.loop}s.start(t);return{s,g,p,v,f:F}}
   // lets a sound go quickly without a click
   cutoff(x,k,when=0){if(!x)return;const t=this.t+when;x.g.gain.setTargetAtTime(0,t,k);try{x.s.stop(t+k*7)}catch(e){}}
   // makes room for a hit over your own gun
   duck(v,len){if(this.lg==='deagle')v=Math.max(v,.6);const g=this.gb.gain,t=this.t;g.cancelScheduledValues(t);g.setTargetAtTime(v,t,.004);g.setTargetAtTime(1,t+len,.05)}
   far(at){return Math.hypot(at.x-this.ex,at.y-this.ey,at.z-this.ez)}
   // Each shooter has one shot and one echo sounding. A new shot takes the place of the last one, so a spray stays clean and only the final shot rings out
-  shot(g,at){if(!this.c)return;const D=GSND[g];if(!D||!this.b[g+'1'])return this.shot0(g,at);const w=at?this.who:0,o=this.vo[w],G=GUNS[g],r=.985+Math.random()*.03,q=G.quiet;this.cutoff(o[0],.012);this.cutoff(o[1],.028);
+  // by: the eyes of whoever fired. A gun reaches into a wall, or through a thin one: then it is their place that counts
+  shot(g,at,by){if(!this.c)return;if(at&&by&&typeof HEAR!=='undefined'&&!HEAR.open(by.x,by.y,by.z,at.x,at.y,at.z))at={x:at.x,y:at.y,z:at.z,by};const D=GSND[g];if(!D||!this.b[g+'1'])return this.shot0(g,at);const w=at?this.who:0,o=this.vo[w],G=GUNS[g],r=.985+Math.random()*.03,q=G.quiet;this.cutoff(o[0],.012);this.cutoff(o[1],.028);
     if(at){const d=this.far(at),lp=clamp(20000*Math.exp(-d/(q?14:26)),1400,20000);
       // air eats the top end with distance, and the echo grows against the shot
-      o[0]=this.play(this.pick(g,D[4]),D[1],at,{rate:r*.985,far:q?7:10,lp,bus:this.gb});o[1]=this.play(D[2],D[3]*1.2,at,{rate:r,far:q?6:20,lp:Math.max(1800,lp*.7),bus:this.gb})}
-    else{this.lg=g;if(g==='deagle')this.tone(this.gb,this.t+.012,.3,'sine',95,45,.4);o[0]=this.play(this.pick(g,D[4]),D[0],null,{rate:r,bus:this.gb});o[1]=this.play(D[2],D[3],null,{rate:r,bus:this.gb});this.hush(2);if(G.c==='sniper'){const B=typeof GA!=='undefined'&&GA[g]&&GA[g].b||[.12*G.gap,.72*G.gap];this.rl[2]=BOLTS.map(([k,p])=>this.gun(g,p,null,B[0]+(B[1]-B[0])*k,.85))}}}
+      o[0]=this.play(this.pick(g,D[4]),D[1],at,{rate:r*.985,far:q?7:10,lp,bus:this.gb,rg:1.5});o[1]=this.play(D[2],D[3]*1.2,at,{rate:r,far:q?6:20,lp:Math.max(1800,lp*.7),bus:this.gb})}
+    else{this.lg=g;if(g==='deagle')this.tone(this.gb,this.t+.012,.3,'sine',95,45,.4);/* the AWP stays exactly as it is */o[0]=this.play(this.pick(g,D[4]),D[0],null,{rate:r,bus:this.gb,rg:g==='awp'?0:1.7});o[1]=this.play(D[2],D[3],null,{rate:r,bus:this.gb});this.hush(2);if(G.c==='sniper'){const B=typeof GA!=='undefined'&&GA[g]&&GA[g].b||[.12*G.gap,.72*G.gap];this.rl[2]=BOLTS.map(([k,p])=>this.gun(g,p,null,B[0]+(B[1]-B[0])*k,.85))}}}
   shot0(g,at){if(!this.c)return;const t=this.t,d=this.dst(at,at?.55:.4,9),j=.94+Math.random()*.12;d.gain.value=at?1.25:.8;
     const G=GUNS[g];
     // silenced: a soft thump and the action clacking
@@ -81,8 +100,9 @@ class Audio3{
   clink(at){this.play(this.pick('clang',3),.35,at,{rate:1.35,far:2.5,rev:.1})}
   cut(back){if(!this.play(this.pick('cut',3),back?1.25:1,null,{rate:back?.9:1,rev:.08}))return this.cut0(back);if(back)this.play('kill',.45,null,{rate:1.15})}
   clang(at){if(!this.play(this.pick('clang',3),1.1,at,{far:2,rev:.2}))this.clang0(at)}
-  step(at,v){if(!this.play(this.pick('step',4),v*(at?1.7:1.5),at,{rate:.94+Math.random()*.12,far:3.2,rev:.1}))this.step0(at,v)}
-  land(at){if(!this.play('land',at?1.9:.7,at,{rate:.96+Math.random()*.08,far:3.2,rev:.1}))this.step0(at,at?1.5:.5)}
+  // sf: what is underfoot, a letter from HEAR.foot. thru: how much is left behind a wall, set per floor so that none of them gives you away less
+  step(at,v,sf=''){const n=this.b['step'+sf+'1']?'step'+sf:'step';if(!this.play(this.pick(n,4),v*(at?1.7:1.5)*(LOUDF[sf]||1),at,{rate:.94+Math.random()*.12,far:3.2,rev:.1,rg:1,thru:THRU[sf]}))this.step0(at,v)}
+  land(at,sf=''){if(!this.play('land',(at?1.9:.7)*(sf?.75:1),at,{rate:.96+Math.random()*.08,far:3.2,rev:.1,rg:.8}))return this.step0(at,at?1.5:.5);if(sf&&this.b['step'+sf+'1'])this.play(this.pick('step'+sf,4),(at?2:.75)*(LOUDF[sf]||1),at,{rate:.84+Math.random()*.08,far:3.2,rev:.1,thru:THRU[sf]})}
   // What you hit, told apart by ear: helmet rings, bare head cracks, body thuds. Your gun drops for a moment to let it through
   hit(head,helmet=true){if(!this.c)return;const n=head?helmet?'dink':'crack':'thud';if(!this.b[n+'1'])return this.hit0(head);this.duck(head?.4:.55,head?.1:.06);this.play(this.pick(n,3),head?helmet?1.1:1.2:1.15,null,{rate:.985+Math.random()*.03,rev:head?.1:.04})}
   // n: kills in a row, the bell climbs a step each time, up to five. A headshot answers itself a fifth higher. Made by tools/pack_kill.py
