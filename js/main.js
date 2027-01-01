@@ -173,7 +173,7 @@ function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;if(following(
   foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());if(!foe.G.quiet)fx.flashFoe(m);fx.tracer(m,end,.016);SFX.shot(foe.g,m);if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
 
 /* ---------- rounds ---------- */
-function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T['#n1']=undefined;tally();G.lap=G.cnt=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(!$('#kit').hidden)kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room&&!cfg.ffa?6:big||cfg.ffa?3:0),cfg.range);
+function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T['#n1']=undefined;G.lap=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(!$('#kit').hidden)kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room&&!cfg.ffa?6:big||cfg.ffa?3:0),cfg.range);
   if(net.room)net.room.shift=net.room.readyMask=0;
   if(net.room&&cfg.ffa){Party.start();round(0);Party.begin();return}
   if(net.room){Teams.start();round(0);return}
@@ -209,12 +209,8 @@ function over(w,why){G.st='over';/* with the 1.5 s countdown: about 3.5 s from a
 // first the fall, then the words: .6 s after you saw your kill. Online the end of the round is only known later, so part of the wait is over by then
 function late(){const e=$('#ban');e.style.setProperty('--wait',clamp(600-now()+(G.kc||0),0,600)+'ms');e.classList.add('late')}
 function next(){if(DM.on&&!DM.team){matchEnd();return}const to=+G.cfg.to;if(G.sc[0]>=to||G.sc[1]>=to){matchEnd();return}if(net.live){if(net.isHost){net.tx({k:'round',r:G.r+1});round(G.r+1)}else G.t=9}else round(G.r+1)}
-const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 function matchEnd(){G.st='end';BOARD.show(0);banner('');buy(0);if(fires)for(const f of fires.fire)if(f&&f.on)fires.out(f);/* or it crackles on behind the scoreboard */const win=G.sc[0]>G.sc[1];if(document.pointerLockElement)document.exitPointerLock();locked=false;document.body.classList.remove('free');$('#eh').textContent=DM.team?(win?'Your team won':'Your team lost'):DM.on?DM.title():win?'You won the duel':'You lost the duel';$('#es').textContent=DM.team?G.sc.join(' to ')+(DM.all[2].name?' with '+DM.all[2].name:' · Solo'):DM.on?DM.rank().map(q=>q.name+' '+q.k).join(', ')+'. You died '+DM.d+(DM.d===1?' time.':' times.')+DM.tie():G.sc.join(' to ')+' against '+$('#n1').textContent+', '+MAPS[G.mapI].name;
-  const o=avg(ST.off),t=avg(ST.react),ac=ST.shots?ST.hits/ST.shots*100:null,hs=ST.hits?ST.heads/ST.hits*100:null;let B={};try{B=JSON.parse(localStorage.getItem('peek-best')||'{}')}catch(e){}
-  const rows=[['Accuracy',ac,'%',1,0],['Hits to the head',hs,'%',1,0],['Crosshair off the head at first sight',o,'°',-1,1],['First sight to first hit',t,' ms',-1,0]];$('#et').replaceChildren(...rows.map(([n,v,u,s,d],i)=>{if(v!==null&&ST.shots>=8&&(B[i]===undefined||(v-B[i])*s>0))B[i]=v;const r=document.createElement('tr'),f=x=>x===null||x===undefined?'None yet':x.toFixed(d)+u;for(const[t,x]of[['th',n],['td',f(v)],['td',f(B[i])]]){const c=document.createElement(t);c.textContent=x;r.append(c)}return r}));try{localStorage.setItem('peek-best',JSON.stringify(B))}catch(e){}
-  $('#ec').textContent=o!==null&&o>7?'Work on this: keep your crosshair at head height on the corner they will step out from.':ac!==null&&ac<20&&ST.shots>15?'Work on this: stop moving before you fire, and shoot in short bursts.':hs!==null&&hs<25&&ST.hits>5?'Work on this: aim higher. Four in five of your hits landed below the head.'.replace('Four in five',Math.round(100-hs)+'%'):'';
-  tally();askUI();show('#end');$('#again').focus();cross()}
+  askUI();show('#end');$('#end>div').scrollTop=0;$('#again').focus({preventScroll:true});cross()}
 function toMenu(msg){REP.halt();BOARD.show(0);DM.off();clearTimeout(G.jt);G.jt=0;G.on=false;G.st='menu';bot=null;if(document.pointerLockElement)document.exitPointerLock();else locked=false;Late.end();document.body.classList.remove('play','free');for(const p of['#end','#pause','#set','#xset','#bset','#scope'])hide(p);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});menuMap(+S.map);cross();DOWN.clear();DOWN.tint(0,0);$('#fade').style.opacity=DOWN.black=DOWN.shown=$('#dir').style.opacity=0;if(msg)$('#err').textContent=msg;lobby()}
 // the arena behind the menu. One that is still on its way takes over when it is here
 function menuMap(i){if(!Load.P||W.ready(i)){loadMap(i);stage();return}stage();const b=$('[data-key=map] [data-v="'+i+'"]');b.setAttribute('aria-busy','true');W.need(i).catch(()=>{}).then(()=>{b.removeAttribute('aria-busy');if(!G.on&&!REP.on&&!Late.on&&+S.map===i&&W.ready(i)&&G.mapK!==i){loadMap(i);stage()}})}
@@ -223,8 +219,6 @@ function stage(){me.dead=true;foe.kcn=foe.ktr=-1;const h=MAPS[G.mapI];foeS.reviv
 /* ---------- rematch ---------- */
 // Online either player asks and the other one accepts. Both asking is a yes from both. Only the host starts it, once it knows of both.
 const ask={me:false,foe:false};
-// a finished duel counts once for the two of you, also when the next one starts before the result page came up
-function tally(){if(!G.on||!G.lap||G.cnt)return;G.cnt=true;if(net.live&&!net.room)net.duels[G.sc[0]>G.sc[1]?0:1]++}
 const reseed=()=>1+Math.floor(Math.random()*1e8);
 function teamResult(){
   const room=net.room,host=net.isHost,order=room.order();
@@ -248,7 +242,7 @@ function teamResult(){
   $('#swapTeams').hidden=!host||ffa;
   $('#again').disabled=!host&&(!room.canReady||ask.me);
   $('#again').textContent=host?'Rematch':!room.canReady?'Waiting for host':ask.me?'Ready':'Ready for rematch';
-  $('#eask').textContent=host?ffa?'Start anytime.':'Start anytime or swap teams to try another lineup.':'Waiting for the host to start.';
+  $('#eask').textContent=host?'':'Waiting for the host.';
 }
 // One ballot per connection. Seats stay fixed until the host starts the next match.
 const Votes={
@@ -282,25 +276,39 @@ const Votes={
     return [this.rows[0]?.[key],G.cfg[key],...list].find(v=>list.includes(v)&&this.count(key,v)===best)
   },
   result(){return this.active()?{map:this.winner('map',this.maps()),mode:this.winner('mode',this.modes)}:{}},
-  cast(){
-    const map=$('#voteMap').value,mode=$('#voteMode').value;
-    const m={k:'vote',seed:G.cfg.seed,map:map===''?null:+map,mode};
+  cast(key,value){
+    this.pick[key]=this.pick[key]===value?null:value;
+    const m={k:'vote',seed:G.cfg.seed,...this.pick};
     if(net.isHost)this.take(0,m);
-    else if(net.room)net.room.send(net.c,m);
-    else net.tx(m)
+    else{
+      if(net.room)net.room.send(net.c,m);
+      else net.tx(m);
+      this.draw()
+    }
   },
   show(){
     const el=$('#votes');if(!this.active()){el.hidden=true;return}
-    if(el.hidden){
-      el.hidden=false;
-      for(const [key,id,list] of [['map','voteMap',this.maps()],['mode','voteMode',this.modes]]){
-        const s=$('#'+id);
-        s.replaceChildren(new Option('No vote',''));
-        for(const v of list){
-          const name=$('[data-key="'+key+'"] [data-v="'+v+'"]').textContent;
-          const opt=new Option(name,v);opt.dataset.name=name;s.add(opt)
-        }
-        s.onchange=()=>this.cast()
+    if(!el.hidden)return this.draw();
+    el.hidden=false;
+    this.pick={map:null,mode:null};
+    this.cards=[];
+    const guns={own:S.prim,pistol:'deagle',snipe:'awp'};
+    for(const [key,id,list] of [['map','voteMap',this.maps()],['mode','voteMode',this.modes]]){
+      const group=$('#'+id);
+      group.replaceChildren();
+      for(const v of list){
+        const name=$('[data-key="'+key+'"] [data-v="'+v+'"]').textContent;
+        const b=document.createElement('button'),label=document.createElement('span'),count=document.createElement('small');
+        if(key==='map'){
+          const img=new Image();img.alt='';img.src='data/arenas/'+v+'.webp';b.append(img)
+        }else if(v==='mix'){
+          b.innerHTML='<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 5h4c7 0 10 14 17 14h5m-4-4 4 4-4 4M3 19h4c2 0 4-2 6-4M19 9c2-2 3-4 6-4h4m-4-4 4 4-4 4"/></svg>'
+        }else b.append(PIC.el(guns[v]));
+        label.textContent=name;
+        b.append(label,count);
+        b.onclick=()=>this.cast(key,v);
+        group.append(b);
+        this.cards.push({b,key,v,name,count})
       }
     }
     this.draw()
@@ -308,15 +316,14 @@ const Votes={
   draw(){
     if($('#votes').hidden)return;
     const result=this.result(),names=[];
-    for(const [key,id] of [['map','voteMap'],['mode','voteMode']]){
-      for(const o of $('#'+id).options){
-        if(!o.value)continue;
-        const v=key==='map'?+o.value:o.value,n=this.count(key,v);
-        o.textContent=o.dataset.name+(n?' ('+n+')':'');
-        if(result[key]===v)names.push(o.dataset.name)
-      }
+    for(const {b,key,v,name,count} of this.cards){
+      const n=this.count(key,v);
+      b.setAttribute('aria-pressed',this.pick[key]===v);
+      b.setAttribute('aria-label',name+(n?', '+n+(n===1?' vote':' votes'):''));
+      count.textContent=n||'';
+      if(result[key]===v)names.push(name)
     }
-    $('#winning').textContent='Next up · '+names.join(' · ')
+    $('#winning').textContent=names.join(' · ')
   }
 };
 
@@ -335,10 +342,10 @@ function askUI(){
   $('#nextTeams').hidden=!net.room;
   $('#swapTeams').hidden=true;
   $('#home').textContent=net.room?'Leave room':'Menu';
-  if(net.room){$('#harder').hidden=$('#eser').hidden=true;teamResult();return}
-  const on=net.live,old=on&&!net.asks,b=$('#again'),had=b.disabled,d=net.duels;b.disabled=old?!net.isHost:on&&ask.me;
+  if(net.room){$('#harder').hidden=true;teamResult();return}
+  const on=net.live,old=on&&!net.asks,b=$('#again'),had=b.disabled;b.disabled=old?!net.isHost:on&&ask.me;
   b.textContent=old&&!net.isHost?'Waiting for the host':on&&ask.me?ask.foe?'Starting':'Waiting for '+net.foe:on&&ask.foe?'Accept rematch':'Rematch';
-  $('#eask').textContent=on&&ask.foe&&!ask.me?net.foe+' wants a rematch. '+(MOB?'Tap Accept rematch.':'Press Enter to accept.'):'';$('#harder').hidden=!canUp();if(canUp())$('#harder').textContent='Harder: '+LEVELS[+G.cfg.level+1].n;$('#eser').hidden=!on||!!net.room;$('#eser').textContent='Duels won: you '+d[0]+', '+net.foe+' '+d[1];if(!b.disabled&&(had||document.activeElement===document.body))b.focus()}
+  $('#eask').textContent=on&&ask.foe&&!ask.me?net.foe+' wants a rematch. '+(MOB?'Tap Accept rematch.':'Press Enter to accept.'):'';$('#harder').hidden=!canUp();if(canUp())$('#harder').textContent='Harder: '+LEVELS[+G.cfg.level+1].n;if(!b.disabled&&(had||document.activeElement===document.body))b.focus()}
 // won against the computer: the next level up, with the same rules
 const canUp=()=>!net.live&&G.sc[0]>G.sc[1]&&+G.cfg.level<LEVELS.length-1;
 // they want another one. It can come while you are still looking at the last kill
