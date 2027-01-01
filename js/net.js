@@ -3,7 +3,7 @@ const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ',PRE='peek-duel-3-';
 const cleanName=(n,d)=>String(n||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,14)||d;
 class Net{
   constructor(on){this.on=on;this.reset()}
-  reset(){clearInterval(this.room?.beat);this.room=null;this.peer=this.c=this.fast=null;this.isHost=false;this.code='';this.ok=this.asks=false;this.maps=6;this.ping=0;this.duels=[0,0];clearInterval(this.hb)}
+  reset(){clearInterval(this.room?.beat);this.room=null;this.peer=this.c=this.fast=null;this.isHost=false;this.code='';this.ok=this.asks=this.ballot=false;this.maps=6;this.ping=0;this.duels=[0,0];clearInterval(this.hb)}
   // asks: the other page knows how to ask for a rematch (it says a:1). duels: won by you and by them since you connected
   get live(){return this.ok}
   open(id){return new Promise((y,x)=>{const p=new Peer(id,{debug:0}),t=setTimeout(()=>{p.destroy();x(new Error('Could not reach the matching service. Check your internet and try again.'))},12000);const bad=e=>{clearTimeout(t);p.destroy();x(e)};p.once('open',()=>{clearTimeout(t);p.off('error',bad);p.on('error',()=>{});y(p)});p.once('error',bad)})}
@@ -12,7 +12,7 @@ class Net{
     if(this.tok!==me){p.destroy();return null}this.peer=p;this.code=code;this.isHost=true;if(team)this.room=new TeamRoom(this);p.on('disconnected',()=>setTimeout(()=>{if(this.peer===p&&!p.destroyed)p.reconnect()},1500));
     p.on('connection',c=>{c.on('open',()=>{if(this.peer!==p)return c.close();if(c.metadata?.watch===1)return Stands.accept(p,c);if(this.room)return this.room.accept(c);if(this.c&&this.c!==c){c.send({k:'full'});setTimeout(()=>c.close(),500);return}this.c=c;this.wire(c)})});return code}
   async join(code,name){this.leave();const me=this.tok={};this.name=name;let p;try{p=await this.open(undefined)}catch(e){if(this.tok!==me)return;throw this.say(e)}if(this.tok!==me){p.destroy();return}this.peer=p;this.code=code;
-    try{await new Promise((y,x)=>{const t=setTimeout(()=>x(new Error('Found the duel but could not connect. A strict office or mobile network can block this. Try another Wi-Fi.')),20000),fin=(f,v)=>{clearTimeout(t);f(v)};p.on('error',e=>fin(x,this.say(e)));const c=p.connect(PRE+code,{serialization:'json',reliable:true});c.on('open',()=>{this.c=c;this.wire(c);this.tx({k:'hi',n:this.name,a:1,f:1,m:MAPS.length})});this.yes=()=>fin(y);this.no=m=>fin(x,new Error(m));c.on('close',()=>fin(x,new Error('The duel closed.')))})}
+    try{await new Promise((y,x)=>{const t=setTimeout(()=>x(new Error('Found the duel but could not connect. A strict office or mobile network can block this. Try another Wi-Fi.')),20000),fin=(f,v)=>{clearTimeout(t);f(v)};p.on('error',e=>fin(x,this.say(e)));const c=p.connect(PRE+code,{serialization:'json',reliable:true});c.on('open',()=>{this.c=c;this.wire(c);this.tx({k:'hi',n:this.name,a:1,f:1,vote:1,m:MAPS.length})});this.yes=()=>fin(y);this.no=m=>fin(x,new Error(m));c.on('close',()=>fin(x,new Error('The duel closed.')))})}
     catch(e){if(this.tok===me)this.leave();throw e}}
   wire(c){c.seen=performance.now();
     // movement goes on its own channel that never waits for a lost packet
@@ -22,18 +22,20 @@ class Net{
       if(m.k==='seats'&&!this.isHost&&Array.isArray(m.names)&&m.names.length===4&&[1,2,3].includes(m.id)){
         const first=!this.ok;
         if(!this.room){this.room=new TeamRoom(this);clearInterval(this.room.beat)}
-        this.room.canReady=m.rematch===1;
+        this.room.canReady=m.rematch===1;this.ballot=m.vote===1;
         this.room.id=m.id;this.room.names=m.names.map(n=>n?cleanName(n,'Player'):null);
         this.room.ffa=m.ffa===1;Late.arena(m.map);this.foe=this.room.names[0];this.ok=true;this.yes();this.on.ready(first);Party.sync();return
       }
+      if(m.k==='ballots'&&!this.isHost){Votes.sync(m);return}
+      if(m.k==='vote'&&this.isHost&&!this.room){Votes.take(1,m);return}
       if(m.k==='lineup'&&this.room&&[0,1,2].includes(m.shift)){
         this.room.shift=m.shift;this.room.readyMask=m.ready&14;
         if(G.st==='end')teamResult();
         return
       }
       if(m.k==='team'&&this.room){Teams.receive(m.from,m.data);return}
-      const first=!this.ok;/* both also come again when somebody changes their name */if(m.k==='hi'||m.k==='ok'){this.asks=m.a===1;/* how many arenas their page has: one from before the last three doesn't say */this.maps=m.m|0||6}
-      if(m.k==='hi'&&this.isHost){this.foe=cleanName(m.n,'Guest');this.ok=true;this.tx({k:'ok',n:this.name,a:1,f:1,m:MAPS.length});this.on.ready(first)}
+      const first=!this.ok;/* both also come again when somebody changes their name */if(m.k==='hi'||m.k==='ok'){this.ballot=m.vote===1;this.asks=m.a===1;/* how many arenas their page has: one from before the last three doesn't say */this.maps=m.m|0||6}
+      if(m.k==='hi'&&this.isHost){this.foe=cleanName(m.n,'Guest');this.ok=true;this.tx({k:'ok',n:this.name,a:1,f:1,vote:1,m:MAPS.length});this.on.ready(first)}
       else if(m.k==='ok'&&!this.isHost){this.foe=cleanName(m.n,'Host');this.ok=true;this.yes();this.on.ready(first)}
       else if(m.k==='full'){this.no&&this.no(m.on===1?'That match has already started. Ask the host to let you in before the next one.':'That room is full.')}
       else if(m.k==='pi')this.tx({k:'po',t:m.t});else if(m.k==='po'){const r=performance.now()-m.t;this.ping=this.ping?this.ping*.7+r*.3:r}
@@ -42,7 +44,7 @@ class Net{
     this.hb=setInterval(()=>{this.tx({k:'pi',t:performance.now()});if(performance.now()-c.seen>12000)lost()},1000)}
   tx(m){if(this.room&&!['hi','pi','po'].includes(m.k))return this.room.tx(m);try{if(this.c&&this.c.open)this.c.send(m)}catch(e){}}
   state(d){if(this.room)return this.tx({k:"s",d});const f=this.fast;if(f&&f.readyState==='open'){if(f.bufferedAmount<4000)f.send(JSON.stringify(d))}else this.tx({k:'s',d})}
-  rename(n){this.name=n;if(this.room&&this.isHost){this.room.names[0]=n;this.room.roster();return}if(this.ok)this.tx({k:this.isHost?'ok':'hi',n,a:1,f:1,m:MAPS.length})}
+  rename(n){this.name=n;if(this.room&&this.isHost){this.room.names[0]=n;this.room.roster();return}if(this.ok)this.tx({k:this.isHost?'ok':'hi',n,a:1,f:1,vote:1,m:MAPS.length})}
   // an empty message: a join given up on purpose, nothing to tell the player
   leave(){if(this.isHost)Stands.stop();this.tok=null;const p=this.peer,no=this.no;this.no=null;this.reset();if(p)p.destroy();if(no)no('')}
 }
@@ -76,14 +78,15 @@ class TeamRoom{
     this.links[id]=c;c.seen=performance.now();
     c.on('close',()=>this.drop(c));c.on('error',()=>this.drop(c));
     c.on('data',m=>{
-      const id=this.links.indexOf(c); // A rematch can move this connection to another seat.
+      const id=this.links.indexOf(c); // A team swap can move this connection to another seat.
       if(id<1||this.net.room!==this||!m)return;
+      if(m.k==='vote'&&this.names[id])Votes.take(id,m);
       if(m.k==='ready'&&G.lap&&this.names[id]){
         this.readyMask|=1<<id;this.preview();
       }
       c.seen=performance.now();
       if(m.k==='hi'&&G.on&&!this.names[id]){this.send(c,{k:'full',on:1});setTimeout(()=>c.close(),500);return}
-      if(m.k==='hi'&&!G.on){this.names[id]=cleanName(m.n,'Player '+(id+1));this.old[id]=m.f!==1;this.roster()}
+      if(m.k==='hi'&&!G.on){this.names[id]=cleanName(m.n,'Player '+(id+1));this.old[id]=m.f!==1;c.ballot=m.vote===1;this.roster()}
       if(m.k==='pi')this.send(c,{k:'po',t:m.t});
       if(m.k==='team'&&this.names[id])this.route(id,m.data);
     });
@@ -91,18 +94,18 @@ class TeamRoom{
   drop(c){
     const i=this.links.indexOf(c);if(i<0||this.net.room!==this)return;
     delete this.links[i];c.close();if(!this.names[i])return;this.names[i]=null;this.readyMask&=~(1<<i);
-    if(G.on&&DM.ffa&&this.names.filter(Boolean).length>1){this.roster();Party.sync();return}
+    if(G.on&&DM.ffa&&this.names.filter(Boolean).length>1){if(G.lap&&G.cfg.ballot)Votes.take(i,{seed:G.cfg.seed});this.roster();Party.sync();return}
     if(G.on){const all=DM.ffa;this.net.leave();this.net.on.end(all?'Everyone else left.':'A player left the team match.')}else this.roster();
   }
   // Rotate the three guest seats, including any vacancy. Keep the host at 0.
-  order(){return [0,1+this.shift,1+(this.shift+1)%3,1+(this.shift+2)%3]}
+  order(shift=this.shift){return [0,1+shift,1+(shift+1)%3,1+(shift+2)%3]}
   preview(){
     this.links.forEach(c=>this.send(c,{k:'lineup',shift:this.shift,ready:this.readyMask}));
     if(G.st==='end')teamResult();
   }
-  applyLineup(){
-    if(!this.shift)return;
-    const order=this.order();
+  applyLineup(shift=this.shift){
+    if(!shift)return;
+    const order=this.order(shift);
     this.names=order.map(i=>this.names[i]);this.old=order.map(i=>this.old[i]);
     const links=[];
     this.links.forEach((c,id)=>{links[order.indexOf(id)]=c});
@@ -110,10 +113,11 @@ class TeamRoom{
     this.roster();
   }
   roster(){
-    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,ffa:this.ffa?1:0,rematch:1,map:+S.map})});
+    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,ffa:this.ffa?1:0,rematch:1,vote:+this.supportsVotes(),map:+S.map})});
     this.net.ok=this.names.filter(Boolean).length>=(this.ffa?2:3)&&!(this.ffa&&this.stale());this.net.foe=this.names[2]||this.names[3]||'Other team';lobby();
   }
   // the first player whose page has to be reloaded before a free for all
+  supportsVotes(){return this.links.every((c,i)=>!this.names[i]||!i||c.ballot)}
   stale(){return this.names.find((n,i)=>i&&n&&this.old[i])}
   route(from,m){
     if(!m||!['s','h','dead','f','kn','rl','go','round','end','up','deal','clock'].includes(m.k))return;

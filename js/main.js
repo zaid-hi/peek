@@ -102,13 +102,19 @@ const _up=new V3(0,1,0);
 
 /* ---------- loadout ---------- */
 // what somebody brings this round, from the rules and their own picks
-const loadout=(r,prim,sec)=>{const m=G.cfg.mode;if(m==='pistol')return[null,sec];if(m==='snipe')return[GUNS[prim].c==='sniper'?prim:'awp',sec];if(m==='mix'){let x=(G.cfg.seed||1)+Math.floor(r/2)*7919;const n=()=>x=(x*48271)%2147483647;n();return[PRIM[n()%PRIM.length],SEC[n()%SEC.length]]}return[prim,sec]};
+// Both sides derive the decider from the same match seed, even after a drawn round.
+function goldenGuns(c){
+  const pick=(list,salt)=>list[((c.seed||1)*48271+salt)%list.length];
+  const primary=c.mode==='pistol'?null:pick(c.mode==='snipe'?['awp','scout']:PRIM,17);
+  return [primary,pick(SEC,31)]
+}
+const loadout=(r,prim,sec)=>{if(G.gold&&G.gold===G.cfg)return goldenGuns(G.cfg);const m=G.cfg.mode;if(m==='pistol')return[null,sec];if(m==='snipe')return[GUNS[prim].c==='sniper'?prim:'awp',sec];if(m==='mix'){let x=(G.cfg.seed||1)+Math.floor(r/2)*7919;const n=()=>x=(x*48271)%2147483647;n();return[PRIM[n()%PRIM.length],SEC[n()%SEC.length]]}return[prim,sec]};
 let buyT=0,buyGot='';
 // what you pick is in your hands at once: in the countdown, on the range, in deathmatch, and in the first 15 of a round's 60 seconds while nothing has happened to you yet
 const buyNow=()=>G.st==='count'||!!G.cfg.range||DM.on&&!DM.team||G.st==='live'&&!me.dead&&G.t>45&&!(RD.shots||RD.hits||RD.took||RD.dealt||RD.mol);
-const buyNote=()=>put('#bp',(MOB?'Tap one. ':'Press a number. ')+(G.cfg.mode==='mix'||G.st==='count'||G.cfg.range||DM.on&&!DM.team?'':buyNow()?'Guns change at once. ':G.lap?'Guns change next match. ':'Guns change next round. ')+(MOB?'Guns closes this.':ky('buy')+' closes this.'));
+const buyNote=()=>put('#bp',(MOB?'Tap one. ':'Press a number. ')+(G.gold||G.cfg.mode==='mix'||G.st==='count'||G.cfg.range||DM.on&&!DM.team?'':buyNow()?'Guns change at once. ':G.lap?'Guns change next match. ':'Guns change next round. ')+(MOB?'Guns closes this.':ky('buy')+' closes this.'));
 const KORD=[...Object.keys(LUX),...Object.keys(KNAME).filter(k=>!LUX[k])],PALL=[...PRIM,...SEC,...KORD];
-const buyList=()=>{const m=G.cfg.mode;if(buyT===1)return[m==='own'||m==='snipe'?['Main gun',()=>buy(2),0,m==='snipe'&&GUNS[S.prim].c!=='sniper'?'awp':S.prim]:null,m!=='mix'?['Pistol',()=>buy(3),0,S.sec]:null,['Knife',()=>buy(4),0,S.knife]].filter(Boolean);
+const buyList=()=>{const m=G.gold?'mix':G.cfg.mode;if(buyT===1)return[m==='own'||m==='snipe'?['Main gun',()=>buy(2),0,m==='snipe'&&GUNS[S.prim].c!=='sniper'?'awp':S.prim]:null,m!=='mix'?['Pistol',()=>buy(3),0,S.sec]:null,['Knife',()=>buy(4),0,S.knife]].filter(Boolean);
   if(buyT===2)return PRIM.filter(k=>m!=='snipe'||GUNS[k].c==='sniper').map(k=>[GUNS[k].n,()=>pickG('prim',k),S.prim===k,k]);if(buyT===3)return SEC.map(k=>[GUNS[k].n,()=>pickG('sec',k),S.sec===k,k]);const L=KORD.map(k=>[KNAME[k],()=>pickG('knife',k),S.knife===k,k]),i=buyT-4,n=Math.ceil(L.length/8);return[...L.slice(i*8,i*8+8),[i+1<n?'More knives':'First knives',()=>buy(i+1<n?buyT+1:4)]]};
 function buy(t){if(!buyT)buyGot='';buyT=G.on&&(!me.dead||(DM.on&&!DM.team))&&G.st!=='end'?t:0;const e=$('#buy');e.hidden=!buyT;if(!buyT)return;$('#bh').textContent=['','Change loadout','Main gun','Pistol'][buyT]||'Knife '+(buyT-3)+' of '+Math.ceil(KORD.length/8);e.className=buyT===1?'few':'';$('#tip').textContent='';$('#bl').replaceChildren(...buyList().map(([n,,on,pk],i)=>{const l=document.createElement('li'),s=document.createElement('span');s.textContent=n;if(pk)l.append(PIC.el(pk));else l.classList.add('txt');l.append(s);if(on)l.classList.add('on');l.dataset.n=i+1;return l}));buyNote()}
 function buyPick(n){const l=buyList()[n-1];if(l)l[1]()}
@@ -167,7 +173,7 @@ function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;if(following(
   foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());if(!foe.G.quiet)fx.flashFoe(m);fx.tracer(m,end,.016);SFX.shot(foe.g,m);if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
 
 /* ---------- rounds ---------- */
-function startMatch(cfg){REP.begin();DM.off();buy(0);T['#n1']=undefined;tally();G.lap=G.cnt=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(!$('#kit').hidden)kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room&&!cfg.ffa?6:big||cfg.ffa?3:0),cfg.range);
+function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T['#n1']=undefined;tally();G.lap=G.cnt=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(!$('#kit').hidden)kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room&&!cfg.ffa?6:big||cfg.ffa?3:0),cfg.range);
   if(net.room)net.room.shift=net.room.readyMask=0;
   if(net.room&&cfg.ffa){Party.start();round(0);Party.begin();return}
   if(net.room){Teams.start();round(0);return}
@@ -175,8 +181,20 @@ function startMatch(cfg){REP.begin();DM.off();buy(0);T['#n1']=undefined;tally();
   bot=net.live?null:cfg.range?new Target(foe):new Bot(foe,+cfg.level,MAPS[+cfg.map]);if(bot)bot.onReload=()=>SFX.reload(foe.g,foe.p);round(0)}
 // the range is the Depot with the middle cleared
 function loadMap(i,range){const k=i+(range?100:0);if(G.mapK!==k){const M=MAPS[i],h=M.half;if(range)M.half=h.filter(o=>o[5]==='boxb'||Math.abs(o[0])>6);W.build(i);M.half=h;/* falling snow instead of dust in the light */motes.u.f.value=M.snow?1:0;motes.u.k.value.setScalar(M.snow?4:1);G.mapI=i;G.mapK=k}vs.environment=W.scene.environment;vs.environmentIntensity=1.5;exp=MAPS[i].exp*1.36;vsun.color.copy(W.sun.color);vsun.position.copy(W.sd);R.shadowMap.needsUpdate=true}
-function round(r){Crowd.reset();if(CLIPS[S.knife])DODGE.cloud(S.knife);G.r=r;G.st='count';G.t=G.cfg.range?.4:r?/* an older page counts 2.2: nobody gets a head start */net.live&&!net.asks?2.2:1.5:net.live?7:3.2;G.last=9;G.deaths=[0,0];const M=MAPS[G.mapI],s=(r%2?-1:1)*(net.live&&!net.isHost?-1:1);G.side=s;const[x,z]=M.spawn;me.spawn(loadout(r,S.prim,S.sec),x*s,z*s,s>0?0:Math.PI);if(G.cfg.range){me.p.set(0,0,10);me.pp.copy(me.p)}const F=net.live&&net.foeLo||[S.prim,S.sec];foe.spawn(loadout(r,F[0],F[1]),-x*s,-z*s,s>0?Math.PI:0);me.ar=foe.ar=armor()?100:0;foe.hat=false;if(bot){if(!r){const L=Late.some(KID);foe.kk=L[Math.floor(Math.random()*L.length)]}/* two rounds ahead, for a match that deals out the guns */if(G.cfg.mode==='mix')for(const k of loadout(r+2,S.prim,S.sec))Late.want(k);FINU.kfoe.value=2;FINU.gfoe.value=0}SFX.hush(0);SFX.hush(1);me.in.jump=0;if(+S.ch)K.c=0;trig=trig2=false;buf=buf2=0;V.held=false;foe.hpSeen=foe.hpWas=100;if(+G.cfg.hs)me.nade=foe.nade=0;remote.clear();
-  foeS.revive();foeS.helmet(armor());foeS.col.value.set(S.enemy);foeS.walk(foe,.016);V.show(me.g);fx.wipe();fx.calm();ju.wipe();kfx&&kfx.wipe();fires&&fires.wipe();rel=null;bm=null;foe.nadeU=0;slowT=0;kHit=null;combo=0;stepM=0;if(bot)bot.reset(-s);BOARD.round();RD={shots:0,hits:0};hurtA=dirA=0;const tag={own:'',pistol:armor()?'Pistols only':'Pistols only. No helmets, so aim for the head.',snipe:'Snipers only',mix:'Both of you have the '+me.G.n+' and '+GUNS[me.lo[1]].n}[G.cfg.mode];hint(r);/* still open from the round before: guns change at once again */if(buyT)buy(buyT);hud();banner(G.cfg.range?'Practice range':r?'Round '+(r+1):'First to '+G.cfg.to,(!r||G.cfg.mode==='mix'?tag:'')+(+G.cfg.hs&&!r?' Headshots only, but knives still count.':''),mpoint());if(DM.team)Teams.round();DOWN.ready()}
+function round(r){
+  G.gold=!G.cfg.range&&!G.cfg.dm&&!G.cfg.ffa&&(!net.live||G.cfg.ballot)&&G.sc.every(x=>x===+G.cfg.to-1)?G.cfg:null;
+  if(!G.gold&&!G.cfg.range&&(!DM.on||DM.team)&&G.sc.includes(+G.cfg.to-1))goldenGuns(G.cfg).filter(Boolean).forEach(Late.want);
+  Crowd.reset();if(CLIPS[S.knife])DODGE.cloud(S.knife);G.r=r;G.st='count';G.t=G.cfg.range?.4:r?/* an older page counts 2.2: nobody gets a head start */net.live&&!net.asks?2.2:1.5:net.live?7:3.2;G.last=9;G.deaths=[0,0];const M=MAPS[G.mapI],s=(r%2?-1:1)*(net.live&&!net.isHost?-1:1);G.side=s;const[x,z]=M.spawn;me.spawn(loadout(r,S.prim,S.sec),x*s,z*s,s>0?0:Math.PI);if(G.cfg.range){me.p.set(0,0,10);me.pp.copy(me.p)}const F=net.live&&net.foeLo||[S.prim,S.sec];foe.spawn(loadout(r,F[0],F[1]),-x*s,-z*s,s>0?Math.PI:0);me.ar=foe.ar=armor()?100:0;foe.hat=false;if(bot){if(!r){const L=Late.some(KID);foe.kk=L[Math.floor(Math.random()*L.length)]}/* two rounds ahead, for a match that deals out the guns */if(G.cfg.mode==='mix')for(const k of loadout(r+2,S.prim,S.sec))Late.want(k);FINU.kfoe.value=2;FINU.gfoe.value=0}SFX.hush(0);SFX.hush(1);me.in.jump=0;if(+S.ch)K.c=0;trig=trig2=false;buf=buf2=0;V.held=false;foe.hpSeen=foe.hpWas=100;if(+G.cfg.hs)me.nade=foe.nade=0;remote.clear();
+  foeS.revive();foeS.helmet(armor());foeS.col.value.set(S.enemy);foeS.walk(foe,.016);V.show(me.g);fx.wipe();fx.calm();ju.wipe();kfx&&kfx.wipe();fires&&fires.wipe();rel=null;bm=null;foe.nadeU=0;slowT=0;kHit=null;combo=0;stepM=0;if(bot)bot.reset(-s);BOARD.round();RD={shots:0,hits:0};hurtA=dirA=0;const tag={own:'',pistol:armor()?'Pistols only':'Pistols only. No helmets, so aim for the head.',snipe:'Snipers only',mix:'Both of you have the '+me.G.n+' and '+GUNS[me.lo[1]].n}[G.cfg.mode];hint(r);/* still open from the round before: guns change at once again */if(buyT)buy(buyT);hud();banner(G.cfg.range?'Practice range':r?'Round '+(r+1):'First to '+G.cfg.to,(!r||G.cfg.mode==='mix'?tag:'')+(+G.cfg.hs&&!r?' Headshots only, but knives still count.':''),mpoint());if(DM.team)Teams.round();
+  if(G.gold){
+    buy(0);
+    const guns=me.lo.filter(Boolean).map(k=>GUNS[k].n).join(' + ');
+    banner('Golden round',guns,'Same guns for everyone · Winner takes the match');
+    $('#ban').classList.add('gold');
+    $('#tip').textContent='Golden round · '+guns;
+  }
+  DOWN.ready();
+}
 // one more round and somebody has the duel: say whose it is
 function mpoint(){if(G.cfg.range)return'';const[a,b]=G.sc.map(s=>s===G.cfg.to-1);if(!a&&!b)return'';return'Match point for '+(a&&b?'both of you':a?'you':net.live?net.foe:'the computer')}
 function hint(r){hintN=++tipN;if(G.cfg.range){$('#tip').textContent=MOB?'Spray the wall, then the target.':'Spray a side wall, then the target. '+(BIND.of('KeyT')?'':'T: target moves or stands still. ')+ky('buy')+': change guns.';return}if(MOB){$('#tip').textContent=TOUCH.tip(r);return}if(r===3&&!+G.cfg.hs){$('#tip').textContent='Press '+ky('molotov',1)+' for a molotov. '+ky('fire')+' throws far, '+ky('alt',1)+' lobs it.';return}if(r===4&&RULE.bh){$('#tip').textContent=(/^Wheel|wheel$/.test(ky('jump'))?'Turn the wheel':'Hold '+ky('jump',1))+' to hop. In the air let go of '+ky('forward',1)+', hold '+ky('left',1)+' or '+ky('right',1)+' and turn the same way to gain speed.';return}$('#tip').textContent=r===1?'Press '+ky('knife',1)+' for your knife. You run faster with it, and '+ky('inspect',1)+' shows it off.':r===2?'Press '+ky('pistol',1)+' for your pistol. Faster than reloading.':r===0?(G.cfg.mode==='own'?'Press '+ky('buy',1)+' to change guns. ':'')+({rifle:'Stop before you shoot. The first bullets are straight, then pull down.',smg:'You can keep moving while you spray. Get close.',pistol:'One bullet at a time. Let the sights settle between shots.',sniper:ky('alt')+' to scope. Stand still before you fire.'})[me.G.c]:''}
@@ -232,7 +250,77 @@ function teamResult(){
   $('#again').textContent=host?'Rematch':!room.canReady?'Waiting for host':ask.me?'Ready':'Ready for rematch';
   $('#eask').textContent=host?ffa?'Start anytime.':'Start anytime or swap teams to try another lineup.':'Waiting for the host to start.';
 }
-function rematch(){const c={...G.cfg,seed:reseed()};enter(()=>{if(net.room)net.room.applyLineup();G.cfg=c;if(net.live)net.tx({k:'go',c});startMatch(c)},c)}
+// One ballot per connection. Seats stay fixed until the host starts the next match.
+const Votes={
+  rows:[],
+  reset(){this.rows=[];$('#votes').hidden=true},
+  active(){return net.live&&G.on&&G.lap&&G.cfg.ballot},
+  maps(){return net.room&&!G.cfg.ffa?ARENAS.slice(0,3):ARENAS},
+  modes:['own','pistol','snipe','mix'],
+  clean(v){
+    if(!v)return null;
+    const map=this.maps().includes(v.map)?v.map:null,mode=this.modes.includes(v.mode)?v.mode:null;
+    return map===null&&mode===null?null:{map,mode}
+  },
+  take(id,m){
+    if(!net.isHost||!this.active()||m.seed!==G.cfg.seed)return;
+    this.rows[id]=this.clean(m);
+    const packet={k:'ballots',seed:G.cfg.seed,rows:this.rows};
+    if(net.room)net.room.links.forEach(c=>net.room.send(c,packet));
+    else net.tx(packet);
+    this.draw()
+  },
+  sync(m){
+    if(!this.active()||m.seed!==G.cfg.seed||!Array.isArray(m.rows))return;
+    this.rows=m.rows.slice(0,4).map(v=>this.clean(v));this.draw()
+  },
+  count(key,v){return this.rows.filter(r=>r&&r[key]===v).length},
+  winner(key,list){
+    const best=Math.max(...list.map(v=>this.count(key,v)));
+    if(!best)return G.cfg[key];
+    // A tied host choice wins. Otherwise keep the current option if tied, then menu order.
+    return [this.rows[0]?.[key],G.cfg[key],...list].find(v=>list.includes(v)&&this.count(key,v)===best)
+  },
+  result(){return this.active()?{map:this.winner('map',this.maps()),mode:this.winner('mode',this.modes)}:{}},
+  cast(){
+    const map=$('#voteMap').value,mode=$('#voteMode').value;
+    const m={k:'vote',seed:G.cfg.seed,map:map===''?null:+map,mode};
+    if(net.isHost)this.take(0,m);
+    else if(net.room)net.room.send(net.c,m);
+    else net.tx(m)
+  },
+  show(){
+    const el=$('#votes');if(!this.active()){el.hidden=true;return}
+    if(el.hidden){
+      el.hidden=false;
+      for(const [key,id,list] of [['map','voteMap',this.maps()],['mode','voteMode',this.modes]]){
+        const s=$('#'+id);
+        s.replaceChildren(new Option('No vote',''));
+        for(const v of list){
+          const name=$('[data-key="'+key+'"] [data-v="'+v+'"]').textContent;
+          const opt=new Option(name,v);opt.dataset.name=name;s.add(opt)
+        }
+        s.onchange=()=>this.cast()
+      }
+    }
+    this.draw()
+  },
+  draw(){
+    if($('#votes').hidden)return;
+    const result=this.result(),names=[];
+    for(const [key,id] of [['map','voteMap'],['mode','voteMode']]){
+      for(const o of $('#'+id).options){
+        if(!o.value)continue;
+        const v=key==='map'?+o.value:o.value,n=this.count(key,v);
+        o.textContent=o.dataset.name+(n?' ('+n+')':'');
+        if(result[key]===v)names.push(o.dataset.name)
+      }
+    }
+    $('#winning').textContent='Next up · '+names.join(' · ')
+  }
+};
+
+function rematch(){const c={...G.cfg,...Votes.result(),seed:reseed()};enter(()=>{if(net.room)net.room.applyLineup();G.cfg=c;if(net.live)net.tx({k:'go',c});startMatch(c)},c)}
 function again(){if(G.st!=='end')return;
   if(net.room){
     if(net.isHost)return rematch();
@@ -242,6 +330,7 @@ function again(){if(G.st!=='end')return;
   if(!net.live||net.isHost&&!net.asks){rematch();return}if(!net.asks||ask.me)return;SFX.init();ask.me=true;net.tx({k:'re'});if(net.isHost&&ask.foe)rematch();else askUI()}
 // the button and the line above it. A friend on an older page cannot ask or answer: there the host just starts, as before
 function askUI(){
+  Votes.show();
   $('#end').classList.toggle('teamEnd',!!net.room);
   $('#nextTeams').hidden=!net.room;
   $('#swapTeams').hidden=true;
@@ -267,7 +356,7 @@ const okHit=m=>{const d=okDm(m),p=okP(m);if(!d||!Number.isFinite(m.b)||me.dead||
 const okLo=l=>Array.isArray(l)&&PRIM.includes(l[0])&&SEC.includes(l[1])?[l[0],l[1]]:null;
 const net=new Net({ready(first){if(first){noJoin();$('#err').textContent='';if(net.isHost){tab='friend';SFX.beep(1)}}sayLo();lobby()},state(d){if(remote.push(d))foe.hpSeen=d[10]},end(m){if(G.on||Late.on)toMenu(m);else{$('#err').textContent=m;lobby()}},
   msg(m){const fin=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
-    if(m.k==='go'&&!net.isHost&&m.c){const c=m.c,yes=ask.me,g={seed:clamp(c.seed|0,1,1e9),mode:['own','pistol','snipe','mix'].includes(c.mode)?c.mode:'own',map:arena(c.map),to:clamp(c.to|0,1,30),bh:c.bh===0?0:1,hs:c.hs?1:0,ffa:c.ffa&&net.room?1:0,dk:clamp(c.dk|0,1,99)||20,ar:c.ar===undefined?+(c.mode!=='pistol'):c.ar?1:0,level:0};
+    if(m.k==='go'&&!net.isHost&&m.c){const c=m.c,yes=ask.me,g={ballot:c.ballot===true&&net.ballot,seed:clamp(c.seed|0,1,1e9),mode:['own','pistol','snipe','mix'].includes(c.mode)?c.mode:'own',map:arena(c.map),to:clamp(c.to|0,1,30),bh:c.bh===0?0:1,hs:c.hs?1:0,ffa:c.ffa&&net.room?1:0,dk:clamp(c.dk|0,1,99)||20,ar:c.ar===undefined?+(c.mode!=='pistol'):c.ar?1:0,level:0};
       /* s: how long this page still had to load, while the others were already counting down. A moment to look around stays, also when that took longer than the countdown */Late.go(g,s=>{startMatch(g);early();if(s)G.t=Math.max(1.5,G.t-s);if(!document.hasFocus())title(net.room?'Match starting':'Duel starting');if(!locked&&!TEST){openPause();/* you asked for it, so go straight in if the browser gives the mouse back */if(yes)lock()}})}
     if(m.k==='lo'){ENG.foe=ENG.clean(m.e);net.foeLo=okLo(m.l)||net.foeLo;if(!net.isHost)Late.arena(m.m);if(net.foeLo)net.foeLo.forEach(Late.want);return}
     if(m.k!=='go'&&Late.hold(m,()=>net.on.msg(m)))return;
@@ -364,7 +453,7 @@ function clock(dt){const c=$('#clock');if(buyT)buyNote();
   else if(G.st==='over'&&G.t<=0)next()}
 const T={};const put=(s,v)=>{if(T[s]!==v){T[s]=v;$(s).textContent=v}};
 function hud(){if(BOARD.on)BOARD.draw();put('#s0',G.sc[0]);put('#s1',G.sc[1]);const h=Math.max(0,Math.ceil(me.hp));if(T.hp!==h){T.hp=h;$('#hpb').style.width=h+'%';$('#hp').className=h<=35?'low':''}put('#hpn',h);if(T.arm!==me.ar){T.arm=me.ar;$('#arn').textContent=me.ar;$('#ar').className=me.ar?'':'out'}{const a=!armor();if(T.arh!==a)$('#ar').hidden=T.arh=a}const sp=+S.sp&&now()-(G.kc||0)>1150/* the kill label sits there */&&G.st!=='end'&&!me.dead&&me.speed>me.run*1.05&&me.speed>5?Math.round(me.speed/U/5)*5+'':'';put('#spd',sp);put('#amn',me.kn||me.relT>0?'':me.ammo);put('#amt',me.kn===2?'Molotov':me.kn?KNAME[S.knife]:me.relT>0?'Reloading':me.G.n);const sl=me.lo.join()+me.slot+S.knife+me.nade;if(T.sl!==sl){T.sl=sl;$('#sl').replaceChildren(...[me.lo[0]&&GUNS[me.lo[0]].n,me.lo[1]&&GUNS[me.lo[1]].n,KNAME[S.knife],me.nade?'Molotov':0].map((n,i)=>{const l=document.createElement('li');if(!n){l.hidden=true;return l}const b=document.createElement('kbd');b.textContent=BIND.key(GUNK[i]);const c=document.createElement('i');c.className='gi';{const u=ICON[[...me.lo,S.knife,'mol'][i]];if(u)c.style.setProperty('--i',`url(${u})`);else c.hidden=true}l.append(b,n,c);if(i===me.slot)l.className='on';return l}))}}
-function banner(a,b='',c=''){const e=$('#ban');e.classList.remove('late');e.classList.toggle('on',!!(a||b));if(a||b){e.children[0].textContent=a;e.children[1].textContent=b;e.children[2].textContent=c}}
+function banner(a,b='',c=''){const e=$('#ban');e.classList.remove('late','gold');e.classList.toggle('on',!!(a||b));if(a||b){e.children[0].textContent=a;e.children[1].textContent=b;e.children[2].textContent=c}}
 
 /* ---------- menus ---------- */
 // the loadout screen: your own hands holding whatever you just picked
@@ -408,6 +497,7 @@ function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList
   const mode=ffa?'free for all':team?(n===3?'2v1':'2v2'):'duel';
   $('#roomTitle').textContent=joining?'Joining room…':ffa?'Free for all':team?'Team room':'Duel room';
   $('#count').textContent=joining?'':n+' / '+names.length+' players';
+  $('#swapLobby').hidden=joining||!host||!team||ffa||n<3;
   $('#sides').hidden=joining;$('#sides').classList.toggle('ffa',ffa);
   $('#sides').replaceChildren(...[0,1].map(side=>{
     const col=document.createElement('div'),size=names.length/2;
@@ -441,7 +531,7 @@ function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList
     n===3&&!ffa?'Start 2v1 now or invite a fourth for 2v2.':'Everyone’s here. Start when you’re ready.';
 }
 let keyLock=false;async function full(){if(TEST)return;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(navigator.keyboard&&navigator.keyboard.lock){await navigator.keyboard.lock([...new Set(['ControlLeft','ControlRight','KeyW','KeyS','KeyD','KeyA','KeyR','KeyC','KeyF','KeyB','KeyQ','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Space','Tab','ShiftLeft',...BIND.codes()])]);keyLock=true}}catch(e){}}
-const cfg=()=>({ffa:tab==='friend'&&net.room&&net.room.ffa?1:0,dm:S.gm==='dm'&&tab==='bot'?1:0,dk:+S.dk,mode:S.mode,map:+S.map,to:+S.to,hs:+S.hs,ar:+S.ar,level:+S.level,bh:+S.bh,seed:1+Math.floor(Math.random()*1e8)});
+const cfg=()=>({ballot:!!(net.live&&(net.room?net.room.supportsVotes():net.ballot)),ffa:tab==='friend'&&net.room&&net.room.ffa?1:0,dm:S.gm==='dm'&&tab==='bot'?1:0,dk:+S.dk,mode:S.mode,map:+S.map,to:+S.to,hs:+S.hs,ar:+S.ar,level:+S.level,bh:+S.bh,seed:1+Math.floor(Math.random()*1e8)});
 // c: the match it starts, so what that needs can be here first
 async function enter(f,c){SFX.init();const l=lock(),on=Late.go(c,f,()=>need());full();await l;if(on)need()}
 // if the browser refuses to hand over the mouse, stop and say so instead of leaving the player stuck
@@ -453,6 +543,11 @@ $('#kopen').onclick=()=>kit(true);$('#kdone').onclick=()=>kit(false);
 const begin=c=>{net.leave();enter(()=>startMatch(c),c)};
 $('#play').onclick=()=>begin(cfg());$('#range').onclick=()=>begin({...cfg(),dm:0,range:1,mode:'own',map:1,hs:0});
 $('#begin').onclick=()=>{if(!net.live||!net.isHost)return;const c=cfg(),old=!c.ffa&&c.map>=net.maps;if(old)c.map=0;enter(()=>{net.tx({k:'go',c});startMatch(c);if(old)tipFor('Your friend has an older page without that arena, so this is Courtyard. Reloading their page fixes it.')},c)};
+$('#swapLobby').onclick=()=>{
+  const room=net.room;
+  if(G.on||!net.isHost||!net.live||!room||room.ffa)return;
+  room.applyLineup(1);
+};
 $('#swapTeams').onclick=()=>{
   if(G.st!=='end'||!net.isHost||!net.room||net.room.ffa)return;
   net.room.shift=(net.room.shift+1)%3;net.room.preview();
@@ -497,7 +592,7 @@ $('#xcol').replaceChildren(...Object.keys(XCOL).map(c=>{const b=document.createE
 $('#xread').onclick=()=>{try{setX(XCODE.read($('#xcode').value));$('#xmsg').textContent='Crosshair loaded.'}catch(e){$('#xmsg').textContent='That is not a crosshair code this game can read. It should look like CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx.'}};
 $('#xcopy').onclick=async()=>{const c=XCODE.write();$('#xcode').value=c;try{await navigator.clipboard.writeText(c);$('#xmsg').textContent='Copied. A friend can load it here.'}catch(e){$('#xcode').select();$('#xmsg').textContent='Copy the code from the box.'}};
 $('#done').onclick=()=>{hide('#set');if(G.on&&G.st!=='end')openPause()};
-addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&G.on&&G.st==='end'&&!e.target.closest('button,a,input,summary'))again();if(e.key==='Escape'){if(free&&locked&&G.on){letGo();return}if(!$('#bset').hidden)$('#bdone').click();else if(!$('#xset').hidden)$('#xdone').click();else if(!$('#set').hidden)$('#done').click();else if(!G.on&&!$('#kit').hidden)kit(false)}});
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&G.on&&G.st==='end'&&!e.target.closest('button,a,input,select,summary'))again();if(e.key==='Escape'){if(free&&locked&&G.on){letGo();return}if(!$('#bset').hidden)$('#bdone').click();else if(!$('#xset').hidden)$('#xdone').click();else if(!$('#set').hidden)$('#done').click();else if(!G.on&&!$('#kit').hidden)kit(false)}});
 const OUT={zoom:v=>(+v).toFixed(2),fov:v=>v+'°',vol:v=>v+'%',cs:v=>v,cg:v=>v,ct:v=>v+' px',cds:v=>v+' px',ca:v=>v+'%',cot:v=>v+' px'};const XF=[];
 for(const k of['sens','zoom','cs','cg','ct','cds','ca','cot','cc','fov','vol']){const i=$('#s-'+k),o=i.parentElement.querySelector('output'),f=()=>{if(o)o.textContent=OUT[k]?OUT[k](S[k]):S[k]};i.value=S[k];f();XF.push(()=>{i.value=S[k];f()});i.addEventListener('input',()=>{S[k]=k==='cc'?i.value:+i.value;if(k==='sens')sensUI();f();save();prev();if(k==='vol')SFX.vol()})}
 // sensitivity is in the settings and in the pause menu; the box being typed in is left alone
