@@ -10,7 +10,7 @@ class DownCam{
     for(const a of[0,.5,-.5,1,-1,1.5,-1.5]){const d=_dv.set(Math.sin(yaw+a)*back,.3,Math.cos(yaw+a)*back);let s=0;while(s<1&&this.free(eye.x+d.x*(s+.05),eye.y+d.y*(s+.05),eye.z+d.z*(s+.05)))s+=.05;const w=Math.hypot(d.x,d.z)*s-Math.abs(a)*.6;if(w>best+.01){best=w;this.to.copy(eye).addScaledVector(d,Math.min(1,s))}}}
   // at: the middle of the body. The view only tips down to it, slowly
   tick(dt,at){this.t+=dt;const u=this.cut?1:clamp(this.t/.55,0,1),x=at.x-this.to.x,z=at.z-this.to.z,d=Math.hypot(x,z);this.pos.lerpVectors(this.from,this.to,1-(1-u)**3);
-    if(d>.8)this.ty=wrap(Math.atan2(-x,-z)-this.y0);this.gy=lerp(this.gy,this.ty,1-Math.exp(-dt*6));this.yaw=this.y0+this.sy.to(this.gy,dt);this.pitch=this.p0+this.sp.to(clamp(Math.atan2(at.y-this.to.y,Math.max(d,.8))+.26,-.8,.1)-this.p0,dt)}
+    if(d>.8)this.ty=wrap(Math.atan2(-x,-z)-this.y0);this.gy=lerp(this.gy,this.ty,1-Math.exp(-dt*6));this.yaw=this.y0+this.sy.to(this.gy,dt,.785/* 45 degrees a second: against a wall the view has far to turn */);this.pitch=this.p0+this.sp.to(clamp(Math.atan2(at.y-this.to.y,Math.max(d,.8))+.26,-.8,.1)-this.p0,dt)}
   // the camera starts inside the head: no body until it is out
   get out(){return this.pos.distanceToSquared(this.from)>.2}
 }

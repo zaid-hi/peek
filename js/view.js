@@ -1,7 +1,7 @@
 // First-person arms: the same soldier, live, with everything but the arms left out. Hands are solved onto the weapon every frame.
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 // a spring: moves towards its target with a little follow-through
-class Spr{constructor(w,z){this.w=w;this.z=z;this.x=this.v=0}to(t,dt){let n=Math.ceil(dt*240)||1;const h=dt/n;while(n--){this.v+=((t-this.x)*this.w*this.w-2*this.z*this.w*this.v)*h;this.x+=this.v*h}return this.x}}
+class Spr{constructor(w,z){this.w=w;this.z=z;this.x=this.v=0}to(t,dt,max=1/0){let n=Math.ceil(dt*240)||1;const h=dt/n;while(n--){this.v=clamp(this.v+((t-this.x)*this.w*this.w-2*this.z*this.w*this.v)*h,-max,max);this.x+=this.v*h}return this.x}}
 const ANG=[7,8,17,18],GHOSTS=MOB?0:7;
 // Where the guns sit on screen: lower right, like the CS default. Metres added to the gun's own `at` in body.js:
 // x right, y up, z towards you, w turns the muzzle in towards the crosshair (radians). hold: normal. show: nearer the middle, for the loadout screen.
