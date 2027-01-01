@@ -49,7 +49,7 @@ function press(o){switch(o.role){
   case'jump':jq=now();K.j=1;break;
   case'duck':K.c=K.c?0:1;return;
   case'insp':V.lookHold=true;inspect();break;
-  case'buy':buy(buyT?0:1);return;
+  case'buy':buy(buyT?0:GAD.offer()?50:1);return;
   case'score':BOARD.show(1);return;
   case'clip':REP.save();return;
   case'skip':if(G.st==='over'&&G.lap)G.t=0;return;
@@ -100,12 +100,12 @@ function frame(){const on=G.on&&G.st!=='end',port=on&&innerHeight>innerWidth;
   if(playing()&&port)letGo();if(!playing()&&P.size)drop();
   if(G.st!==lst){lst=G.st;if(G.st==='count')K.c=0;if(G.st==='over'&&G.lap){tipN++;$('#tip').textContent=me.dead?'Tap Scoreboard to go on.':'It is over. Shoot, hop, inspect. Tap Scoreboard when you are done.'}}
   help();if(!trig){E.fire.classList.remove('on');E.fire2.classList.remove('on')}
-  const mode=me.kn===2?2:me.kn?1:0,shop=(G.st==='count'||G.st==='over'&&!G.lap)&&!me.dead||G.st==='live'&&buyNow()||buyT>0,skip=G.st==='over'&&!!G.lap,clip=on&&REP.can&&(G.st==='over'||G.st==='count'||DM.on&&!DM.team||!!G.cfg.range),k=[clip?1:0,on?1:0,port?1:0,mode,!mode&&me.G.scope?1:0,shop?1:0,skip?1:0,K.c?1:0].join('');
+  const mode=me.kn===2?2:me.kn?1:0,shop=G.st==='count'&&!me.dead||G.st==='over'&&!G.lap||G.st==='live'&&buyNow()||buyT>0,skip=G.st==='over'&&!!G.lap,/* the button says what it opens */pw=!buyT&&GAD.offer(),clip=on&&REP.can&&(G.st==='over'||G.st==='count'||DM.on&&!DM.team||!!G.cfg.range),k=[clip?1:0,on?1:0,port?1:0,mode,!mode&&me.G.scope?1:0,shop?1:0,skip?1:0,K.c?1:0,pw?1:0].join('');
   if(k===ui)return;ui=k;B.classList.toggle('tplay',on);B.classList.toggle('tport',port);
   E.fire.innerHTML=E.fire2.innerHTML=mode===2?'Use':mode?'Slash':IC.fire;E.ads.hidden=!mode&&!me.G.scope||mode===2;E.ads.textContent=mode?'Stab':'Scope';
-  E.rel.hidden=!!mode;E.buy.hidden=!on||!shop;E.skip.hidden=!on||!skip;E.clip.hidden=!clip;E.duck.classList.toggle('on',!!K.c)}
+  E.rel.hidden=!!mode;E.buy.hidden=!on||!shop;E.buy.textContent=pw?'Power-ups':'Guns';E.buy.setAttribute('aria-label',pw?'Power-ups':'Change guns');E.skip.hidden=!on||!skip;E.clip.hidden=!clip;E.duck.classList.toggle('on',!!K.c)}
 // the tip at the start of each early round, in taps instead of keys
-function tip(r){if(GAD.on&&!r)return(G.cfg.dm||G.cfg.ffa?'Every kill and every death is a coin.':'Win a round for 2 coins, lose one for 3.')+' Guns opens the shop.';if(r===3&&GAD.on)return'Tap your power-up in the weapon list, then Use.';
+function tip(r){if(GAD.on&&!r)return(G.cfg.dm||G.cfg.ffa?'Every kill and every death is a coin.':'Win a round for 2 coins, lose one for 3.')+' Power-ups opens the shop.';if(r===3&&GAD.on)return'Tap your power-up in the weapon list, then Use.';
   if(r===4&&RULE.bh)return'Hold the jump button to hop. In the air, push the stick sideways and turn the same way to gain speed.';
   if(r===1)return'Tap your knife in the weapon list. You run faster with it.';if(r===2)return'Tap your pistol in the weapon list. Faster than reloading.';
   if(r===0)return'Left thumb moves, right thumb aims. '+({rifle:'Stop before you shoot.',smg:'You can keep moving while you spray.',pistol:'One bullet at a time.',sniper:'Tap Scope, stand still, then fire.'})[me.G.c];return''}

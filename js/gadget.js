@@ -240,18 +240,22 @@ function round1(r){for(const a of[me,foe]){a.szT=a.blind=0;a.over=null}if(!on)re
 function keep(){for(const a of[me,foe])a.gadN=a.nade}
 const pay=n=>{coins=Math.min(GSET.max,coins+n)};
 // a round is over: coins at once, so you can shop while you can still run around. The shop never opens by itself. w: 0 yours, 1 theirs, 2 nobody's
-function paid(w){if(!on||G.cfg.range)return;const p=w=>w===2?GSET.draw:w?GSET.lose:GSET.win;pay(p(w));foe.coins=Math.min(GSET.max,(foe.coins||0)+p(w===2?2:1-w))}
+function paid(w){if(!on||G.cfg.range)return;const p=w=>w===2?GSET.draw:w?GSET.lose:GSET.win;pay(p(w));foe.coins=Math.min(GSET.max,(foe.coins||0)+p(w===2?2:1-w));/* one you left open shows the new coins */if(buyT===50)buy(50)}
 // no rounds: a coin for a kill and for a death. While you are down you can shop
-function earn(died){if(!on)return;pay(died?GSET.death:GSET.kill)}
+function earn(died){if(!on)return;pay(died?GSET.death:GSET.kill);if(buyT===50)buy(50)}
 // back in the fight: what was left is still there
 function again(n){me.szT=me.blind=0;me.over=null;if(!on)return;if(!n)me.gad='';me.nade=me.gad?n:0;if(me.gad)send('has',me.gad)}
 // one of the computer players in deathmatch
 function arm(a,n){a.szT=a.blind=0;a.over=null;if(!on){a.nade=0;return}a.coins=Math.min(GSET.max,(a.coins||0)+1);if(!n)a.gad='';shop1(a);if(n)a.nade=n}
 const back=()=>me.gad&&!G.cfg.range&&(fresh||me.nade===GIT[me.gad].u)?GIT[me.gad].c:0;
-function pick(k){const I=GIT[k];if(!buyNow()&&!(G.st==='over'&&!G.lap)){tipFor('You can buy at the start of a round');buy(0);return}if(k!==me.gad||me.nade!==I.u){const c=coins+back();if(!G.cfg.range){if(c<I.c){tipFor('Not enough coins: '+I.n+' costs '+I.c);return}coins=c-I.c}hook[0]=null;me.gad=k;me.nade=I.u;leave=0;fresh=G.st==='over';if(me.slot===3)V.name=null;send('has',k);SFX.draw('pistol')}buy(0);tipFor(I.n+' bought. '+(MOB?'Tap it in the weapon list.':'Press '+ky('molotov',1)+' to hold it, '+ky('fire',1)+' to use it.'))}
+// when you may buy: as with guns, and while a finished round plays out, down or not
+const may=()=>G.st==='over'?!G.lap:buyNow();
+function pick(k){const I=GIT[k];if(!may()){tipFor('You can buy at the start of a round');buy(0);return}if(k!==me.gad||me.nade!==I.u){const c=coins+back();if(!G.cfg.range){if(c<I.c){tipFor('Not enough coins: '+I.n+' costs '+I.c);return}coins=c-I.c}hook[0]=null;me.gad=k;me.nade=I.u;leave=0;fresh=G.st==='over';if(me.slot===3)V.name=null;send('has',k);SFX.draw('pistol')}buy(0);tipFor(I.n+' bought. '+(MOB?'Tap it in the weapon list.':'Press '+ky('molotov',1)+' to hold it, '+ky('fire',1)+' to use it.'))}
 const word=n=>n+(n===1?' coin':' coins');
-const shop=()=>GKEY.map(k=>{const I=GIT[k];return[I.n+(G.cfg.range?'':' · '+word(I.c))+'\n'+I.d,()=>pick(k),me.gad===k&&me.nade===I.u,'g_'+k,!G.cfg.range&&coins+back()<I.c]});
-let T_='';function status(){if(REP.on)return;const t=on&&G.on&&G.st!=='end'?[G.cfg.range?'':word(coins),me.szT>0&&!me.dead?'Small for '+Math.ceil(me.szT):'',me.gad&&me.nade&&me.slot===3&&GIT[me.gad].u>1&&!G.cfg.range?me.nade+' left':''].filter(Boolean).join('  ·  '):'';if(t!==T_)$('#gst').textContent=T_=t}
+// nothing on key 4 (or only what is left of something, which goes when the round ends), coins to spend and time to buy: the buy key opens the shop, and a line by the health says so
+const offer=()=>on&&G.on&&G.st!=='end'&&coins>0&&may()&&!(me.gad&&(G.st==='over'?me.nade===GIT[me.gad].u:me.nade>0));
+const shop=()=>[...GKEY.map(k=>{const I=GIT[k];return[I.n+(G.cfg.range?'':' · '+word(I.c))+'\n'+I.d,()=>pick(k),me.gad===k&&me.nade===I.u,'g_'+k,!G.cfg.range&&coins+back()<I.c]}),['Change loadout\n'+(G.gold||G.cfg.mode==='mix'?'Knife':'Guns and knife'),()=>buy(1)]];
+let T_='';function status(){if(REP.on)return;const k=!MOB&&offer()&&BIND.key('buy')||'',t=on&&G.on&&G.st!=='end'?[k&&'Power-ups',G.cfg.range?'':word(coins),me.szT>0&&!me.dead?'Small for '+Math.ceil(me.szT):'',me.gad&&me.nade&&me.slot===3&&GIT[me.gad].u>1&&!G.cfg.range?me.nade+' left':''].filter(Boolean).join('  ·  '):'';if(k+t!==T_){const e=$('#gst');e.textContent=t;T_=k+t;if(k){const b=document.createElement('kbd');b.textContent=k;e.prepend(b)}}}
 // shows one of everything, so nothing is made ready in the middle of a fight. wipe() puts it away again
 function warm(){build();const s=W.scene,p=cam.position.clone().addScaledVector(new V3(0,0,-1).applyQuaternion(cam.quaternion),3),L=GKEY.map(k=>{const g=Kit.gun('g_'+k);g.position.copy(p);s.add(g);return g});for(const q of[...B.p.slice(0,2),...B.beam.slice(0,1)]){q.m.position.copy(p);q.m.visible=true}B.p[1].m.material.map=fx.smoke;for(const m of[B.rope[0],B.foot[0],B.mark,B.rk[0]]){m.position.copy(p);m.visible=true}const m=new THREE.Mesh(B.plane,B.ice);m.position.copy(p);s.add(m);return()=>{for(const g of[...L,m])s.remove(g);wipe()}}
-return{get on(){return on},get coins(){return coins},set coins(v){coins=v},get world(){return{ice,webs,rk,dec,hook,tps,mark:mark&&mark.t,his:foe.coins,bt:foe.bt}},get hitO(){return hitO},own,start,round:round1,keep,paid,earn,again,arm,act,boom,pop,popped,blast,actor,tick,draw,wipe,warm,hitDecoy,hooked:a=>!!hook[own(a)],use,net:net1,think,eyes,pick,shop,name:a=>a.gad?GIT[a.gad].n:REP.on?'Molotov':'Power-up'}})();
+return{get on(){return on},get coins(){return coins},set coins(v){coins=v},get world(){return{ice,webs,rk,dec,hook,tps,mark:mark&&mark.t,his:foe.coins,bt:foe.bt}},get hitO(){return hitO},own,start,round:round1,keep,paid,earn,again,arm,act,boom,pop,popped,blast,actor,tick,draw,wipe,warm,hitDecoy,hooked:a=>!!hook[own(a)],use,net:net1,think,eyes,pick,shop,offer,name:a=>a.gad?GIT[a.gad].n:REP.on?'Molotov':'Power-up'}})();
