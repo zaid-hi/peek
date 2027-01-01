@@ -60,7 +60,8 @@ const Kit={
       mats[q]=new THREE.MeshStandardMaterial(m)}
     for(const o of skin)if(see[o.userData.part]==='hair'){const f=new THREE.SkinnedMesh(o.geometry,o.material);f.name=o.name+'~';f.userData={part:o.userData.part,edge:1};f.bind(o.skeleton,o.bindMatrix);o.parent.add(f)}
     const hat=CHAR.get(k).hat&&skin.find(o=>o.userData.part==='helmet');
-    this.bodies[k]={k,scene:sc,mats,see,hat:hat?'helmet':null,fly:hat?this.bake(hat):null};this.trim();return this.bodies[k]})().catch(e=>{console.warn('character not ready:',k,e);return null}))},
+    /* tint, floor: the share of the enemy or team colour its clothes take, and how dark cloth counts at least, or a black suit would show none (Soldier.paint) */
+    this.bodies[k]={k,scene:sc,mats,see,hat:hat?'helmet':null,fly:hat?this.bake(hat):null,tint:CHAR.get(k).t??.25,floor:.15,rim:CHAR.get(k).e??1};this.trim();return this.bodies[k]})().catch(e=>{console.warn('character not ready:',k,e);return null}))},
  // bodies nobody wears any more give their pictures back, the oldest first, so an evening of matches does not fill the graphics memory. The last few stay for the next match
  trim(keep=MOB?2:6){const used=new Set(['soldier',CHAR.key(S.char)]);for(const s of Soldier.all){used.add(s.ch);used.add(s.want)}if(typeof BOTS!=='undefined')for(const k of BOTS.ch)used.add(k);
   const free=Object.keys(this.bodies).filter(k=>!used.has(k));while(free.length>keep){const k=free.shift(),b=this.bodies[k];delete this.bodies[k];delete this.bj[k];
@@ -95,7 +96,7 @@ class Soldier{
     this.ph=0;this.lean=new V3();this.t=Math.random()*9;this.gun=new THREE.Group();this.root.add(this.gun);this.caps=[];this.fall=null;this.kick=0;this.gs={}}
   // a body for this one: its skin with materials of its own, its joints and how they lie at rest. b: of Kit.bodies
   make(b){const g=THREE.SkeletonClone?THREE.SkeletonClone(b.scene):cloneSkin(b.scene),n={b,g,mats:[],mesh:[],B:{},hat:null},M={};g.scale.multiplyScalar(.985);g.updateMatrixWorld(true);
-    for(const k in b.mats){const m=M[k]=b.mats[k].clone(),a=b.see[k.replace('~','')];if(!this.own&&a!=='glass')this.paint(m,a==='hair'?'hair':k);n.mats.push(m)}
+    for(const k in b.mats){const m=M[k]=b.mats[k].clone(),a=b.see[k.replace('~','')];if(!this.own&&a!=='glass')this.paint(m,a==='hair'?'hair':k,b.tint,b.floor,b.rim);n.mats.push(m)}
     const B=n.B;g.traverse(o=>{if(o.isBone)B[bone(o)]=o;if(o.isMesh){n.mesh.push(o);const q=o.userData.part;o.material=M[o.userData.edge?q+'~':q]||M.body;o.castShadow=!o.userData.edge&&b.see[q]!=='glass';o.receiveShadow=true;o.frustumCulled=false;if(q===b.hat&&!n.hat)n.hat=o}});
     const rq=n.rq={},rp=n.rp={};for(const k in B){rq[k]=B[k].getWorldQuaternion(new Q4());rp[k]=B[k].getWorldPosition(new V3())}
     const lim=s=>{const p=n=>rp[s+'_'+n],mk=(a,b,c)=>{const d1=b.clone().sub(a),d2=c.clone().sub(b),l1=d1.length(),l2=d2.length();d1.normalize();d2.normalize();const n=new V3().crossVectors(d1,d2).normalize();return{l1,l2,q1:qF(d1,n).invert(),q2:qF(d2,n).invert()}};
@@ -109,9 +110,9 @@ class Soldier{
     if(this.ch!=='soldier')this.put(this.make(Kit.bodies.soldier));
     Kit.body(k).then(b=>{if(!b||this.want!==k)return;const n=this.make(b);return Kit.warm(n.g).then(()=>{b.ok=1;if(this.want===k&&this.ch!==k)this.put(n);else for(const m of n.mats)m.dispose()})}).catch(e=>console.warn('character not put on:',k,e))}
   // camouflage takes the enemy colour, plus a bright edge so the outline always reads against the wall
-  paint(m,k){const T=k==='head'||k==='hair'?0:k==='body'?.1:.42,two=m.side===THREE.DoubleSide;m.onBeforeCompile=s=>{s.uniforms.eC=this.col;s.uniforms.eG=this.glow;s.uniforms.eO=this.edge;s.fragmentShader='uniform vec3 eC;uniform float eG,eO;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-     {float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.92,.86,.74),eC*(l*1.1+.01),${T.toFixed(2)});}`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-     {float f=1.-${two?'abs(dot(normalize(vNormal),normalize(vViewPosition)))':'clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.)'};totalEmissiveRadiance+=eC*(smoothstep(.62,.92,f)*.55*eO+eG);}`)};m.customProgramCacheKey=()=>'en'+k+(two?2:'')}
+  paint(m,k,tint,floor=0,rim=1){const T=k==='head'||k==='hair'?0:k==='body'?tint??.1:.42,F=k==='body'?floor:0,two=m.side===THREE.DoubleSide;m.onBeforeCompile=s=>{s.uniforms.eC=this.col;s.uniforms.eG=this.glow;s.uniforms.eO=this.edge;s.fragmentShader='uniform vec3 eC;uniform float eG,eO;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+     {float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.92,.86,.74),eC*(${F?'max(l,'+F.toFixed(2)+')':'l'}*1.1+.01),${T.toFixed(2)});}`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+     {float f=1.-${two?'abs(dot(normalize(vNormal),normalize(vViewPosition)))':'clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.)'};totalEmissiveRadiance+=eC*(smoothstep(.62,.92,f)*${rim===1?'.55':(.55*rim).toFixed(3)}*eO+eG);}`)};m.customProgramCacheKey=()=>'en'+k+(two?2:'')+(k==='body'&&tint!=null?T+'f'+F:'')+(rim===1?'':'r'+rim)}
   set(n,q){const b=this.B[n];if(!b)return;const t=b.parent.getWorldQuaternion(_sq);b.quaternion.copy(t.invert()).multiply(q);b.updateMatrixWorld(true)}
   wp(n){return this.B[n].getWorldPosition(new V3())}
   limb(s,kind,T,pole){const l=this.LM[s][kind],n=kind==='arm'?['UpperArm','Forearm']:['Thigh','Calf'],A=this.wp(s+'_'+n[0]),d=T.clone().sub(A);let L=Math.min(d.length(),(l.l1+l.l2)*.997);d.normalize();const c=clamp((l.l1*l.l1+L*L-l.l2*l.l2)/(2*l.l1*L),-1,1),p=pole.clone().addScaledVector(d,-pole.dot(d)).normalize(),mid=A.clone().addScaledVector(d,l.l1*c).addScaledVector(p,l.l1*Math.sqrt(1-c*c)),end=A.clone().addScaledVector(d,L),a=mid.clone().sub(A).normalize(),b=end.sub(mid).normalize(),h=new V3().crossVectors(a,b).normalize();
