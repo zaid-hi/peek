@@ -173,7 +173,7 @@ function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;if(following(
   foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());if(!foe.G.quiet)fx.flashFoe(m);fx.tracer(m,end,.016);SFX.shot(foe.g,m);if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
 
 /* ---------- rounds ---------- */
-function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T['#n1']=undefined;G.lap=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(!$('#kit').hidden)kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room&&!cfg.ffa?6:big||cfg.ffa?3:0),cfg.range);
+function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T['#n1']=undefined;played(cfg);G.lap=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(page==='kit')kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room&&!cfg.ffa?6:big||cfg.ffa?3:0),cfg.range);
   if(net.room)net.room.shift=net.room.readyMask=0;
   if(net.room&&cfg.ffa){Party.start();round(0);Party.begin();return}
   if(net.room){Teams.start();round(0);return}
@@ -211,7 +211,7 @@ function late(){const e=$('#ban');e.style.setProperty('--wait',clamp(600-now()+(
 function next(){if(DM.on&&!DM.team){matchEnd();return}const to=+G.cfg.to;if(G.sc[0]>=to||G.sc[1]>=to){matchEnd();return}if(net.live){if(net.isHost){net.tx({k:'round',r:G.r+1});round(G.r+1)}else G.t=9}else round(G.r+1)}
 function matchEnd(){G.st='end';BOARD.show(0);banner('');buy(0);if(fires)for(const f of fires.fire)if(f&&f.on)fires.out(f);/* or it crackles on behind the scoreboard */const win=G.sc[0]>G.sc[1];if(document.pointerLockElement)document.exitPointerLock();locked=false;document.body.classList.remove('free');$('#eh').textContent=DM.team?(win?'Your team won':'Your team lost'):DM.on?DM.title():win?'You won the duel':'You lost the duel';$('#es').textContent=DM.team?G.sc.join(' to ')+(DM.all[2].name?' with '+DM.all[2].name:' · Solo'):DM.on?DM.rank().map(q=>q.name+' '+q.k).join(', ')+'. You died '+DM.d+(DM.d===1?' time.':' times.')+DM.tie():G.sc.join(' to ')+' against '+$('#n1').textContent+', '+MAPS[G.mapI].name;
   askUI();show('#end');$('#end>div').scrollTop=0;$('#again').focus({preventScroll:true});cross()}
-function toMenu(msg){REP.halt();BOARD.show(0);DM.off();clearTimeout(G.jt);G.jt=0;G.on=false;G.st='menu';bot=null;if(document.pointerLockElement)document.exitPointerLock();else locked=false;Late.end();document.body.classList.remove('play','free');for(const p of['#end','#pause','#set','#xset','#bset','#scope'])hide(p);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});menuMap(+S.map);cross();DOWN.clear();DOWN.tint(0,0);$('#fade').style.opacity=DOWN.black=DOWN.shown=$('#dir').style.opacity=0;if(msg)$('#err').textContent=msg;lobby()}
+function toMenu(msg){REP.halt();BOARD.show(0);DM.off();clearTimeout(G.jt);G.jt=0;G.on=false;G.st='menu';bot=null;if(document.pointerLockElement)document.exitPointerLock();else locked=false;Late.end();document.body.classList.remove('play','free');for(const p of['#end','#pause','#set','#xset','#bset','#scope'])hide(p);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});menuMap(+S.map);cross();DOWN.clear();DOWN.tint(0,0);$('#fade').style.opacity=DOWN.black=DOWN.shown=$('#dir').style.opacity=0;go('home');lobby();if(msg)$('#err').textContent=msg}
 // the arena behind the menu. One that is still on its way takes over when it is here
 function menuMap(i){if(!Load.P||W.ready(i)){loadMap(i);stage();return}stage();const b=$('[data-key=map] [data-v="'+i+'"]');b.setAttribute('aria-busy','true');W.need(i).catch(()=>{}).then(()=>{b.removeAttribute('aria-busy');if(!G.on&&!REP.on&&!Late.on&&+S.map===i&&W.ready(i)&&G.mapK!==i){loadMap(i);stage()}})}
 function stage(){me.dead=true;foe.kcn=foe.ktr=-1;const h=MAPS[G.mapI];foeS.revive();foe.spawn([S.prim,S.sec],...(h.pose||[[2.4,7.4],[-.4,12.2],[1.2,9.4]][h.of??G.mapI]),2.5);foeS.col.value.set(S.enemy);FINU.kfoe.value=+S.kfin;FINU.gfoe.value=+S.gfin;fx.wipe();fx.calm();ju.wipe();kfx&&kfx.wipe();fires&&fires.wipe();buy(0)}
@@ -361,7 +361,7 @@ const okDm=m=>{const d=clamp(+m.d,0,500),p=okP(m);if(Object.hasOwn(KNAME,m.g))re
 // the same hit worked out against your own armour. Pages from before armour wore down send no b: their number is taken as it is
 const okHit=m=>{const d=okDm(m),p=okP(m);if(!d||!Number.isFinite(m.b)||me.dead||G.st!=='live')return d;const k=Object.hasOwn(KNAME,m.g);if(!k&&+G.cfg.hs)return d;const b=clamp(m.b,0,k?180:rawDmg(m.g,p,0));return b?wear(me,b,k?KARM:GUNS[m.g].arm,k?'chest':p):0};
 const okLo=l=>Array.isArray(l)&&PRIM.includes(l[0])&&SEC.includes(l[1])?[l[0],l[1]]:null;
-const net=new Net({ready(first){if(first){noJoin();$('#err').textContent='';if(net.isHost){tab='friend';SFX.beep(1)}}sayLo();lobby()},state(d){if(remote.push(d))foe.hpSeen=d[10]},end(m){if(G.on||Late.on)toMenu(m);else{$('#err').textContent=m;lobby()}},
+const net=new Net({ready(first){if(first){noJoin();$('#err').textContent='';if(net.isHost)SFX.beep(1)}sayLo();lobby()},state(d){if(remote.push(d))foe.hpSeen=d[10]},end(m){if(G.on||Late.on)toMenu(m);else{$('#err').textContent=m;lobby()}},
   msg(m){const fin=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
     if(m.k==='go'&&!net.isHost&&m.c){const c=m.c,yes=ask.me,g={ballot:c.ballot===true&&net.ballot,seed:clamp(c.seed|0,1,1e9),mode:['own','pistol','snipe','mix'].includes(c.mode)?c.mode:'own',map:arena(c.map),to:clamp(c.to|0,1,30),bh:c.bh===0?0:1,hs:c.hs?1:0,ffa:c.ffa&&net.room?1:0,dk:clamp(c.dk|0,1,99)||20,ar:c.ar===undefined?+(c.mode!=='pistol'):c.ar?1:0,level:0};
       /* s: how long this page still had to load, while the others were already counting down. A moment to look around stays, also when that took longer than the countdown */Late.go(g,s=>{startMatch(g);early();if(s)G.t=Math.max(1.5,G.t-s);if(!document.hasFocus())title(net.room?'Match starting':'Duel starting');if(!locked&&!TEST){openPause();/* you asked for it, so go straight in if the browser gives the mouse back */if(yes)lock()}})}
@@ -469,34 +469,77 @@ let showing=0;const pv=new Actor();
 function showcase(dt){const M=MAPS[G.mapI];pv.kk=showing==='knife'?S.knife:pv.kk;pv.slot=showing==='sec'?1:showing==='knife'?2:0;const lo=[S.prim,S.sec];if(pv.lo.join()!==lo.join())pv.lo=lo;pv.kn=pv.slot===2?1:0;if(!pv.kn){const g=lo[pv.slot];/* the one you had stays in your hands until the new one is here */if(Late.fit(g)||!pv.g||!Late.fit(pv.g))pv.g=g;else Late.want(g);pv.G=GUNS[pv.g];pv.gi=pv.slot;pv.mags=lo.map(g=>GUNS[g].mag)}pv.relT=0;pv.since=9;pv.ground=true;pv.v.set(0,0,0);FINU.kme.value=+S.kfin;FINU.gme.value=+S.gfin;
   const s=M.spawn;cam.position.set(s[0],lift(...s)+1.63,s[1]);cam.rotation.set(-.03,Math.sin(now()*.0002)*.05+.1,0,'YXZ');cam.fov=vfov(S.fov);cam.updateProjectionMatrix();const w=innerWidth,h=innerHeight;if(w>900&&h>500){cam.setViewOffset(w,h,-w*.17,0,w,h);vcam.setViewOffset(w,h,-w*.13,h*.05,w,h)}
   // no room beside the list: the hands go smaller, into the strip above it (upright, see #menu.kon) or right of it (a phone on its side)
-  else{const up=h>=w,/* a very small one: the list is 59% wide there */s=!up&&w<=600,k=up?Math.min(.46,w/h*.8):s?Math.min(.9,w*(!pv.kn&&pv.G.c==='sniper'?.33:.42)/h):clamp((w-540)/h,.45,.9),x=up?w*.5:s?w*.81:Math.min((w+550)/2,w-h*.3),y=up?h*.17:h*.5,o=(c,a,b)=>c.setViewOffset(w*k,h*k,w*k/2+a*h*k-x,h*k*b-y,w,h);if(up)cam.setViewOffset(w,h,0,h*.33,w,h);else cam.setViewOffset(w,h,-w*.3,0,w,h);o(vcam,.34,.62)}
+  else{const up=h>=w,/* a very small one: the list is 59% wide there */s=!up&&w<=600,k=up?Math.min(.46,w/h*.8):s?Math.min(.9,w*(!pv.kn&&pv.G.c==='sniper'?.33:.42)/h):clamp((w-540)/h,.45,.9),x=up?w*.5:s?w*.81:Math.min((w+550)/2,w-h*.3),y=up?h*.255:h*.5,o=(c,a,b)=>c.setViewOffset(w*k,h*k,w*k/2+a*h*k-x,h*k*b-y,w,h);if(up)cam.setViewOffset(w,h,0,h*.33,w,h);else cam.setViewOffset(w,h,-w*.3,0,w,h);o(vcam,.34,.62)}
   // a trail was picked: three slashes to show it, then back to turning the knife round
   V.update(pv,dt,0,0,1);showT-=dt;if(!V.kn)showCut=0;if(showCut&&V.kn){if(showT<0&&(!V.clip||V.clip.cut||showCut===3)){const c=(3-showCut)%3;V.attack(c);SFX.swing(c);showCut--;showT=showCut?.62:1.6}}else if(V.kn?!V.clip:V.lookT>2.6){if(showT<0){V.look();showT=V.kn?1.1:1.8}}}
 let showT=0,showCut=0;function startShow(k){const n=showing;showing=k;showT=.5;if(n!==k||k==='knife')V.name=null;foeS.root.visible=false}
 function stopShow(){if(!showing)return;showing=0;cam.clearViewOffset();vcam.clearViewOffset();foeS.root.visible=true;fx.calm()}
-function kit(on){$('#menu').classList.toggle('kon',on);$('#menu').scrollTop=0;$('#kit').hidden=!on;$('#mainm').hidden=on;document.querySelectorAll('#menu>h1,#menu>.sub,#menu>.foot,#menu>dl,#menu>details').forEach(e=>e.hidden=on);if(on){for(const b of document.querySelectorAll('.cards button'))if(!b.querySelector('canvas'))b.prepend(PIC.el(b.dataset.v));PIC.again($('#kit'));PIC.all();startShow('prim');stats();$('#eng').value=S.keng;ENG.look()}else{stopShow();stage();sayLo();$('#kopen').focus()}}
+function kit(on){if(on===(page==='kit'))return;go(on?'kit':back);if(on){kcat('prim');for(const b of document.querySelectorAll('.cards button'))if(!b.querySelector('canvas'))b.prepend(PIC.el(b.dataset.v));PIC.again($('#kit'));PIC.all();$('#eng').value=S.keng;ENG.look()}else{stopShow();stage();sayLo()}}
 const kills=()=>+S.kct||S.knife==='ovr'?' Knife kills so far: '+(+S.kks||0)+'.':'';
 const stats=()=>{const k=showing==='sec'?S.sec:S.prim,g=GUNS[k];$('#kst').textContent=showing==='knife'?KNAME[S.knife]+'. '+ky('fire')+' slashes for '+soak(KDMG.first,KARM,'chest',+S.ar?100:0)[0]+', '+ky('alt',1)+' stabs for '+soak(KDMG.stab,KARM,'chest',+S.ar?100:0)[0]+'. A stab in the back kills. '+ky('inspect')+' inspects it, as often as you press.'+kills():g.n+'. '+g.mag+' rounds, '+Math.round(1/g.gap*60)+' a minute. One headshot '+(damage(k,'head',10,+S.ar)>=100?'kills':'does '+damage(k,'head',10,+S.ar))+(damage(k,'chest',10,+S.ar)>=100?', and so does one to the body':', '+Math.ceil(100/damage(k,'chest',10,+S.ar))+' to the body')+'. Speed '+g.ups+'.'};
-const kname=()=>{$('#kn').textContent=[GUNS[S.prim].n,GUNS[S.sec].n,KNAME[S.knife]].join(', ')};
+// the loadout shows one kind of weapon at a time, and its finishes and extras behind "Customize gear". Knives come eight to a page
+let kpg=0;const KPP=8;
+function kcat(c,fit=false){const k=$('#kit');k.dataset.cat=c;k.classList.toggle('fit',fit);if(c==='knife')kpg=Math.floor(KORD.indexOf(S.knife)/KPP);kdraw();startShow(c);stats();ENG.look();$('#menu').scrollTop=0}
+function kdraw(){const k=$('#kit'),c=k.dataset.cat,fit=k.classList.contains('fit'),N=Math.ceil(KORD.length/KPP);$('#kh').textContent=fit?'Customize '+(c==='knife'?'knife':'guns'):'Loadout';$('#kfit').hidden=fit;
+  document.querySelectorAll('#kcat button').forEach(b=>{const q=b.dataset.cat,on=q===c;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.lastChild.textContent=q==='knife'?KNAME[S.knife]:GUNS[S[q]].n});
+  [...$('[data-key=knife]').children].forEach((b,i)=>b.hidden=Math.floor(i/KPP)!==kpg);$('#kpage').textContent='Page '+(kpg+1)+' of '+N;$('#kprev').disabled=!kpg;$('#knext').disabled=kpg===N-1}
+document.querySelectorAll('#kcat button').forEach(b=>b.onclick=()=>kcat(b.dataset.cat));
+for(const[id,d]of[['#kprev',-1],['#knext',1]])$(id).onclick=()=>{kpg+=d;kdraw();if($(id).disabled)$(d<0?'#knext':'#kprev').focus()};
+const kname=()=>{$('#kn').textContent=[GUNS[S.prim].n,GUNS[S.sec].n,KNAME[S.knife]].join('  /  ')};
 const show=s=>$(s).hidden=false;function hide(s){$(s).hidden=true}
 function openPause(){if(!G.on||G.st==='end'||!$('#set').hidden||!$('#xset').hidden||!$('#bset').hidden)return;G.pause=true;sensUI();const first=net.live&&G.r===0&&G.st==='count';$('#ph').textContent=first?(net.room?'Match starting':'Duel starting'):net.live?(net.room?'Match in progress':'Duel in progress'):'Paused';$('#pp').textContent=first?MOB?'Tap Play to join in.':'Press Play so the game can use your mouse.':net.live?'The '+(net.room?'match':'duel')+' keeps running while this is open.':'';$('#resume').textContent=first?'Play':'Resume';$('#pfree').hidden=true;$('#resume').classList.add('big');show('#pause');$('#resume').focus()}
-let tab='bot';
+// tab: who the next match is against. page: what the menu shows. back, rback: where Done on the loadout and on the rules goes
+let tab='bot',page='home',back='home',rback='bot';
+function go(p){const was=page;if(p===was)return;if(p!=='first')$('#err').textContent='';if(p==='kit')back=was==='rules'?rback:was;if(p==='rules')rback=was;if(p==='bot'||p==='friend')tab=p;page=p;
+  const f=document.activeElement;lobby();$('#menu').scrollTop=0;
+  // the keyboard goes along, unless it is on the bar at the top, which stays
+  if(f&&f!==document.body&&!$('#top').contains(f)&&!G.on)(was==='kit'?$('#kopen'):was==='rules'?$(p==='bot'?'#bot .rule button':'#friend .rule button'):$(p==='kit'?'#kh':p==='home'?'#replay':'#mh')).focus()}
+const inRoom=()=>!!net.code||!!coming&&!net.live;
+// the kind of room on the Friends page: the open one, or the one about to be made
+const roomKind=()=>tab!=='friend'?'':net.room?net.room.ffa?'ffa':'team':inRoom()?'duel':S.hk;
+const choice=(k,v)=>$('[data-key='+k+'] [data-v="'+v+'"]')?.textContent||'';
+// the rules in words. Arena and goal always, the rest only when it is not the usual
+const goal=(c,kills)=>'First to '+(kills?c.dk+' kills':c.to),guns=c=>({own:'Your own guns',pistol:'Pistols only',snipe:'Snipers only',mix:'Random guns'})[c.mode],odd=c=>[+c.hs&&'Headshots only',!+c.ar&&'No armour',!+c.bh&&'No bunny hop'];
+const words=l=>l.filter(Boolean).join('  ·  ');
+const soloSum=c=>words([LEVELS[c.level].n,choice('map',c.map),goal(c,c.gm==='dm'||c.dm),c.mode!=='own'&&guns(c),...odd(c)]);
+// what Home offers again. The practice range is not a match
+function played(c){if(c.range)return;S.last=!net.live?'bot':net.room?c.ffa?'ffa':'team':'duel';S.lsum=net.live?words([choice('map',c.map),goal(c,c.ffa),c.mode!=='own'&&guns(c),...odd(c)]):(c.dm?'dm ':'')+soloSum(c);save()}
+// everything on the menu that depends on the page, the rules or the room
+function draw(){
+  const P=$('#menu'),room=inRoom(),bot=page==='bot',fr=page==='friend',rules=page==='rules',card=page==='home'||bot&&room,hide=(q,v)=>$(q).hidden=v;
+  P.dataset.page=page;P.classList.toggle('kon',page==='kit');hide('#top',page==='first');hide('#first',page!=='first');hide('.sub',page!=='first');hide('#logo',page!=='first'&&page!=='home');hide('#credits',page!=='home');if(page!=='home')$('#credits').open=false;
+  hide('#mainm',!(bot||fr||rules));hide('#kit',page!=='kit');hide('#homep',!card);hide('#krow',!(page==='home'||bot||fr&&!room));hide('#rdone',!rules);hide('#nmr',!fr);hide('#setup',bot&&room||fr);hide('#bot',!bot||room);hide('#friend',!fr);hide('#make',room);hide('#friend .rule',room&&!net.isHost);
+  document.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===(rules?rback:page);b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $('#mh').textContent=bot?'Vs computer':fr?'Friends':'Rules';$('#lvn').textContent='Difficulty';
+  const kind=roomKind(),kills=kind?kind==='ffa':S.gm==='dm',map=kind==='team'&&+S.map>=9?0:+S.map;
+  for(const[id,k]of[['#host','duel'],['#hostFfa','ffa'],['#hostTeam','team']])hide(id,S.hk!==k);
+  document.querySelectorAll('.rule').forEach(e=>{const t=e.firstChild;t.firstChild.textContent=choice('map',map)+(kind==='team'?' XL':'');t.lastChild.textContent=words([goal(S,kills),guns(S),...odd(S)])});
+  document.querySelectorAll('[data-key=map] button').forEach(b=>{const on=+b.dataset.v===map;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.hidden=kind==='team'&&+b.dataset.v>=9});$('#arenaLabel').textContent=kind==='team'?'XL arena':'Arena';
+  // an open room stays open on every page: its head count is on the bar, and Home and Computer lead back to it
+  const names=net.room?net.room.names:[1,net.live],n=names.filter(Boolean).length,count=n+' / '+names.length;hide('#here',!room);$('#here').textContent=net.code&&!coming?count:'…';$('[data-tab=friend]').setAttribute('aria-label',room?'Friends, room open, '+n+' of '+names.length+' players':'Friends');
+  if(card){const same=S.last==='bot'&&S.lsum===(S.gm==='dm'?'dm ':'')+soloSum(S),pal=!!S.last&&S.last!=='bot';
+    $('#hey').textContent=room?coming?'With friends':'Your room is open':pal||same?'Last match':'Your setup';
+    $('#ht').textContent=room?coming?'Joining room…':({duel:'Duel',ffa:'Free for all',team:'Team'})[net.room?net.room.ffa?'ffa':'team':'duel']+' room '+net.code:pal?({duel:'Duel with a friend',ffa:'Free for all with friends',team:'Teams with friends'})[S.last]:(S.gm==='dm'?'Deathmatch':'Duel')+' vs computer';
+    $('#hs').textContent=room?(coming?'':n+' of '+names.length+' players. ')+(bot?'Leave the room to play the computer.':coming?'Connecting to the host.':'It stays open while you look around.'):pal?S.lsum:soloSum(S);
+    $('#replay').textContent=room?'Back to room':pal?'Play with friends':same?'Play again':'Play';
+    hide('#hbot',room);hide('#hfriend',room||pal);hide('#hleave',!room)}
+  kdraw()}
 // the name of the browser tab, for a player who is looking at another one
 const title=t=>{document.title=t?t+' - Peek':'Peek'};addEventListener('focus',()=>{if(G.on)title('')});
 $('[data-key=knife]').replaceChildren(...KORD.map(k=>{const b=document.createElement('button');if(LUX[k])b.className='lux';b.dataset.v=k;b.textContent=KNAME[k];return b}));document.querySelectorAll('[data-key=prim],[data-key=sec],[data-key=knife]').forEach(g=>g.classList.add('cards'));if(!KNAME[S.knife])S.knife='fly';
 function modes(){
-  const room=tab==='friend'&&net.room,ffa=!!room&&room.ffa,xl=room&&!ffa;
+  const room=tab==='friend'&&net.room,ffa=roomKind()==='ffa',xl=room&&!ffa;
   for(const btn of document.querySelectorAll('[data-key=map] button'))if(+btn.dataset.v>=9)btn.hidden=!!xl;
   if(xl&&+S.map>=9){S.map=0;if(!G.on)menuMap(0)}
   $("#arenaLabel").textContent=xl?"XL arena":"Arena";$('#rmrow').hidden=!room||!net.isHost;const d=S.gm==='dm'&&tab==='bot'||ffa;$('#gmrow').hidden=tab!=='bot';$('#torow').hidden=d;$('#dkrow').hidden=!d;$('#lvn').textContent=d?'Opponents':'Opponent';$('#play').textContent=d?'Start deathmatch':'Start duel'}
 function segs(){kname();modes();$('#rfin').hidden=!!LUX[S.knife];$('#rglow').hidden=!LUX[S.knife];$('#rkct').hidden=S.knife==='ovr';document.querySelectorAll('.seg').forEach(g=>{const k=g.dataset.key;g.querySelectorAll('button').forEach(b=>{const on=String(S[k])===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})})}
-document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.key,v=b.dataset.v;S[k]=typeof DEF[k]==='number'?+v:v;save();if(k==='rm'&&net.room&&net.isHost&&!G.on){net.room.ffa=v==='ffa';net.room.roster()}segs();if(k==='knife')$(LUX[v]?'#rglow':'#rfin').scrollIntoView({block:'nearest'});
+document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.key,v=b.dataset.v;S[k]=typeof DEF[k]==='number'?+v:v;save();if(k==='rm'&&net.room&&net.isHost&&!G.on){net.room.ffa=v==='ffa';net.room.roster()}segs();draw();
   if(k==='map'&&!G.on){menuMap(+v);/* a friend's page can fetch it already */if(net.room&&net.isHost)net.room.roster();else sayLo()}if(['prim','sec','knife','kfin','kglow','gfin','kct','ktr'].includes(k)){startShow(k==='kfin'||k==='kglow'||k==='kct'||k==='ktr'?'knife':k==='gfin'?(showing==='sec'?'sec':'prim'):k);stats();if(k==='kfin'||k==='kglow'||k==='gfin')PIC.again($('#kit'));if(k==='ktr')showCut=3;ENG.look();if(k==='prim'||k==='sec')sayLo()}if(k==='enemy'){if(DM.on)DM.each(q=>{if(!DM.ally(q))foeS.col.value.set(v)});else foeS.col.value.set(v);document.documentElement.style.setProperty('--foe',v)}if(k==='q')size();if(XK.includes(k))prev()}));
 document.querySelectorAll('.sw button').forEach(b=>b.style.setProperty('--c',b.dataset.v));
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;lobby()});
-function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)});$('#bot').hidden=tab!=='bot';$('#friend').hidden=tab!=='friend';$('#lvrow').hidden=tab!=='bot';modes();title(net.live&&net.isHost&&!G.on?net.foe+' is here':'');const joining=!!coming&&!net.live,on=!!net.code||joining;$('#enter').hidden=on;$('#lobby').hidden=!on;$('#setup').hidden=tab==='friend'&&on&&!net.isHost;
-  if(on&&tab==='friend'&&!$('#mainm').classList.contains('waiting'))$('#menu').scrollTop=0;
-  $('#mainm').classList.toggle('waiting',tab==='friend'&&on);
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;if(t==='kit'){if(page==='kit')kcat($('#kit').dataset.cat);else kit(true);return}if(page==='kit'){back=t;kit(false)}else go(t)});
+function lobby(){modes();title(net.live&&net.isHost&&!G.on?net.foe+' is here':'');const joining=!!coming&&!net.live,on=inRoom();$('#enter').hidden=on;$('#lobby').hidden=!on;draw();
+  if(on&&page==='friend'&&!$('#mainm').classList.contains('waiting'))$('#menu').scrollTop=0;
+  $('#mainm').classList.toggle('waiting',page==='friend'&&on);
   if(!on)return;
   const team=net.room,host=net.isHost,ffa=!!team&&team.ffa;
   const names=team?team.names:host?[net.name,net.live?net.foe:null]:[net.foe,net.name];
@@ -557,7 +600,10 @@ async function enter(f,c){SFX.init();const l=lock(),on=Late.go(c,f,()=>need());f
 const refused=()=>!!why&&!everLock;
 function need(){setTimeout(()=>{if(G.on&&!locked&&G.st!=='end'){if($('#pause').hidden)openPause();blocked()}},300)}
 function blocked(){const r=refused();$('#pfree').hidden=!r;if(r){$('#resume').classList.remove('big');$('#resume').textContent='Try the mouse again';$('#pfree').focus();$('#ph').textContent='This browser is holding your mouse';$('#pp').textContent='It looks like a preview or built-in browser, and those do not let games use the mouse. For proper aim, open Peek in Chrome or Edge. Or play here without it: move the mouse to turn, and hold it near an edge to keep turning.'}else if($('#resume').textContent!=='Play'){$('#resume').classList.add('big');$('#resume').textContent='Resume';$('#ph').textContent='Click to take the mouse';$('#pp').textContent='Browsers wait about a second after Esc before a game can use the mouse again. Press Resume.'}}
-$('#kopen').onclick=()=>kit(true);$('#kdone').onclick=()=>kit(false);
+$('#kopen').onclick=()=>kit(true);const fitOff=()=>{kcat($('#kit').dataset.cat);$('#kfit').focus()};$('#kfit').onclick=()=>{kcat($('#kit').dataset.cat,true);$('#kh').focus()};$('#kdone').onclick=()=>$('#kit').classList.contains('fit')?fitOff():kit(false);
+document.querySelectorAll('.rule button').forEach(b=>b.onclick=()=>go('rules'));$('#rdone').onclick=()=>go(rback);
+// Home: the same match against the computer again, or back to friends, or back to the room that is still open
+$('#replay').onclick=()=>{if(inRoom()||S.last&&S.last!=='bot'){go('friend');return}tab='bot';begin(cfg())};$('#hbot').onclick=()=>go('bot');$('#hfriend').onclick=()=>go('friend');$('#hleave').onclick=()=>$('#leave').click();
 const begin=c=>{net.leave();enter(()=>startMatch(c),c)};
 $('#play').onclick=()=>begin(cfg());$('#range').onclick=()=>begin({...cfg(),dm:0,range:1,mode:'own',map:1,hs:0});
 $('#begin').onclick=()=>{if(!net.live||!net.isHost)return;const c=cfg(),old=!c.ffa&&c.map>=net.maps;if(old)c.map=0;enter(()=>{net.tx({k:'go',c});startMatch(c);if(old)tipFor('Your friend has an older page without that arena, so this is Courtyard. Reloading their page fixes it.')},c)};
@@ -570,10 +616,9 @@ $('#swapTeams').onclick=()=>{
   if(G.st!=='end'||!net.isHost||!net.room||net.room.ffa)return;
   net.room.shift=(net.room.shift+1)%3;net.room.preview();
 };
-$('#again').onclick=again;/* Enter still held from skipping the last kill is not a yes */$('#end').addEventListener('keydown',e=>{if(e.repeat&&e.key==='Enter')e.preventDefault()});$('#harder').onclick=()=>{if(G.st!=='end'||!canUp())return;G.cfg.level=+G.cfg.level+1;rematch()};
+$('#again').onclick=again;/* Enter still held from skipping the last kill is not a yes */$('#end').addEventListener('keydown',e=>{if(e.repeat&&e.key==='Enter')e.preventDefault()});$('#harder').onclick=()=>{if(G.st!=='end'||!canUp())return;S.level=G.cfg.level=+G.cfg.level+1;rematch()};
 // the first visit: one button, the rest of the menu behind the other
-const firstUp=on=>{$('#first').hidden=!on;$('#mainm').hidden=on;document.querySelectorAll('#menu>.foot,#menu>details').forEach(e=>e.hidden=on)};
-$('#now').onclick=()=>{save();firstUp(false);begin({...cfg(),dm:0,mode:'own',map:0,to:3,hs:0,ar:1,level:0,bh:1})};$('#more').onclick=()=>{save();firstUp(false);$('#play').focus()};
+$('#now').onclick=()=>{S.level=0;save();go('home');begin({...cfg(),dm:0,mode:'own',map:0,to:3,hs:0,ar:1,level:0,bh:1})};$('#more').onclick=()=>{save();go('home')};
 $('#home').onclick=()=>{net.leave();toMenu()};$('#quit').onclick=()=>{net.leave();toMenu()};
 $('#resume').onclick=async()=>{SFX.init();const l=lock();full();await l;if(TEST){hide('#pause');G.pause=false}else need()};
 $('#pause').addEventListener('click',e=>{if(e.target===e.currentTarget)$('#resume').click()});
@@ -588,7 +633,6 @@ async function invite(){const code=net.code,t=WEB?location.origin+location.pathn
   catch(e){if(net.code)$('#err').textContent='Press '+INV+', or read out the code.'}lobby()}
 for(const[id,rm]of[['#hostFfa','ffa'],['#hostTeam','team']])$(id).onclick=()=>{SFX.init();noJoin();busy($(id),'Creating',async()=>{if(!await net.host(nm(),true))return;S.rm=rm;save();net.room.ffa=rm==='ffa';segs();invite()})};
 $('#host').onclick=()=>{SFX.init();noJoin();busy($('#host'),'Creating',async()=>{if(await net.host(nm()))invite()})};
-$('#chal').onclick=()=>{tab='friend';lobby();if(coming||net.live)return;if(net.code)invite();else $('#host').click()};
 $('#nm').onchange=()=>net.rename(nm());
 // Joining, from a link or a typed code. coming: the attempt under way
 let coming=null;async function joinDuel(c){const me=coming={};let bad='';$('#err').textContent='';lobby();try{await net.join(c,nm())}catch(e){bad=e.message}if(coming!==me)return;coming=null;lobby();if(bad)$('#err').textContent=bad}
@@ -598,9 +642,9 @@ $('#jf').onsubmit=e=>{e.preventDefault();const c=$('#cd').value.toUpperCase().re
 $('#leave').onclick=()=>{coming=null;net.leave();noJoin();$('#err').textContent='';lobby()};
 $('#copy').onclick=()=>invite();
 const openSet=()=>{hide('#pause');show('#set');prev();$('#n-sens').focus()};$('#open').onclick=openSet;$('#pset').onclick=openSet;
-const openX=()=>{hide('#pause');hide('#set');show('#xset');syncX();$('#xpre button').focus()};for(const k of['#openx','#pxset','#sx'])$(k).onclick=openX;$('#xdone').onclick=()=>{hide('#xset');if(G.on&&G.st!=='end')openPause()};
+const openX=()=>{hide('#pause');hide('#set');show('#xset');syncX();$('#xpre button').focus()};for(const k of['#pxset','#sx'])$(k).onclick=openX;$('#xdone').onclick=()=>{hide('#xset');if(G.on&&G.st!=='end')openPause();else $('#open').focus()};
 // keys and buttons. Done goes back to the pause menu, or to the menu
-const openB=()=>{hide('#pause');hide('#set');show('#bset');BIND.hello();$('#blist button').focus()};for(const k of['#openb','#pbset','#sb'])$(k).onclick=openB;$('#bdone').onclick=()=>{BIND.cancel();hide('#bset');if(G.on&&G.st!=='end')openPause();else $('#openb').focus()};
+const openB=()=>{hide('#pause');hide('#set');show('#bset');BIND.hello();$('#blist button').focus()};for(const k of['#pbset','#sb'])$(k).onclick=openB;$('#bdone').onclick=()=>{BIND.cancel();hide('#bset');if(G.on&&G.st!=='end')openPause();else $('#open').focus()};
 BIND.ui(()=>{T.sl='';if(G.on)hud();if(!$('#kit').hidden&&!MOB)stats()});
 // a ready-made, random or loaded crosshair comes in through setX, which keeps the one before it for Undo
 const xold=[];function setX(o){if(sameX(o))return;xold.push(Object.fromEntries(XK.map(k=>[k,S[k]])));if(xold.length>30)xold.shift();Object.assign(S,o);save();syncX()}
@@ -609,8 +653,8 @@ $('#xrand').onclick=()=>setX(randX());$('#xundo').onclick=()=>{if(!xold.length)r
 $('#xcol').replaceChildren(...Object.keys(XCOL).map(c=>{const b=document.createElement('button');b.dataset.v=c;b.style.setProperty('--c',c);b.setAttribute('aria-label',XCOL[c]);b.onclick=()=>{S.cc=c;save();syncX()};return b}));
 $('#xread').onclick=()=>{try{setX(XCODE.read($('#xcode').value));$('#xmsg').textContent='Crosshair loaded.'}catch(e){$('#xmsg').textContent='That is not a crosshair code this game can read. It should look like CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx.'}};
 $('#xcopy').onclick=async()=>{const c=XCODE.write();$('#xcode').value=c;try{await navigator.clipboard.writeText(c);$('#xmsg').textContent='Copied. A friend can load it here.'}catch(e){$('#xcode').select();$('#xmsg').textContent='Copy the code from the box.'}};
-$('#done').onclick=()=>{hide('#set');if(G.on&&G.st!=='end')openPause()};
-addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&G.on&&G.st==='end'&&!e.target.closest('button,a,input,select,summary'))again();if(e.key==='Escape'){if(free&&locked&&G.on){letGo();return}if(!$('#bset').hidden)$('#bdone').click();else if(!$('#xset').hidden)$('#xdone').click();else if(!$('#set').hidden)$('#done').click();else if(!G.on&&!$('#kit').hidden)kit(false)}});
+$('#done').onclick=()=>{hide('#set');if(G.on&&G.st!=='end')openPause();else $('#open').focus()};
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&G.on&&G.st==='end'&&!e.target.closest('button,a,input,select,summary'))again();if(e.key==='Escape'){if(free&&locked&&G.on){letGo();return}if(!$('#bset').hidden)$('#bdone').click();else if(!$('#xset').hidden)$('#xdone').click();else if(!$('#set').hidden)$('#done').click();else if(!G.on&&page==='kit')$('#kdone').click();else if(!G.on&&page==='rules')$('#rdone').click();else $('#credits').open=false}});
 const OUT={zoom:v=>(+v).toFixed(2),fov:v=>v+'°',vol:v=>v+'%',cs:v=>v,cg:v=>v,ct:v=>v+' px',cds:v=>v+' px',ca:v=>v+'%',cot:v=>v+' px'};const XF=[];
 for(const k of['sens','zoom','cs','cg','ct','cds','ca','cot','cc','fov','vol']){const i=$('#s-'+k),o=i.parentElement.querySelector('output'),f=()=>{if(o)o.textContent=OUT[k]?OUT[k](S[k]):S[k]};i.value=S[k];f();XF.push(()=>{i.value=S[k];f()});i.addEventListener('input',()=>{S[k]=k==='cc'?i.value:+i.value;if(k==='sens')sensUI();f();save();prev();if(k==='vol')SFX.vol()})}
 // sensitivity is in the settings and in the pause menu; the box being typed in is left alone
@@ -638,7 +682,7 @@ $('#nm').value=S.name;
 (async()=>{const step=(t,p)=>{$('#lm').textContent=t;if(window.LOADP)LOADP(p);return new Promise(r=>setTimeout(r,15))};
   try{await step('Loading arenas',.6);await W.load();await step('Loading soldier and weapons',.6);await Kit.load();foeS=new Soldier();W.scene.add(foeS.root);V=new View();V.build();vs.add(V.root);fx=new Fx(W.scene,vs);motes=new Motes(W.scene);ju=new Juice(W.scene);if(typeof KFX!=='undefined')kfx=new KFX(W.scene);ju.build(foeS);if(window.Fires||typeof Fires!=='undefined'){fires=new Fires(W.scene);fires.onBurst=burst}document.documentElement.style.setProperty('--foe',S.enemy);
     await step('Warming up',.95);size();loadMap(Load.P?Load.map:arena(S.map));stage();foeS.walk(foe,.016);for(const k in V.k)V.k[k].visible=true;for(const k in V.gh)for(const g of V.gh[k])g.visible=true;V.tr.visible=true;V.name='ak';V.stance();V.name=null;DODGE.cloud(S.knife);for(const o of[fx.vf,fx.vg,fx.ff,...fx.sm.map(q=>q.m)])o.visible=true;for(const a of['tr','ho','pf','cs','vc'])fx[a][0].m?fx[a][0].m.visible=true:fx[a][0].visible=true;const gm=Object.keys(Kit.guns).map(k=>{const g=Kit.gun(k,'foe');W.scene.add(g);return g}).concat(Object.keys(CLIPS).map(k=>{const g=Knife.make(k,'foe');W.scene.add(g);return g}));ju.hm.visible=true;ju.warm(cam.position);ju.tick(.001,900);if(fires)fires.warm();LX.warm(V);kfx&&kfx.warm();post.begin();R.compile(W.scene,cam);R.compile(vs,vcam);R.render(W.scene,cam);R.clearDepth();R.render(vs,vcam);post.end(exp);for(const g of gm)W.scene.remove(g);icons(R);if(fires)fires.wipe();fx.wipe();ju.wipe();LX.hide();kfx&&kfx.wipe();fx.calm();for(const k in V.gh)for(const g of V.gh[k])g.visible=false;
-    segs();const j=new URLSearchParams(location.search).get('join');const jc=(j||'').toUpperCase().replace(/[^A-Z]/g,'');if(j){tab='friend';$('#cd').value=jc.slice(0,5)}else if(NEW)firstUp(true);lobby();document.body.classList.remove('loading');Late.start();last=now();requestAnimationFrame(loop);
+    segs();const j=new URLSearchParams(location.search).get('join');const jc=(j||'').toUpperCase().replace(/[^A-Z]/g,'');if(j){page=tab='friend';$('#cd').value=jc.slice(0,5)}else if(NEW)page='first';lobby();document.body.classList.remove('loading');Late.start();last=now();requestAnimationFrame(loop);
     // an invite link joins by itself. The mouse and sound come with the Play button once the duel starts
     if(j){if(jc.length===5)joinDuel(jc);else $('#err').textContent='That invite link is not complete. Ask your friend for a new one.'}}
   catch(e){console.error(e);hide('#lb');$('#lm').textContent='The game could not start. Reload the page to try again. It needs a browser with 3D graphics switched on, such as Chrome or Edge.'}})();

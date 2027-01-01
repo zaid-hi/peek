@@ -23,7 +23,7 @@ $('#hud').after(tc);
 const E={};tc.querySelectorAll('[data-b]').forEach(e=>E[e.dataset.b]=e);const st=$('#tst'),knob=st.firstChild;E.buy.hidden=E.skip.hidden=E.clip.hidden=true;
 const cover=document.createElement('div');cover.id='turn';cover.innerHTML='<h2>Turn your phone sideways</h2><p>Peek is played with the phone held wide.</p>';B.append(cover);
 // menu: one line instead of the list of keys
-{const dl=$('#menu dl');if(dl)dl.innerHTML='<div><dd>Left thumb moves, right thumb aims. The buttons fire, scope, reload, jump and crouch. Tap a weapon in the list to switch to it. Hold the score at the top for the scoreboard.</dd></div>';$('#open').textContent='Settings'}
+{const dl=$('#menu dl');if(dl)dl.innerHTML='<div><dd>Left thumb moves, right thumb aims. The buttons fire, scope, reload, jump and crouch. Tap a weapon in the list to switch to it. Hold the score at the top for the scoreboard.</dd></div>'}
 // settings: the mouse rows go, a touch row comes in
 {const sens=$('#s-sens').parentElement,h=document.createElement('h3'),f=document.createElement('div');h.textContent='Touch';f.className='f';
   f.innerHTML='<label for="s-tsens">Aim sensitivity</label><input type="range" id="s-tsens" min=".3" max="3" step=".05"><output></output>';$('#s-zoom').parentElement.before(h,f);

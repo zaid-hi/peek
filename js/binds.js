@@ -55,7 +55,7 @@ function reset(){S.kb={};load();return done('All keys are back to standard.')}
 /* ---------- the page ---------- */
 let wait=null,ate='',ateM=false,ateW=0,mT=0;
 const say=t=>{$('#bmsg').textContent=t},stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
-function draw(){for(const e of document.querySelectorAll('[data-k]'))e.textContent=list(e.dataset.k);
+function draw(){for(const e of document.querySelectorAll('dt[data-k]'))e.textContent=list(e.dataset.k);
   for(const b of document.querySelectorAll('#blist button')){const k=b.dataset.a,i=+b.dataset.i,c=cur[k][i],w=wait&&wait.k===k&&wait.i===i;b.textContent=w?'Press a key':c?name(c):'None';b.classList.toggle('wait',!!w);b.classList.toggle('none',!c&&!w);b.parentElement.classList.toggle('nokey',!keys(k));b.setAttribute('aria-label',LAB[k]+(i?', second key: ':', first key: ')+b.textContent)}}
 function ask(k,i){wait={k,i};draw();say('Press a key or mouse button for '+LAB[k]+', or turn the wheel. Esc cancels, Backspace clears.')}
 function took(m){wait=null;draw();say(m)}
