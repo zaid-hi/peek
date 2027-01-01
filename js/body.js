@@ -139,7 +139,7 @@ class Soldier{
   gunBox(){const C=Soldier.gb;if(C[this.gk])return C[this.gk];const B=new THREE.Box3(),t=new THREE.Box3(),i=this.gun.matrixWorld.clone().invert();this.gm.traverse(m=>{if(!m.isMesh||!m.visible)return;m.geometry.boundingBox||m.geometry.computeBoundingBox();B.union(t.copy(m.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(i,m.matrixWorld)))});
     const c=B.getCenter(new V3()),z=B.getSize(new V3()).multiplyScalar(.5).toArray(),n=[0,1,2].sort((a,b)=>z[b]-z[a]),e=(k,l)=>new V3().setComponent(n[k],Math.max(l,z[n[k]]*.94));const P=[c.clone().add(e(0,.08)),c.clone().sub(e(0,.08)),c.clone().add(e(1,.05))];return C[this.gk]={c,P,q:_fr(P[0].clone().sub(P[1]),P[2].clone().sub(c)).invert()}}
   static gb={};
-  drop(dt){const f=this.fall,P=f.p;f.t+=dt;f.acc+=Math.min(dt,.05);if(f.t>=4)f.acc=0;while(f.acc>1/120){f.acc-=1/120;this.fallStep(f,P)}
+  drop(dt){const f=this.fall,P=f.p;/* its clock runs in the same steps, or it would fall differently at another frame rate, and in a clip */f.acc=f.t>=4?0:f.acc+Math.min(dt,.05);while(f.acc>1/120){f.acc-=1/120;f.t+=1/120;this.fallStep(f,P)}
     const J=k=>P[k].a,o={},lx=J('LThigh').clone().sub(J('RThigh')),up=J('Spine2').clone().sub(J('Pelvis')),sx=J('LUpperArm').clone().sub(J('RUpperArm')),u2=J('Neck').clone().sub(J('Pelvis')).normalize();this.edge.value=Math.max(0,1-f.t*5);// the coloured edge is for somebody who can still shoot
     o.pel=J('Pelvis').clone();o.qp=_fr(lx,up);o.qc=_fr(sx,u2);o.qh=_fr(sx,J('Head').clone().sub(J('Neck')).normalize().lerp(u2,.5));
     for(const s of'LR')o[s]={hand:J(s+'Hand').clone(),elbow:J(s+'Forearm').clone().sub(J(s+'UpperArm')).normalize(),foot:J(s+'Foot').clone(),knee:J(s+'Calf').clone().sub(J(s+'Thigh')).normalize()};

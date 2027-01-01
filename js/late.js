@@ -17,7 +17,7 @@ const Late=(()=>{const ALL=!Load.P||Load.all,fitted=new Set(),J={},WEP=[...Objec
  function swapIn(k){fitted.add(k);
   if(HOLD[k]){const U=V.k[k].userData;U.gun=put(U.gun,Kit.gun(k));for(const n in U.P)delete U.P[n];for(const c of U.gun.children)U.P[c.name]=c}
   else{const o=V.k[k],n=V.k[k]=put(o,Knife.make(k));if(V.cur===o)V.cur=n;V.gh[k]=V.gh[k].map((g,i)=>put(g,Knife.make(k,'me',i+1)));LX.sh.filter(s=>s.k===k).forEach((s,i)=>s.m.geometry=LX.bit(k,i))}
-  for(const s of Soldier.all)if(s.gc&&s.gc[k]){const had=s.gk===k,t=s.swT;if(had)s.gun.remove(s.gm);delete s.gc[k];if(had){s.gk=null;s.setGun(k);s.swT=t}}
+  delete Soldier.gb[k];for(const s of Soldier.all)if(s.gc&&s.gc[k]){const had=s.gk===k,t=s.swT;if(had)s.gun.remove(s.gm);delete s.gc[k];if(had){s.gk=null;s.setGun(k);s.swT=t}}
   delete PIC.g[k];if(ENG.big)delete ENG.big.g[k];icons(R,[k]);for(const e of document.querySelectorAll('canvas.pic[data-k="'+k+'"]'))PIC.put(e);T.sl='';if(!$('#kit').hidden&&S.knife===k)ENG.look()}
  const make=k=>fit(k)?Promise.resolve():J[k]||(J[k]=(async()=>{mark(k,1);try{await Kit.make(k);await warm(k);swapIn(k)}catch(e){delete J[k];throw e}finally{mark(k,0)}})());
  const want=k=>make(k).catch(e=>console.warn('not ready:',k,e));
