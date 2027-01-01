@@ -53,8 +53,8 @@ body.free,body.free #c{cursor:none}
 
 /* keys and buttons */
 #bset>div{max-height:calc(100dvh - 32px);overflow:auto;gap:8px}#bmsg{position:sticky;top:calc(-1*clamp(20px,4vw,36px));z-index:1;background:var(--ink);padding:8px 0;min-height:5.2em;color:var(--pl)}.kr{display:grid;grid-template-columns:1fr 132px 132px;gap:6px;align-items:center;padding:3px 0}.kr button{padding:6px;min-width:0;min-height:40px;overflow-wrap:anywhere;line-height:1.15;background:#f1e8d812;scroll-margin:110px 0 12px}.kr .none{color:var(--dim)}.kr .wait{background:var(--och);border-color:var(--och);color:#211805}.kr.nokey span{color:#ffb199}@media(max-width:480px){.kr{grid-template-columns:1fr 88px 88px;font-size:14px}}
-/* Cover the whole fullscreen page, even while the browser is taking the mouse. */
-:root:has(> body.play):not(:has(.panel:not([hidden]))){
+/* Cover the whole fullscreen page, even while the browser is taking the mouse. The loading bar of a match too: only that one is ever full screen. */
+:root:has(> body.play):not(:has(.panel:not([hidden]))),:root:fullscreen:has(> body.loading){
   cursor:none;
   & *{cursor:none!important}
 }
