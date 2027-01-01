@@ -200,7 +200,7 @@ body{--bar:68px}body.mob{--bar:calc(56px + var(--st))}
 /* loadout on an upright screen: your hands on top, the list under them (see showcase) */
 @media(orientation:portrait) and (max-width:900px){#menu.kon{top:40dvh;width:100%;background:var(--ink)}#menu.kon>*{max-width:none}#menu.kon .acts{position:sticky;bottom:-24px;z-index:2;padding:8px 0;background:var(--ink)}}
 /* loadout on a very small phone on its side (568 x 320): a narrow list, and the rest of the screen for the weapon (see showcase) */
-@media(orientation:landscape) and (max-width:600px){#menu.kon{width:59vw;background:var(--ink)}#menu .cards{grid-template-columns:1fr}}
+@media(orientation:landscape) and (max-width:600px){#menu.kon{width:59vw;background:var(--ink)}#menu .cards{grid-template-columns:1fr}#menu #kit :is(#rfin .fin,[data-key=ktr]){grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}}
 
 #lobby{display:grid;gap:12px;padding:16px;background:#11201fee;border:1px solid var(--line);border-radius:8px}
 #lobby header,#inviteRow,#sides>div>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
