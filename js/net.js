@@ -76,7 +76,7 @@ class TeamRoom{
     this.links[id]=c;c.seen=performance.now();
     c.on('close',()=>this.drop(c));c.on('error',()=>this.drop(c));
     c.on('data',m=>{
-      const id=this.links.indexOf(c); // A rematch can move this connection to another seat.
+      const id=this.links.indexOf(c); // A team swap can move this connection to another seat.
       if(id<1||this.net.room!==this||!m)return;
       if(m.k==='ready'&&G.lap&&this.names[id]){
         this.readyMask|=1<<id;this.preview();
@@ -95,14 +95,14 @@ class TeamRoom{
     if(G.on){const all=DM.ffa;this.net.leave();this.net.on.end(all?'Everyone else left.':'A player left the team match.')}else this.roster();
   }
   // Rotate the three guest seats, including any vacancy. Keep the host at 0.
-  order(){return [0,1+this.shift,1+(this.shift+1)%3,1+(this.shift+2)%3]}
+  order(shift=this.shift){return [0,1+shift,1+(shift+1)%3,1+(shift+2)%3]}
   preview(){
     this.links.forEach(c=>this.send(c,{k:'lineup',shift:this.shift,ready:this.readyMask}));
     if(G.st==='end')teamResult();
   }
-  applyLineup(){
-    if(!this.shift)return;
-    const order=this.order();
+  applyLineup(shift=this.shift){
+    if(!shift)return;
+    const order=this.order(shift);
     this.names=order.map(i=>this.names[i]);this.old=order.map(i=>this.old[i]);
     const links=[];
     this.links.forEach((c,id)=>{links[order.indexOf(id)]=c});

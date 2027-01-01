@@ -407,6 +407,7 @@ function lobby(){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList
   const mode=ffa?'free for all':team?(n===3?'2v1':'2v2'):'duel';
   $('#roomTitle').textContent=joining?'Joining room…':ffa?'Free for all':team?'Team room':'Duel room';
   $('#count').textContent=joining?'':n+' / '+names.length+' players';
+  $('#swapLobby').hidden=joining||!host||!team||ffa||n<3;
   $('#sides').hidden=joining;$('#sides').classList.toggle('ffa',ffa);
   $('#sides').replaceChildren(...[0,1].map(side=>{
     const col=document.createElement('div'),size=names.length/2;
@@ -452,6 +453,11 @@ $('#kopen').onclick=()=>kit(true);$('#kdone').onclick=()=>kit(false);
 const begin=c=>{net.leave();enter(()=>startMatch(c),c)};
 $('#play').onclick=()=>begin(cfg());$('#range').onclick=()=>begin({...cfg(),dm:0,range:1,mode:'own',map:1,hs:0});
 $('#begin').onclick=()=>{if(!net.live||!net.isHost)return;const c=cfg(),old=!c.ffa&&c.map>=net.maps;if(old)c.map=0;enter(()=>{net.tx({k:'go',c});startMatch(c);if(old)tipFor('Your friend has an older page without that arena, so this is Courtyard. Reloading their page fixes it.')},c)};
+$('#swapLobby').onclick=()=>{
+  const room=net.room;
+  if(G.on||!net.isHost||!net.live||!room||room.ffa)return;
+  room.applyLineup(1);
+};
 $('#swapTeams').onclick=()=>{
   if(G.st!=='end'||!net.isHost||!net.room||net.room.ffa)return;
   net.room.shift=(net.room.shift+1)%3;net.room.preview();
