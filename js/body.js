@@ -46,11 +46,15 @@ const Kit={
  gun(k,u='me'){if(!this.guns[k])return Knife.make(k,u);const g=this.guns[k].clone();g.traverse(o=>{if(o.isMesh)o.material=this.mat(o.userData.mt,u,this.shaded.includes(k)?k:'')});for(const c of g.children)c.userData.home=c.position.clone();return g}};
 const _sq=new Q4();
 const LIMBS=['UpperArm','Forearm','Hand','Thigh','Calf','Foot'];
+// for a falling body: how far a joint stays off the floor, how easily it gives way next to another one, and small helpers
+const THICK={Head:.11,Neck:.09,Spine2:.13,Pelvis:.12,LUpperArm:.085,RUpperArm:.085,LThigh:.09,RThigh:.09},HEAVY={Pelvis:.45,Spine2:.45,Neck:.7,LThigh:.7,RThigh:.7,Head:.8,LHand:1.4,RHand:1.4},_dv=new V3(),_fv=new V3(),_bv=new V3(),_uy=new V3(0,1,0);
+const _fr=(l,u)=>{l=l.clone().normalize();const z=new V3().crossVectors(l,u).normalize(),y=new V3().crossVectors(z,l);return new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(l,y,z))};
+const bend=(a,b,c,n,lo)=>{const h=_bv.copy(a).add(c).multiplyScalar(-.5).add(b).dot(n)-lo;if(h<0){b.addScaledVector(n,-h*.5);a.addScaledVector(n,h*.25);c.addScaledVector(n,h*.25)}};
 class Soldier{
   static all=[];
   // own: this one is only used to shape the first-person arms
   constructor(own){Soldier.all.push(this);const g=this.g=THREE.SkeletonClone?THREE.SkeletonClone(Kit.sol.scene):cloneSkin(Kit.sol.scene),root=this.root=new THREE.Group();root.add(g);g.scale.multiplyScalar(.985);g.updateMatrixWorld(true);
-    this.col={value:new THREE.Color(S.enemy)};this.glow={value:0};this.mats=[];
+    this.col={value:new THREE.Color(S.enemy)};this.glow={value:0};this.edge={value:1};this.mats=[];
     const M={};for(const k in Kit.sm){const m=M[k]=Kit.sm[k].clone();if(!own)this.paint(m,k);this.mats.push(m)}
     const B=this.B={};g.traverse(o=>{if(o.isBone)B[o.name.replace(/^Bip01_?/,'')]=o;if(o.isMesh){this.mesh=this.mesh||[];this.mesh.push(o);o.material=M[o.material.name.replace('sm005_','')]||M.body;o.castShadow=o.receiveShadow=true;o.frustumCulled=false}});
     const rq=this.rq={},rp=this.rp={};for(const k in B){rq[k]=B[k].getWorldQuaternion(new Q4());rp[k]=B[k].getWorldPosition(new V3())}
@@ -58,9 +62,9 @@ class Soldier{
       const f1=p('Finger1'),f4=p('Finger4'),mid=f1.clone().add(f4).multiplyScalar(.5).sub(p('Hand'));return{arm:mk(p('UpperArm'),p('Forearm'),p('Hand')),leg:mk(p('Thigh'),p('Calf'),p('Foot')),hq:qF(mid,f4.clone().sub(f1)).invert(),ac:f4.clone().sub(f1).normalize(),grip:mid.length()}};
     this.LM={L:lim('L'),R:lim('R')};for(const s in this.LM)this.LM[s].hi=this.LM[s].hq.clone().invert();this.hipY=rp.Pelvis.y;this.ankY=rp.L_Foot.y;this.ph=0;this.lean=new V3();this.t=Math.random()*9;this.gun=new THREE.Group();root.add(this.gun);this.caps=[];this.fall=null;this.kick=0;this.gs={}}
   // camouflage takes the enemy colour, plus a bright edge so the outline always reads against the wall
-  paint(m,k){const T=k==='head'?0:k==='body'?.1:.42;m.onBeforeCompile=s=>{s.uniforms.eC=this.col;s.uniforms.eG=this.glow;s.fragmentShader='uniform vec3 eC;uniform float eG;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  paint(m,k){const T=k==='head'?0:k==='body'?.1:.42;m.onBeforeCompile=s=>{s.uniforms.eC=this.col;s.uniforms.eG=this.glow;s.uniforms.eO=this.edge;s.fragmentShader='uniform vec3 eC;uniform float eG,eO;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
      {float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.92,.86,.74),eC*(l*1.1+.01),${T.toFixed(2)});}`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-     {float f=1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.);totalEmissiveRadiance+=eC*(smoothstep(.62,.92,f)*.55+eG);}`)};m.customProgramCacheKey=()=>'en'+k}
+     {float f=1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.);totalEmissiveRadiance+=eC*(smoothstep(.62,.92,f)*.55*eO+eG);}`)};m.customProgramCacheKey=()=>'en'+k}
   set(n,q){const b=this.B[n];if(!b)return;const t=b.parent.getWorldQuaternion(_sq);b.quaternion.copy(t.invert()).multiply(q);b.updateMatrixWorld(true)}
   wp(n){return this.B[n].getWorldPosition(new V3())}
   limb(s,kind,T,pole){const l=this.LM[s][kind],n=kind==='arm'?['UpperArm','Forearm']:['Thigh','Calf'],A=this.wp(s+'_'+n[0]),d=T.clone().sub(A);let L=Math.min(d.length(),(l.l1+l.l2)*.997);d.normalize();const c=clamp((l.l1*l.l1+L*L-l.l2*l.l2)/(2*l.l1*L),-1,1),p=pole.clone().addScaledVector(d,-pole.dot(d)).normalize(),mid=A.clone().addScaledVector(d,l.l1*c).addScaledVector(p,l.l1*Math.sqrt(1-c*c)),end=A.clone().addScaledVector(d,L),a=mid.clone().sub(A).normalize(),b=end.sub(mid).normalize(),h=new V3().crossVectors(a,b).normalize();
@@ -87,8 +91,8 @@ class Soldier{
   flinch(part,d){this.flT=0;this.flS=Math.random()<.5?-1:1;this.flH=part==='head'?1.35:.5;this.flB=part==='head'?.6:part==='leg'?.45:1;this.fla=d?[d.x,d.z]:[0,0]}
   helmet(on){const m=this.mesh.find(m=>m.material===this.mats[2]);if(m)m.visible=on;return m}
   // bullets still knock a fallen body about
-  shove(o,d,max,pow=1){const f=this.fall;if(!f)return null;let best=max,hit=null;for(const k in f.p){const a=f.p[k].a,t=(a.x-o.x)*d.x+(a.y-o.y)*d.y+(a.z-o.z)*d.z,x=a.x-o.x-d.x*t,y=a.y-o.y-d.y*t,z=a.z-o.z-d.z*t,r=/Spine2|Pelvis/.test(k)?.24:.17;if(t>0&&t<best&&x*x+y*y+z*z<r*r){best=t;hit=k}}
-    if(!hit)return null;for(const k in f.p){const w=k===hit?1:f.p[k].a.distanceTo(f.p[hit].a)<.45?.4:0;if(w){f.p[k].o.addScaledVector(d,-3.2*pow*w/120);f.p[k].o.y-=1.3*pow*w/120}}f.t=Math.min(f.t,2.5);return best}
+  shove(o,d,max,pow=1){const f=this.fall;if(!f)return null;let best=max,hit=null;for(const k in f.p){if(k[0]==='g')continue;const a=f.p[k].a,t=(a.x-o.x)*d.x+(a.y-o.y)*d.y+(a.z-o.z)*d.z,x=a.x-o.x-d.x*t,y=a.y-o.y-d.y*t,z=a.z-o.z-d.z*t,r=/Spine2|Pelvis/.test(k)?.24:.17;if(t>0&&t<best&&x*x+y*y+z*z<r*r){best=t;hit=k}}
+    if(!hit)return null;for(const k in f.p){const w=k[0]==='g'?0:k===hit?1:f.p[k].a.distanceTo(f.p[hit].a)<.45?.4:0;if(w){f.p[k].o.addScaledVector(d,-3.2*pow*w/120);f.p[k].o.y-=1.3*pow*w/120}}f.t=Math.min(f.t,2.5);return best}
   // a: position, speed, angles, crouch
   walk(a,dt){this.setGun(a.kn===2&&CLIPS.mol?'mol':a.kn?a.kk||'fly':a.g);this.swT=Math.max(0,(this.swT||0)-dt);this.slT=(this.slT||0)+dt;const st=this.gs,flip=eul(0,a.yaw+Math.PI,0),air=!a.ground;this.t+=dt;this.kick=Math.max(0,this.kick-dt*9);
     const lk=1-Math.exp(-dt*15);this.lean.x+=(a.v.x-this.lean.x)*lk;this.lean.z+=(a.v.z-this.lean.z)*lk;const sv=this.lean,v=Math.hypot(sv.x,sv.z);this.air=lerp(this.air||0,air?1:0,1-Math.exp(-dt*14));
@@ -111,20 +115,49 @@ class Soldier{
   mkCaps(){const J=n=>this.wp(n),c=[],q=this.B.Head.getWorldQuaternion(new Q4()).multiply(this.rq.Head.clone().invert()),h=J('Head'),hc=h.clone().add(new V3(0,.085,.02).applyQuaternion(q)),ht=h.clone().add(new V3(0,.135,.0).applyQuaternion(q)),pu=(p,a,b,r)=>c.push([p,a.x,a.y,a.z,b.x,b.y,b.z,r]);
     pu('head',hc,ht,.118);const s2=J('Spine2'),nk=J('Neck'),pl=J('Pelvis'),s1=J('Spine1');pu('chest',s2,nk.clone().lerp(s2,.25),.175);pu('belly',pl,s1,.165);
     for(const s of'LR'){pu('chest',J(s+'_UpperArm'),J(s+'_Forearm'),.062);pu('chest',J(s+'_Forearm'),J(s+'_Hand'),.052);pu('leg',J(s+'_Thigh'),J(s+'_Calf'),.092);pu('leg',J(s+'_Calf'),J(s+'_Foot'),.07)}this.caps=c;this.headAt=hc}
-  // after the kill the body becomes a loose chain of joints
-  die(vel,hit,part,pow=1){const J={};for(const n of['Pelvis','Spine2','Neck','Head'])J[n]=this.wp(n);for(const s of'LR')for(const n of LIMBS)J[s+n]=this.wp(s+'_'+n);const f=this.fall={p:{},l:[],t:0,acc:0};this.caps=[];
-    for(const k in J){const hd=part==='head',push=/Head|Neck/.test(k)?hd?7.5:4:part==='leg'?/Thigh|Calf/.test(k)?-1.6:2.2:/Spine2|Arm/.test(k)?hd?3.2:3.7:/Pelvis|Hand/.test(k)?2.3:/Thigh/.test(k)?1.6:.3;const v=vel.clone().multiplyScalar(.7).addScaledVector(hit,push*pow).add(new V3((Math.random()-.5)*.5,(/Pelvis|Thigh/.test(k)?-1.5:hd?.3:-.3)+(pow-1)*.9,(Math.random()-.5)*.5));f.p[k]={a:J[k].clone(),o:J[k].clone().addScaledVector(v,-1/120)}}
-    const c=(a,b,k=1,min=0)=>f.l.push([a,b,J[a].distanceTo(J[b]),k,min]);for(const s of'LR'){c(s+'UpperArm',s+'Forearm');c(s+'Forearm',s+'Hand');c(s+'Thigh',s+'Calf');c(s+'Calf',s+'Foot');c('Neck',s+'UpperArm');c('Spine2',s+'UpperArm');c('Pelvis',s+'Thigh');c('Spine2',s+'Thigh',.5);c(s+'Hand',s+'UpperArm',1,.2);c(s+'Foot',s+'Thigh',1,.62);c(s+'Calf','Spine2',1,.66);c(s+'Foot','Pelvis',.6,.6)}
-    c('LUpperArm','RUpperArm');c('LThigh','RThigh');c('Pelvis','Spine2');c('Spine2','Neck');c('Neck','Head');c('Pelvis','Neck',.7);c('Head','Spine2',.8);
-    f.gp=this.gun.getWorldPosition(new V3());f.gv=vel.clone().multiplyScalar(.5).addScaledVector(hit,1.2);f.gv.y=.4;f.gr=new THREE.Euler().setFromQuaternion(this.gun.quaternion,'YXZ')}
-  drop(dt){const f=this.fall;f.t+=dt;f.acc+=Math.min(dt,.05);const P=f.p;if(f.t<4)while(f.acc>1/120){f.acc-=1/120;for(const k in P){const q=P[k],v=q.a.clone().sub(q.o);q.o.copy(q.a);q.a.add(v.multiplyScalar(.997));q.a.y-=19/14400}
-      for(let i=0;i<7;i++){for(const[a,b,l,k,min]of f.l){const A=P[a].a,C=P[b].a,d=C.clone().sub(A),L=d.length()||1e-4;let t=l;if(min){if(L>min)continue;t=min}d.multiplyScalar((L-t)/L*.5*k);A.add(d);C.sub(d)}
-        for(const k in P){const q=P[k],r=k==='Head'?.14:k==='Pelvis'||k==='Spine2'?.13:.07;for(const b of BOX){const a=b.a,e=b.b,x=q.a;if(x.x>a[0]-r&&x.x<e[0]+r&&x.y>a[1]-r&&x.y<e[1]+r&&x.z>a[2]-r&&x.z<e[2]+r){const w=[x.x-a[0]+r,e[0]+r-x.x,1e9,e[1]+r-x.y,x.z-a[2]+r,e[2]+r-x.z];let m=0;for(let i=1;i<6;i++)if(w[i]<w[m])m=i;if(m===0)x.x=a[0]-r;else if(m===1)x.x=e[0]+r;else if(m===3){x.y=e[1]+r;q.o.x+=(x.x-q.o.x)*.12;q.o.z+=(x.z-q.o.z)*.12;q.o.y=x.y}else if(m===4)x.z=a[2]-r;else x.z=e[2]+r}}}}}
-    const J=k=>P[k].a,o={},lx=J('LThigh').clone().sub(J('RThigh')).normalize(),up=J('Spine2').clone().sub(J('Pelvis')).normalize(),sx=J('LUpperArm').clone().sub(J('RUpperArm')).normalize(),u2=J('Neck').clone().sub(J('Pelvis')).normalize();
-    const fr=(l,u)=>{const z=new V3().crossVectors(l,u).normalize(),y=new V3().crossVectors(z,l);return new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(l,y,z))};
-    o.pel=J('Pelvis').clone();o.qp=fr(lx,up);o.qc=fr(sx,u2);o.qh=fr(sx,J('Head').clone().sub(J('Neck')).normalize().lerp(u2,.5).normalize());
+  // ---- after the kill the body is a loose chain of joints with weight. It starts from exactly the pose it was in, keeps the speed it ran with, and the part that was hit takes most of the bullet.
+  // part: where it was hit. pow: how hard the gun pushes (PUSH in main.js). Chance only here, so a clip can repeat it
+  die(vel,hit,part,pow=1){const J={},R=Math.random,f=this.fall={p:{},l:[],t:0,acc:0};this.caps=[];for(const n of['Pelvis','Spine2','Neck','Head'])J[n]=this.wp(n);for(const s of'LR')for(const n of LIMBS)J[s+n]=this.wp(s+'_'+n);
+    const fw=new V3().crossVectors(J.LThigh.clone().sub(J.RThigh),_uy).normalize(),rt=new V3(-fw.z,0,fw.x),d=hit.clone();d.y*=.4;const head=part==='head',leg=part==='leg',burnt=part==='fire'||part==='self',sd=R()<.5?'L':'R',K=head?{b:.45,a:5.2,r:.3,dn:1.5,kn:1.5,tw:.5}:leg?{b:.3,a:4.6,r:.34,dn:.5,kn:0,tw:1.2}:burnt?{b:.2,a:.4,r:.5,dn:.9,kn:1,tw:.8}:{b:.85,a:3.1,r:.4,dn:.7,kn:.8,tw:1.4};
+    // the spot that was hit. Off the middle it turns the body
+    const at=head?J.Head.clone():leg?J[sd+'Calf'].clone():J.Spine2.clone().addScaledVector(rt,(R()-.5)*.34),sway=(R()-.5)*K.tw,face=d.dot(fw);
+    for(const k in J){const up=/Head|Neck|Spine2|Arm|Fore/.test(k),v=vel.clone().setY(Math.min(vel.y,2)).addScaledVector(d,K.b*pow+K.a*pow*Math.exp(-J[k].distanceToSquared(at)/K.r/K.r));
+      if(/Pelvis|Thigh/.test(k))v.y-=K.dn;if(/Calf/.test(k))v.addScaledVector(fw,K.kn*(k[0]===sd?1.25:.6));// the knees give way, one before the other
+      if(leg&&up)v.addScaledVector(fw,1.1);if(up)v.addScaledVector(rt,sway*(k[0]==='L'?1.2:.7));const q=/Hand|Fore/.test(k)?1.5:/Foot/.test(k)?.2:.5;v.add(_dv.set((R()-.5)*q,(R()-.5)*q*.7,(R()-.5)*q));if(/Hand/.test(k)&&!head&&face<0)v.addScaledVector(d,-.9*pow);// the arms are left behind by the chest
+      f.p[k]={a:J[k].clone(),o:J[k].clone().addScaledVector(v,-1/120)}}
+    // [one joint, other joint, distance, how strict, only closer than this is not allowed, for how many seconds it holds]
+    const c=(a,b,k=1,min=0,T=0)=>f.l.push([a,b,J[a].distanceTo(J[b]),k,min,T]);for(const s of'LR'){const o=s==='L'?'R':'L';c(s+'UpperArm',s+'Forearm');c(s+'Forearm',s+'Hand');c(s+'Thigh',s+'Calf');c(s+'Calf',s+'Foot');c('Neck',s+'UpperArm');c('Spine2',s+'UpperArm');c('Pelvis',s+'Thigh');c('Spine2',s+'Thigh',.5);c(s+'Hand',s+'UpperArm',1,.24);c(s+'Foot',s+'Thigh',1,.5);c(s+'Calf','Spine2',1,.5);c(s+'Foot','Pelvis',.6,.5);
+      // an arm does not go through the chest, nor a leg through the other
+      c(s+'Hand','Spine2',.5,.24);c(s+'Hand','Pelvis',.5,.2);c(s+'Hand','Head',.5,.2);c(s+'Forearm','Spine2',.5,.25);c(s+'Calf',o+'Foot',.5,.14)}
+    c('LUpperArm','RUpperArm');c('LThigh','RThigh');c('Pelvis','Spine2');c('Spine2','Neck');c('Neck','Head');c('Pelvis','Neck',.7);c('Head','Spine2',.8);c('LCalf','RCalf',.5,.15);c('LFoot','RFoot',.5,.15);
+    // for a moment the muscles still hold: a head shot goes limp at once, otherwise the body tips first and folds then
+    if(!head){const T=leg?.16:burnt?.3:.2+R()*.12;for(const s of'LR'){if(!leg||s!==sd)c(s+'Foot',s+'Thigh',.35,0,T);c(s+'Hand',s+'UpperArm',.3,0,T*.8);c('Pelvis',s+'Calf',.3,0,T)}}
+    // what was in the hands: three corners of it fall on their own, so it turns over, lands on an end and comes to lie flat
+    const g=this.gun,b=this.gunBox(),q=g.getWorldQuaternion(new Q4()),o=g.getWorldPosition(new V3()),m=b.c.clone().applyQuaternion(q).add(o),gv=vel.clone().multiplyScalar(.8).addScaledVector(d,.5+.7*pow).addScaledVector(fw,.5);gv.y=.5+R()*.8;const w=new V3(R()-.5,(R()-.5)*1.4,R()-.5).normalize().multiplyScalar(3+R()*4);f.gq=b.q;f.gc=b.c;
+    b.P.forEach((l,i)=>{const a=J['g'+i]=l.clone().applyQuaternion(q).add(o),v=gv.clone().add(_dv.copy(a).sub(m).cross(w).negate());f.p['g'+i]={a:a.clone(),o:a.clone().addScaledVector(v,-1/120)}});c('g0','g1');c('g1','g2');c('g0','g2')}
+  // the size of what is in the hands, seen from the hands: middle, two ends and the top, and how those three lie
+  gunBox(){const C=Soldier.gb;if(C[this.gk])return C[this.gk];const B=new THREE.Box3(),t=new THREE.Box3(),i=this.gun.matrixWorld.clone().invert();this.gm.traverse(m=>{if(!m.isMesh||!m.visible)return;m.geometry.boundingBox||m.geometry.computeBoundingBox();B.union(t.copy(m.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(i,m.matrixWorld)))});
+    const c=B.getCenter(new V3()),z=B.getSize(new V3()).multiplyScalar(.5).toArray(),n=[0,1,2].sort((a,b)=>z[b]-z[a]),e=(k,l)=>new V3().setComponent(n[k],Math.max(l,z[n[k]]*.94));const P=[c.clone().add(e(0,.08)),c.clone().sub(e(0,.08)),c.clone().add(e(1,.05))];return C[this.gk]={c,P,q:_fr(P[0].clone().sub(P[1]),P[2].clone().sub(c)).invert()}}
+  static gb={};
+  drop(dt){const f=this.fall,P=f.p;f.t+=dt;f.acc+=Math.min(dt,.05);if(f.t>=4)f.acc=0;while(f.acc>1/120){f.acc-=1/120;this.fallStep(f,P)}
+    const J=k=>P[k].a,o={},lx=J('LThigh').clone().sub(J('RThigh')),up=J('Spine2').clone().sub(J('Pelvis')),sx=J('LUpperArm').clone().sub(J('RUpperArm')),u2=J('Neck').clone().sub(J('Pelvis')).normalize();this.edge.value=Math.max(0,1-f.t*5);// the coloured edge is for somebody who can still shoot
+    o.pel=J('Pelvis').clone();o.qp=_fr(lx,up);o.qc=_fr(sx,u2);o.qh=_fr(sx,J('Head').clone().sub(J('Neck')).normalize().lerp(u2,.5));
     for(const s of'LR')o[s]={hand:J(s+'Hand').clone(),elbow:J(s+'Forearm').clone().sub(J(s+'UpperArm')).normalize(),foot:J(s+'Foot').clone(),knee:J(s+'Calf').clone().sub(J(s+'Thigh')).normalize()};
-    this.pose(o);f.gv.y-=19*dt;f.gp.addScaledVector(f.gv,dt);const gy=.03+lift(f.gp.x,f.gp.z);if(f.gp.y<gy&&f.gp.y>gy-.5){f.gp.y=gy;f.gv.set(0,0,0);f.gr.z=Math.PI/2;f.gr.x=0}else f.gr.z+=dt*4;this.gun.position.copy(f.gp);this.gun.quaternion.setFromEuler(f.gr)}
-  revive(){this.fall=null;this.flT=9;this.helmet(true);this.kick=0;this.ph=0}
+    this.pose(o);const m=J('g0').clone().add(J('g1')).multiplyScalar(.5),q=_fr(J('g0').clone().sub(J('g1')),J('g2').clone().sub(m)).multiply(f.gq);this.gun.quaternion.copy(q);this.gun.position.copy(m).sub(f.gc.clone().applyQuaternion(q))}
+  // one step of 1/120 s
+  fallStep(f,P){let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9,mv=0;
+    for(const k in P){const q=P[k],a=q.a,o=q.o,g=k[0]==='g',s=g?.999:.9975,x=(a.x-o.x)*s,y=(a.y-o.y)*s,z=(a.z-o.z)*s;if(f.t>.9)mv=Math.max(mv,Math.abs(x)+Math.abs(y)+Math.abs(z));o.copy(a);a.x+=x;a.y+=y-(g?15.2:13)/14400;a.z+=z;x0=Math.min(x0,a.x);y0=Math.min(y0,a.y);z0=Math.min(z0,a.z);x1=Math.max(x1,a.x);y1=Math.max(y1,a.y);z1=Math.max(z1,a.z)}
+    // lies still: done, until a bullet moves it again
+    if(f.t>.9&&mv<.0009){f.still=(f.still||0)+1;if(f.still>24){f.t=Math.max(f.t,4);f.acc=0;return}}else f.still=0;
+    const near=BOX.filter(b=>b.a[0]<x1+.3&&b.b[0]>x0-.3&&b.a[1]<y1+.3&&b.b[1]>y0-.3&&b.a[2]<z1+.3&&b.b[2]>z0-.3);
+    // joints are not oiled: what hangs together soon moves together
+    for(const[a,b,,k,min,T]of f.l)if(k===1&&!min&&!T&&a[0]!=='g'){const A=P[a],C=P[b];_dv.copy(C.a).sub(C.o).sub(A.a).add(A.o).multiplyScalar(.02);A.o.sub(_dv);C.o.add(_dv)}
+    for(let i=0;i<8;i++){for(const[a,b,l,k,min,T]of f.l){const A=P[a].a,C=P[b].a;let t=l,s=k;if(T){if(f.t>=T)continue;s=k*(1-f.t/T)}_dv.copy(C).sub(A);const L=_dv.length()||1e-4;if(min){if(L>min)continue;t=min}const wa=HEAVY[a]||1,wb=HEAVY[b]||1;_dv.multiplyScalar((L-t)/L*s/(wa+wb));A.addScaledVector(_dv,wa);C.addScaledVector(_dv,-wb)}
+      // knees fold forward and elbows back, never the other way
+      _fv.copy(P.LThigh.a).sub(P.RThigh.a).cross(_dv.copy(P.Spine2.a).sub(P.Pelvis.a)).normalize();for(const s of'LR')bend(P[s+'Thigh'].a,P[s+'Calf'].a,P[s+'Foot'].a,_fv,.01);_fv.copy(P.LUpperArm.a).sub(P.RUpperArm.a).cross(_dv.copy(P.Neck.a).sub(P.Pelvis.a)).normalize().negate();for(const s of'LR')bend(P[s+'UpperArm'].a,P[s+'Forearm'].a,P[s+'Hand'].a,_fv,-.05);
+      for(const k in P){const q=P[k],x=q.a,o=q.o,r=THICK[k]||(k[0]==='g'?.022:.06);for(const b of near){const a=b.a,e=b.b;if(x.x>a[0]-r&&x.x<e[0]+r&&x.y>a[1]-r&&x.y<e[1]+r&&x.z>a[2]-r&&x.z<e[2]+r){const w=[x.x-a[0]+r,e[0]+r-x.x,1e9,e[1]+r-x.y,x.z-a[2]+r,e[2]+r-x.z];let m=0;for(let i=1;i<6;i++)if(w[i]<w[m])m=i;const c='xyz'[m>>1],u=c==='x'?'y':'x',v=c==='z'?'y':'z',h=w[m];const vn=x[c]-o[c];x[c]+=m&1?h:-h;
+          // it does not bounce (a gun a little), and it rubs: the harder it is pressed down, the sooner it stops
+          o[c]=x[c]+(k[0]==='g'&&!i&&Math.abs(vn)>.012?vn*.25:0);const tu=x[u]-o[u],tv=x[v]-o[v],l=Math.hypot(tu,tv)||1e-9,g=Math.min(1,(c==='y'?.75:.3)*h/l);o[u]+=tu*g;o[v]+=tv*g}}}}}
+  revive(){this.fall=null;this.edge.value=1;this.flT=9;this.helmet(true);this.kick=0;this.ph=0}
 }
 function cloneSkin(src){const map=new Map(),c=src.clone(),w=(a,b)=>{map.set(a,b);a.children.forEach((k,i)=>w(k,b.children[i]))};w(src,c);src.traverse(o=>{if(!o.isSkinnedMesh)return;const n=map.get(o);n.skeleton=new THREE.Skeleton(o.skeleton.bones.map(b=>map.get(b)),o.skeleton.boneInverses);n.bindMatrix.copy(o.bindMatrix);n.bindMatrixInverse.copy(o.bindMatrixInverse)});return c}
