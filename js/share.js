@@ -4,7 +4,7 @@ const SHARE={W:1200,H:630,url:'https://zaid-hi.github.io/peek/',st:null,busy:fal
   kill(g,part,n,ns){const head=part==='head',air=LH.air,gun=!!GUNS[g],q=gun&&RD.kill>=100&&RD.kill<1500?Math.round(RD.kill):0,f=q?Math.max(0,12-q/40):0;
     const add=(t,p,ms,w=g)=>{if(!ST.best||p>ST.best.p)ST.best={t,p,ms:ms||0,g:w}};
     if(n>2)add(n+' in a row',n>4?80+n:n>3?68:52,0,'');
-    if(part==='fire')add('Molotov kill',45);else if(part==='back')add('Backstab',75);else if(part==='knife')add('Knife kill',72);
+    if(part==='fire')add('Molotov kill',45);else if(part==='boom')add('Rocket kill',60);else if(part==='back')add('Backstab',75);else if(part==='knife')add('Knife kill',72);
     else if(ns)add(air?'Mid-air no scope':head?'No scope headshot':'No scope',air?97:head?93:90);
     else if(air)add(head?'Mid-air headshot':'Mid-air kill',head?84:66);
     else if(RD.shots===1)add(head?'One tap':'One shot',(head?74:58)+f,q);
@@ -45,7 +45,7 @@ const SHARE={W:1200,H:630,url:'https://zaid-hi.github.io/peek/',st:null,busy:fal
     T('1V1',56,84,F(800,46,1),PL);T(this.url.replace(/^https:\/\/|\/$/g,''),W-56,80,F(600,25),PL,'right');
     // the brag, as large as it fits
     const t1=o.t+(o.ms?', ':''),t2=o.ms?o.ms+' ms':'';let s=118;x.font=F(800,s,1);s=Math.min(s,Math.floor(s*(W-112)/x.measureText(t1+t2).width));const f=F(800,s,1),bw=T(t1,56,460,f,PL);if(t2)T(t2,56+bw,460,f,OCH);
-    if(o.g){const y=460-s*.74-30,iw=frame&&icon?132:0;if(iw)x.drawImage(icon,56,y-32,iw,44);T(o.g==='mol'?'Molotov':GUNS[o.g]?GUNS[o.g].n:KNAME[o.g]||'',56+(iw?iw+18:0),y,F(650,26),PL)}
+    if(o.g){const y=460-s*.74-30,iw=frame&&icon?132:0;if(iw)x.drawImage(icon,56,y-32,iw,44);T(o.g==='mol'?'Molotov':o.g==='g_rpg'?'RPG':GUNS[o.g]?GUNS[o.g].n:KNAME[o.g]||'',56+(iw?iw+18:0),y,F(650,26),PL)}
     x.fillStyle='#f1e8d840';x.fillRect(56,492,W-112,1);
     let p=56;if(o.me)p+=T(o.me,p,562,F(600,26),PL,'left',190)+20;
     p+=T(''+o.a,p,566,F(800,60,1),OCH)+14;p+=T('to',p,562,F(600,26),DIM)+14;p+=T(''+o.b,p,566,F(800,60,1),PL)+20;T(o.me?o.foe:'vs '+o.foe,p,562,F(600,26),PL,'left',o.me?190:300);

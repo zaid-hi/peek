@@ -22,7 +22,7 @@ const hushed=(o,n)=>{const f=o[n];if(typeof f==='function')o[n]=function(...a){d
 function hook(){hooked=true;F=new Float32Array(N*W1);at=new Float64Array(N);
   tap(SFX,'S',['shot','dry','reload','hush','draw','swing','knife','cut','clang','step','land','hit','kill','hurt','wall','zoom','pin','throwIt','sizzle','lux']);
   tap(fx,'F',['flashMe','lit','tracer','shell','flashFoe','wall','spark']);tap(V,'V',['fire','attack','look','landed']);tap(ju,'J',['blood','sparks','number','feed','card']);tap(Crowd,'C',['drop']);
-  if(fires){tap(fires,'M',['throwIt']);hushed(fires,'tick')}if(kfx){tap(kfx,'K',['play']);hushed(kfx,'tick')}hushed(V,'update');hushed(ju,'tick');
+  tap(GAD,'G',['act','boom','pop']);if(fires){tap(fires,'M',['throwIt']);hushed(fires,'tick')}if(kfx){tap(kfx,'K',['play']);hushed(kfx,'tick')}hushed(V,'update');hushed(ju,'tick');
   {const f=ju.popHelmet;ju.popHelmet=function(s,d,p){log('H','pop',[d,p],{i:slotOf(s)});return f.call(this,s,d,p)}}
   const P=Soldier.prototype;for(const n of['flinch','slash']){const f=P[n];P[n]=function(...a){const i=on?0:slotOf(this);if(i>0)log('B',n,a,{i});return f.apply(this,a)}}
   {const f=P.shove;P.shove=function(...a){const i=on?0:slotOf(this),r=f.apply(this,a);if(r&&i>0)log('B','shove',a,{i,f:snap(this.fall)});return r}}
@@ -30,7 +30,7 @@ function hook(){hooked=true;F=new Float32Array(N*W1);at=new Float64Array(N);
   {const f=P.die;P.die=function(...a){const i=on?0:slotOf(this),s=forced||seedN++;const e=i>0?log('B','die',a,{i,s}):null;const r=Math.random;Math.random=mulb(s);try{f.apply(this,a);if(e)e.f=snap(this.fall)}finally{Math.random=r}}}}
 function put1(o,a,i,k){const l=(x,y)=>x+(y-x)*k,tw=!i||bot;/* online the others are already in between */
   F[o]=tw?l(a.pp.x,a.p.x):a.p.x;F[o+1]=(tw?l(a.pp.y,a.p.y):a.p.y)-(a.up||0);F[o+2]=tw?l(a.pp.z,a.p.z):a.p.z;F[o+3]=a.yaw;F[o+4]=a.pitch;F[o+5]=a.cr;F[o+6]=a.v.x;F[o+7]=a.v.y;F[o+8]=a.v.z;
-  F[o+9]=(a.ground?1:0)|(a.dead?2:0)|a.kn<<2|(+a.zoom||0)<<4|(!i&&V.held?64:0)|(!i&&V.lookHold?128:0)|256;F[o+10]=Math.max(0,GID.indexOf(a.g));F[o+11]=Math.max(0,KID.indexOf(a.kk));F[o+12]=a.ammo||0;F[o+13]=a.relT;F[o+14]=a.gapT;F[o+15]=a.since;F[o+16]=a.step;F[o+17]=net.live&&i?a.hpSeen??a.hp:a.hp;F[o+18]=a.ar||0}
+  F[o+9]=(a.ground?1:0)|(a.dead?2:0)|a.kn<<2|(+a.zoom||0)<<4|(!i&&V.held?64:0)|(!i&&V.lookHold?128:0)|256;if(a.gad)F[o+9]+=GKEY.indexOf(a.gad)+1<<10;if(a.szT>0||a.sz<1)F[o+9]+=8192;if(a.root>0)F[o+9]+=16384;F[o+10]=Math.max(0,GID.indexOf(a.g));F[o+11]=Math.max(0,KID.indexOf(a.kk));F[o+12]=a.ammo||0;F[o+13]=a.relT;F[o+14]=a.gapT;F[o+15]=a.since;F[o+16]=a.step;F[o+17]=net.live&&i?a.hpSeen??a.hp:a.hp;F[o+18]=a.ar||0}
 const others=()=>DM.on?DM.all.map(q=>q.name?q.a:null):[foe];
 function frame1(k,fol){const j=fn%N,o=j*W1;F.fill(0,o,o+W1);const c=cam.position,r=cam.rotation;F[o]=c.x;F[o+1]=c.y;F[o+2]=c.z;F[o+3]=r.x;F[o+4]=r.y;F[o+5]=r.z;F[o+6]=cam.fov;put1(o+CAM,me,0,k);if(fol)F[o+CAM+9]+=512;/* you were down and watched through your teammate's eyes */others().forEach((a,i)=>a&&put1(o+CAM+ACT*(i+1),a,i+1,k));at[j]=TM;fn++;lastT=TM;dirty=false}
 const first=()=>fn?at[fn>N?fn%N:0]:0;
@@ -43,7 +43,7 @@ function begin1(){settle();const x=endless()?TM-KEEP:TM;ev=ev.filter(e=>e.t>=x);
 // what happened, in the words of the kill feed
 function words(){let f=null;for(let i=ev.length-1;i>=0&&TM-ev[i].t<.6;i--)if(ev[i].n==='feed'){f=ev[i].a;break}
   const w=G.w,rd=G.cfg.range?'Practice':DM.ffa?'Free for all':DM.on&&!DM.team?'Deathmatch':'Round '+(G.r+1),you=DM.team?net.name:$('#n0').textContent;if(!f)return rd+(DM.on&&!DM.team||G.cfg.range?'':w===0?', won':w===1?', lost':', a draw');
-  const g=GUNS[f[1]]?GUNS[f[1]].n:KNAME[f[1]]||'molotov';if(f[0]===f[2])return rd+': '+(f[0]===you?'you':f[0])+' burned in '+(f[0]===you?'your':'their')+' own fire';
+  const g=GUNS[f[1]]?GUNS[f[1]].n:KNAME[f[1]]||(f[1]==='g_rpg'?'RPG':'molotov');if(f[0]===f[2])return rd+': '+(f[0]===you?'you':f[0])+' burned in '+(f[0]===you?'your':'their')+' own fire';
   return rd+': '+(f[0]===you?'you':f[0])+' got '+(f[2]===you?'you':f[2])+' with the '+g+(f[3]?', headshot':'')}
 // a second kill before the first has played out makes one clip of both
 function moment(){const m=DM.on?DM.all.map(q=>q.name||''):[$('#n1').textContent];
@@ -78,7 +78,7 @@ const mix=(D,a,b,k,o)=>D[a+o]+(D[b+o]-D[a+o])*k,turn1=(D,a,b,k,o)=>D[a+o]+wrap(D
 // everybody where they were at time t
 function pose(t){const D=c.D,j=find(t),n=Math.min(c.n-1,j+1),k=n>j?clamp((t-c.t[j])/(c.t[n]-c.t[j]||1),0,1):0;
   for(let i=0;i<4;i++){if(!A[i])continue;const a=A[i],x=j*W1+CAM+ACT*i,y=n*W1+CAM+ACT*i;a.on=!!(D[x+9]&256);if(!a.on)continue;const far=!(D[y+9]&256)||Math.hypot(D[x]-D[y],D[x+2]-D[y+2])>1.5||isDead(j,i)!==isDead(n,i),q=far?0:k,f=D[x+9],l=o=>mix(D,x,y,q,o);
-    a.pp.copy(a.p);a.p.set(l(0),l(1),l(2));a.yaw=turn1(D,x,y,q,3);a.pitch=l(4);a.cr=a.pcr=l(5);a.v.set(l(6),l(7),l(8));a.up=a.pup=0;a.ground=!!(f&1);a.dead=!!(f&2);a.kn=f>>2&3;a.zoom=f>>4&3;a.held=!!(f&64);a.lh=!!(f&128);a.fol=!!(f&512);a.g=GID[D[x+10]]||'ak';a.G=GUNS[a.g];a.gi=0;a.lo=[a.g,'usp'];a.kk=KID[D[x+11]]||'fly';a.mags=[D[x+12],0];
+    a.pp.copy(a.p);a.p.set(l(0),l(1),l(2));a.yaw=turn1(D,x,y,q,3);a.pitch=l(4);a.cr=a.pcr=l(5);a.v.set(l(6),l(7),l(8));a.up=a.pup=0;a.ground=!!(f&1);a.dead=!!(f&2);a.kn=f>>2&3;a.zoom=f>>4&3;a.held=!!(f&64);a.lh=!!(f&128);a.fol=!!(f&512);a.gad=GKEY[(f>>10&7)-1]||'';a.nade=1;a.sz=f&8192?GSET.shrink.s:1;a.root=f&16384?1:0;a.g=GID[D[x+10]]||'ak';a.G=GUNS[a.g];a.gi=0;a.lo=[a.g,'usp'];a.kk=KID[D[x+11]]||'fly';a.mags=[D[x+12],0];
     const dt=k*(c.t[n]-c.t[j]);a.relT=D[x+13]>0?Math.max(.001,D[x+13]-dt):0;a.gapT=D[x+14]-dt;a.since=D[x+15]+dt;const s0=D[x+16],s1=D[y+16];a.step=a.pstep=s1>=s0?s0+(s1-s0)*q:s0;a.hp=D[x+17];a.ar=D[x+18]}
   return[j,n,k]}
 const eyeCam=()=>view1&&A[view1]&&A[view1].on;
@@ -90,7 +90,7 @@ function doEv(e){const v=eyeCam()?view1:0,i=whoOf(e.w),a=e.a.map(copy),n=e.n;
   if(e.k==='D'){dieT[0]=e.t;const s=B[0];if(s){forced=e.s;try{s.die(A[0].v,a[0],a[1],a[2])}finally{forced=0}lay(s.fall,e.f)}return}
   if(e.k==='H'){if(B[e.i])ju.popHelmet(B[e.i],a[0],a[1]);return}
   if(e.k==='X'){if(!v&&!quiet)mark(a[0],a[1]);return}
-  if(e.k==='M'){fires.throwIt(...a);return}if(e.k==='C'){Crowd.drop(a[0]);return}if(e.k==='K'){if(!quiet)kfx.play(...a);return}
+  if(e.k==='G'){GAD[n](...a);return}if(e.k==='M'){fires.throwIt(...a);return}if(e.k==='C'){Crowd.drop(a[0]);return}if(e.k==='K'){if(!quiet)kfx.play(...a);return}
   if(e.k==='V'){if(v&&A[0].fol)return;/* that was your teammate's gun */if(!v){if(!quiet||n!=='landed')V[n](...a)}else if(B[0]){if(n==='attack')B[0].slash(a[0]);else if(n==='fire'){B[0].kick=1;if(!quiet&&!A[0].G.quiet&&!B[0].fall)fx.flashFoe(B[0].gun.localToWorld(B[0].muz.clone()))}}return}
   if(e.k==='J'){if(quiet&&n!=='blood')return;if(v&&(n==='number'||n==='card'))return;ju[n](...a);return}
   if(e.k==='F'){if(quiet&&n!=='wall')return;if(v){if(n==='flashMe'||n==='shell')return;if(n==='flashFoe'&&i===v){fx.lit(a[0]);return}if(n==='tracer'&&i===v&&a[2]>.012&&!A[v].kn)a[0]=V.muzzle().applyQuaternion(cam.quaternion).add(cam.position)}if(n==='shell')a[0]=V.port().add(cam.position);fx[n](...a);return}
@@ -102,12 +102,12 @@ function doEv(e){const v=eyeCam()?view1:0,i=whoOf(e.w),a=e.a.map(copy),n=e.n;
     if(n==='hurt')hurtA=Math.min(1,hurtA+.55);SFX[n]&&SFX[n](...a)}}
 const run1=t=>{while(ei<c.E.length&&c.E[ei].t<=t)doEv(c.E[ei++])};
 function bodies(dt,j){for(let i=0;i<4;i++){const s=B[i],a=A[i];if(!s)continue;if(s.fall&&!a.dead&&pt-dieT[i]>.1){s.revive();s.helmet(c.arm)}s.root.visible=a.on&&i!==view1&&!(i===3&&!view1&&A[0].fol)&&(!a.dead||!!s.fall);if(!a.on)continue;if(s.fall)s.drop(dt);else if(!a.dead)s.walk(a,dt)}}
-function step(dt){pt=Math.min(c.e,pt+dt);pose(pt);V.held=A[view1].held;V.lookHold=A[view1].lh;run1(pt);if(fires)fires.tick(dt);bodies(dt)}
+function step(dt){pt=Math.min(c.e,pt+dt);pose(pt);V.held=A[view1].held;V.lookHold=A[view1].lh;run1(pt);if(fires)fires.tick(dt);GAD.tick(dt);bodies(dt)}
 // jumping to a moment. What stays behind (bodies, holes, stains, fires) is worked out from the start of the round, the last half second is played without sound
-function seek(t){t=clamp(t,c.s,c.e);stopSound();fires&&fires.wipe();const C=SFX.c;SFX.c=null;quiet=true;
+function seek(t){t=clamp(t,c.s,c.e);stopSound();fires&&fires.wipe();GAD.wipe();const C=SFX.c;SFX.c=null;quiet=true;
   try{fx.wipe();fx.calm();ju.wipe();kfx&&kfx.wipe();Crowd.reset();$('#feed').replaceChildren();mk=hurtA=0;dc.on=false;for(const s of B)if(s){s.revive();s.helmet(c.arm)}dieT.fill(-9);ei=0;pt=c.a;
-    const w=Math.max(c.a,t-.5),glide=to=>{while(pt<to-1e-6){const busy=B.some(s=>s&&s.fall&&s.fall.t<4)||ju.hm&&ju.hm.visible&&ju.ht<3,h=Math.min(to-pt,busy?.05:.5);pt+=h;if(fires)fires.tick(h);if(busy){pose(pt);for(let i=0;i<4;i++)if(B[i]&&B[i].fall){if(!A[i].dead&&pt-dieT[i]>.1){B[i].revive();B[i].helmet(c.arm)}else B[i].drop(h)}ju.tick(h,900)}}};
-    while(ei<c.E.length&&c.E[ei].t<w){const e=c.E[ei++];if(!'BDHMCJF'.includes(e.k)||e.n==='flinch'||e.n==='slash')continue;glide(e.t);if(e.n==='die'){pose(pt);const i=e.k==='D'?0:e.i;if(B[i]&&A[i].on)for(let n=0;n<4;n++)B[i].walk(A[i],.08)}doEv(e)}
+    const w=Math.max(c.a,t-.5),glide=to=>{while(pt<to-1e-6){const busy=B.some(s=>s&&s.fall&&s.fall.t<4)||ju.hm&&ju.hm.visible&&ju.ht<3,h=Math.min(to-pt,busy?.05:.5);pt+=h;if(fires)fires.tick(h);GAD.tick(h);if(busy){pose(pt);for(let i=0;i<4;i++)if(B[i]&&B[i].fall){if(!A[i].dead&&pt-dieT[i]>.1){B[i].revive();B[i].helmet(c.arm)}else B[i].drop(h)}ju.tick(h,900)}}};
+    while(ei<c.E.length&&c.E[ei].t<w){const e=c.E[ei++];if(!'BDHMCJFG'.includes(e.k)||e.n==='flinch'||e.n==='slash')continue;glide(e.t);if(e.n==='die'){pose(pt);const i=e.k==='D'?0:e.i;if(B[i]&&A[i].on)for(let n=0;n<4;n++)B[i].walk(A[i],.08)}doEv(e)}
     glide(w);for(const q of fx.pf)q.t=9;for(const q of fx.tr)q.t=9;for(const q of ju.q)q.t=9;pose(pt);V.name=null;V.update(A[view1],.016,0,0,1);V.shT=9;V.clip=null;yaw0=A[view1].yaw;
     while(pt<t-1e-6){const h=Math.min(1/60,t-pt);step(h);if(!A[view1].dead)V.update(A[view1],h,0,0,1);fx.tick(h);ju.tick(h,900)}pose(pt);bodies(.0001)
   }finally{SFX.c=C;quiet=false}
@@ -122,12 +122,12 @@ function draw(dt,real){const a=A[view1],[j,n,k]=pose(pt),D=c.D;let yaw,pitch,rol
   {const s=B[view1];if(s&&s.fall&&a.dead)s.root.visible=cam.position.distanceToSquared(a.eye(vC,1))>.2}
   cam.updateProjectionMatrix();cam.updateMatrixWorld();SFX.ear(cam.position,yaw,pitch);me.v.copy(a.v);
   for(let i=0;i<4;i++)if(A[i]&&A[i].on&&i!==view1&&LUX[A[i].kk])luxPaint('foe',A[i].kk,i?c.net?c.fin[2]:0:+S.kglow);
-  fx.tick(dt);kfx&&kfx.tick(dt);ju.tick(dt,post.rt.height*.5/Math.tan(cam.fov*D2R/2));if(fires){fires.draw(dt,1);MOL.glow(V,fx.vl)}
+  fx.tick(dt);kfx&&kfx.tick(dt);ju.tick(dt,post.rt.height*.5/Math.tan(cam.fov*D2R/2));GAD.draw(dt,1);if(fires){fires.draw(dt,1);MOL.glow(V,fx.vl)}
   $('#scope').hidden=!scoped;const /* down, you looked through your teammate's eyes: their gun and hands, as it was */q=!view1&&a.fol&&A[3]&&A[3].on&&!A[3].dead?A[3]:a,hands=q.on&&!q.dead&&!scoped,dy=wrap(a.yaw-yaw0);yaw0=a.yaw;motes.tick(dt,cam.position,post.rt.height);
   picture(q,dt,dt===0,hands,1,dt?clamp(-dy/(.022*S.sens*D2R)/dt*.0166,-900,900):0,0);
   if(mk>0)mk-=dt;hurtA=Math.max(0,hurtA-dt*1.6);DOWN.tint(...redOf(a));cross();bar(q);film()}
 function cross1(){const x=X.canvas,d=devicePixelRatio;X.clearRect(0,0,x.width,x.height);const a=A[view1];if(!c||!a||!a.on||a.dead)return;if(!a.zoom&&(a.kn||!a.G.scope))drawX(X,x.width/2,x.height/2,d,0,innerHeight,S,S.cc);hitMark(Math.floor(x.width/2),Math.floor(x.height/2),d)}
-function bar(a){const h=a.dead?0:Math.max(0,Math.ceil(a.hp)),ar=Math.round(a.ar);put('#hpn',h);$('#hpb').style.width=h+'%';$('#hp').className=h<=35?'low':'';put('#arn',ar);$('#ar').hidden=!c.arm||c.net&&!!view1;put('#amn',a.kn||a.relT>0||c.net&&view1?'':a.mags[0]);put('#amt',a.kn===2?'Molotov':a.kn?KNAME[a.kk]:a.relT>0?'Reloading':a.G.n);
+function bar(a){const h=a.dead?0:Math.max(0,Math.ceil(a.hp)),ar=Math.round(a.ar);put('#hpn',h);$('#hpb').style.width=h+'%';$('#hp').className=h<=35?'low':'';put('#arn',ar);$('#ar').hidden=!c.arm||c.net&&!!view1;put('#amn',a.kn||a.relT>0||c.net&&view1?'':a.mags[0]);put('#amt',a.kn===2?GAD.name(a):a.kn?KNAME[a.kk]:a.relT>0?'Reloading':a.G.n);
   const s=$('#reps');if(document.activeElement!==s||play)s.value=Math.round((pt-c.s)/(c.e-c.s)*1000);const f=t=>Math.max(0,t).toFixed(1),q=f(pt-c.s)+' of '+f(c.e-c.s)+' s';if(q!==shown){shown=q;$('#repc').textContent=q;s.setAttribute('aria-valuetext',q)}
   const r=ask.foe&&!ask.me&&G.on&&G.st==='end'?net.foe+' wants a rematch. Close the clip to answer.':'';if(r&&$('#repn').textContent!==r&&!vid)$('#repn').textContent=r}
 function run2(dt){if(want!==null){const t=want;want=null;seek(t);dt=0}let d=play?dt*sp:0,over=false;if(d&&pt+d>=c.e){d=Math.max(0,c.e-pt);over=true}if(d>0)step(d);draw(d);if(over){play=false;if(vid)vid.end(true);stopSound();btns()}}
@@ -147,7 +147,7 @@ function open(){const L=list();if(!L.length||on||live()||!V)return;SFX.init();if
   for(const[s]of old.hid)s.root.visible=false;if(fires)fires.onBurst=null;TRL.off();on=true;sp=1;document.body.classList.add('rep');$('#rep').hidden=false;load(last&&L.includes(last)?last:L[L.length-1]);$('#repp').focus()}
 // g: a new match is about to clear everything anyway
 function close(g){if(!on)return;if(vid)vid.end(false);stopSound();on=false;play=false;want=null;air(true);
-  fires&&fires.wipe();fx.wipe();fx.calm();ju.wipe();kfx&&kfx.wipe();Crowd.reset();$('#feed').replaceChildren();TRL.off();for(const s of B)if(s){s.root.visible=false;s.fall=null}for(const a of A)if(a)a.on=false;
+  fires&&fires.wipe();GAD.wipe();fx.wipe();fx.calm();ju.wipe();kfx&&kfx.wipe();Crowd.reset();$('#feed').replaceChildren();TRL.off();for(const s of B)if(s){s.root.visible=false;s.fall=null}for(const a of A)if(a)a.on=false;
   foe=old.foe;foeS=old.foeS;SFX.who=old.who;for(const[s,v]of old.hid)s.root.visible=v;if(fires)fires.onBurst=old.burst;[FINU.kme.value,FINU.gme.value,FINU.kfoe.value,FINU.gfoe.value]=old.fin;me.v.copy(old.v);if(G.mapK!==old.map)loadMap(old.map%100,old.map>=100);old=c=null;
   mk=hurtA=0;V.name=null;V.held=V.lookHold=false;$('#scope').hidden=true;DOWN.tint(0,0);for(const k in T)delete T[k];/* what the health and ammo last showed is not true any more */document.body.classList.remove('rep');$('#rep').hidden=true;X.clearRect(0,0,X.canvas.width,X.canvas.height);
   if(!g){if(G.on)$('#repe').focus();else{stage();$('#repm').focus()}}ui()}

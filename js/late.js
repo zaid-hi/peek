@@ -35,7 +35,7 @@ const Late=(()=>{const ALL=!Load.P||Load.all,fitted=new Set(),J={},WEP=[...Objec
  const quit=()=>{if(!tok)return;/* online that ends the match for the others too, so not by accident in the first moments */if(tok.live){if(now()-tok.t<3000)return;end();net.leave();toMenu();return}end();if(document.pointerLockElement)document.exitPointerLock();if(!G.on)toMenu()};
  addEventListener('keydown',e=>{if(!tok)return;if(e.key==='Escape')quit();else if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();e.stopImmediatePropagation()},true);
  // what the others say while you wait for a match that has begun is kept, apart from what only counts at that moment
- const hold=(m,f)=>{if(!tok)return false;if(['round','end','dead','deal','up','clock','re'].includes(m.k)&&q.length<400)q.push(f);return true};
+ const hold=(m,f)=>{if(!tok)return false;if(['round','end','dead','deal','up','clock','re','gd'].includes(m.k)&&q.length<400)q.push(f);return true};
  // ---- everything else, quietly
  const DECK=[S.prim,S.sec,'awp','deagle','m4','glock','m4s','mp9','p250','scout','p90'],MAPQ=[0,1,2,9,10,11];
  function start(){SFX.load();if(ALL)return;for(const k of WEP)if(Kit.here(k))fitted.add(k);PIC.mine();

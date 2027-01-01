@@ -258,6 +258,8 @@ body.rep :is(#hp,#am){bottom:170px}
 @media(max-height:480px){#rep{padding:8px 12px;gap:4px;bottom:6px}body.rep :is(#hp,#am){top:10px;bottom:auto!important}}
 body.mob [data-b=clip]{left:calc(212px + var(--sl))}
 [aria-busy=true]{animation:busy 1s ease-in-out infinite alternate}@keyframes busy{to{opacity:.45}}
+/* power-ups */
+#gst{position:absolute;left:28px;bottom:78px;margin:0;font-weight:600;font-size:16px}#gst:empty{display:none}#buy.pow li span{white-space:pre-line;display:block}#buy.pow span::first-line{font-weight:700}#buy.pow li{font-weight:500;font-size:13px}#buy .no{opacity:.6}#buy.pow{z-index:2}#buy:not([hidden])~#gst{visibility:hidden}body.rep #gst{display:none}body.mob #gst{left:50%;transform:translateX(-50%);bottom:calc(52px + var(--bo));font-size:13px}
 #ban.gold h2,#kc strong{color:#ffdc74;text-shadow:0 2px 5px #101914,0 0 18px #ffb00055}
 #kc strong{font-size:clamp(18px,3vw,30px);font-weight:900;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;background:#101914cb;padding:3px 14px;border-radius:4px}
 #end:has(#votes:not([hidden]))>div{width:min(680px,100%);padding:clamp(14px,3vw,26px);gap:10px;max-height:calc(100dvh - 32px);overflow:auto}

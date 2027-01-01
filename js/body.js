@@ -94,7 +94,7 @@ class Soldier{
   shove(o,d,max,pow=1){const f=this.fall;if(!f)return null;let best=max,hit=null;for(const k in f.p){if(k[0]==='g')continue;const a=f.p[k].a,t=(a.x-o.x)*d.x+(a.y-o.y)*d.y+(a.z-o.z)*d.z,x=a.x-o.x-d.x*t,y=a.y-o.y-d.y*t,z=a.z-o.z-d.z*t,r=/Spine2|Pelvis/.test(k)?.24:.17;if(t>0&&t<best&&x*x+y*y+z*z<r*r){best=t;hit=k}}
     if(!hit)return null;for(const k in f.p){const w=k[0]==='g'?0:k===hit?1:f.p[k].a.distanceTo(f.p[hit].a)<.45?.4:0;if(w){f.p[k].o.addScaledVector(d,-3.2*pow*w/120);f.p[k].o.y-=1.3*pow*w/120}}f.t=Math.min(f.t,2.5);return best}
   // a: position, speed, angles, crouch
-  walk(a,dt){this.setGun(a.kn===2&&CLIPS.mol?'mol':a.kn?a.kk||'fly':a.g);this.swT=Math.max(0,(this.swT||0)-dt);this.slT=(this.slT||0)+dt;const st=this.gs,flip=eul(0,a.yaw+Math.PI,0),air=!a.ground;this.t+=dt;this.kick=Math.max(0,this.kick-dt*9);
+  walk(a,dt){const gd=a.kn===2&&a.gad?'g_'+a.gad:'';this.setGun(gd||(a.kn===2&&CLIPS.mol?'mol':a.kn?a.kk||'fly':a.g));this.swT=Math.max(0,(this.swT||0)-dt);this.slT=(this.slT||0)+dt;const st=this.gs,flip=eul(0,a.yaw+Math.PI,0),air=!a.ground;this.t+=dt;this.kick=Math.max(0,this.kick-dt*9);
     const lk=1-Math.exp(-dt*15);this.lean.x+=(a.v.x-this.lean.x)*lk;this.lean.z+=(a.v.z-this.lean.z)*lk;const sv=this.lean,v=Math.hypot(sv.x,sv.z);this.air=lerp(this.air||0,air?1:0,1-Math.exp(-dt*14));
     const cr=a.cr*a.cr*(3-2*a.cr),A=clamp(v*.1,0,.5)*(1-.35*cr),T=v>.25?4*A/v:1;this.ph=(this.ph+(v>.25?dt/T:0))%1;this.mv=lerp(this.mv||0,v>.25?1:0,Math.min(1,dt*12));
     const m=this.mv,up=new V3(0,1,0),fw=new V3(-Math.sin(a.yaw),0,-Math.cos(a.yaw)),rt=new V3(Math.cos(a.yaw),0,-Math.sin(a.yaw)),dir=v>.05?new V3(sv.x/v,0,sv.z/v):fw;
@@ -105,7 +105,7 @@ class Soldier{
     const fu=(this.flT=(this.flT??9)+dt),fk=fu<.5?Math.sin(Math.min(1,(fu+.008)/.03)*PI/2)*Math.exp(-fu*8):0;if(fk>.004){const l=Math.hypot(this.fla[0],this.fla[1])||1,ax=(this.fla[0]*fw.x+this.fla[1]*fw.z)/l,az=(this.fla[0]*rt.x+this.fla[1]*rt.z)/l;qh.premultiply(new Q4().setFromAxisAngle(rt,-ax*fk*.55*this.flH)).premultiply(new Q4().setFromAxisAngle(fw,az*fk*.5*this.flH));qc.premultiply(new Q4().setFromAxisAngle(rt,-ax*fk*.42*this.flB)).premultiply(new Q4().setFromAxisAngle(up,this.flS*fk*.55*this.flB))}
     const jolt=fk*(this.flB||0),eye=P.clone().addScaledVector(up,lerp(1.6,1.16,cr)+bob*.6+br).addScaledVector(fw,.1-.07*jolt).add(tilt),qa=eul(pt,a.yaw,0);
     const o={pel,qp,qc,qh,eye,L:{},R:{}};
-    const gq=qa.clone(),rl=a.relT>0?Math.sin(clamp(a.relT/a.G.rel,0,1)*Math.PI):0;if(rl)gq.multiply(eul(rl*.35,rl*.3,-rl*.4));gq.multiply(eul(this.kick*.045-this.swT*2+jolt*.3,(this.flS||0)*jolt*.35,0));if(a.kn)this.holdK(o,a,eye,fw,rt,up,m,v);else this.hold(o,a.g,eye,gq,this.kick*.035-this.swT*.9);
+    const gq=qa.clone(),rl=a.relT>0?Math.sin(clamp(a.relT/a.G.rel,0,1)*Math.PI):0;if(rl)gq.multiply(eul(rl*.35,rl*.3,-rl*.4));gq.multiply(eul(this.kick*.045-this.swT*2+jolt*.3,(this.flS||0)*jolt*.35,0));if(a.kn&&!gd)this.holdK(o,a,eye,fw,rt,up,m,v);else this.hold(o,gd||a.g,eye,gq,this.kick*.035-this.swT*.9);
     if(rl>.25)o.L.hand.addScaledVector(up,-.16*rl);
     o.R.elbow=rt.clone().multiplyScalar(.75).addScaledVector(up,-1);o.L.elbow=rt.clone().multiplyScalar(-.35).addScaledVector(up,-1);
     for(const s of'LR'){const k=s==='R'?1:-1,ph=(this.ph+(k>0?0:.5))%1,sw=ph>=.5,u=sw?(ph-.5)*2:ph*2,off=sw?lerp(-A,A,u*u*(3-2*u)):lerp(A,-A,u);let lf=sw?Math.sin(u*Math.PI)*(.05+v*.028):0;

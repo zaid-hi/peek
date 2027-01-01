@@ -44,7 +44,7 @@ class View{
   // every press starts again at once from wherever the hands are
   look(){if(this.kn){this.lr=1;const c=this.kn.look.includes(this.clip)&&this.clip,t=this.ct;this.play(lookPick(this,this.kn.look,c,t),lookBlend(c,t,.18))}else gunInspect.play(this)}
   // true only while something an inspect may not interrupt is going on: drawing, slashing
-  get busy(){return this.kn?!!this.clip&&!this.kn.look.includes(this.clip):this.shT<GUNS[this.name].draw*.85}
+  get busy(){return this.kn?!!this.clip&&!this.kn.look.includes(this.clip):this.shT<(GUNS[this.name]?.draw??.4)*.85}
   landed(v){this.jy.v-=clamp(v*.09,0,.75)}
   // one shot: every part of the kick starts from wherever it is now, so a spray thumps instead of jumping
   // K: this bullet's own kick from sim.js. On pistols the picture jumps the same way the bullets will go: up by .055 of it, as in CS, sideways by half of that
@@ -57,11 +57,11 @@ class View{
     const sn=GUNS[this.name].c==='sniper',f=Math.exp(-A.c[4]*Math.max(0,t-this.kh));
     for(let i=0;i<9;i++)c[i]=i>4?sn?lerp(s[i],p[i],g)*(t<.009?1:v):p[i]*f:lerp(s[i],p[i],e)*(u<1?1:i?r:b)}
     const P=this.punch;P.p=c[5];P.y=c[6];P.r=c[7];P.z=c[8]}
-  update(a,dt,mx,my,k=1){const want=a.kn===2&&CLIPS.mol?'mol':a.kn?a.kk:a.g;if(this.name!==want)this.show(want);const G=this.cur;this.t+=dt;this.shT+=dt;this.recoil(dt);this.heat=Math.max(0,this.heat-dt*.55);this.root.quaternion.identity();
+  update(a,dt,mx,my,k=1){const want=a.kn===2&&a.gad?'g_'+a.gad:a.kn===2&&CLIPS.mol?'mol':a.kn?a.kk:a.g;if(this.name!==want)this.show(want);const G=this.cur;this.t+=dt;this.shT+=dt;this.recoil(dt);this.heat=Math.max(0,this.heat-dt*.55);this.root.quaternion.identity();
     // everything that makes the weapon feel carried: mouse drag, strafe lean, run bob, jump and landing
     const sx=this.sx.to(clamp(-mx*.00024,-.034,.034),dt),sy=this.sy.to(clamp(my*.00024,-.03,.03),dt),c=Math.cos(a.yaw),s=Math.sin(a.yaw),lat=a.v.x*c-a.v.z*s,fwd=-a.v.x*s-a.v.z*c,ln=this.ln.to(clamp(lat/6,-1,1),dt),fb=this.fb.to(clamp(fwd/6,-1,1),dt),jy=this.jy.to(a.ground?0:clamp(-a.v.y*.0045,-.03,.035),dt);
     this.bw+=((a.ground?clamp(a.speed/5.5,0,1):0)-this.bw)*(1-Math.exp(-dt*9));const ph=lerp(a.pstep,a.step,k)*PI/1.85,b=this.bw*(+S.cm?1:.25),cr=ease(a.cr),bx=Math.sin(ph)*b,by=Math.cos(ph*2)*b,br=Math.sin(this.t*1.5);
-    if(this.kn)this.knife(a,dt,G,{sx,sy,ln,fb,jy,bx,by,br,cr});else this.gun(a,dt,G,{sx,sy,ln,fb,jy,bx,by,br,cr})}
+    if(this.kn)this.knife(a,dt,G,{sx,sy,ln,fb,jy,bx,by,br,cr});else this[this.name.startsWith('g_')?'gadget':'gun'](a,dt,G,{sx,sy,ln,fb,jy,bx,by,br,cr})}
   // right hand works the bolt. b runs 0 to 1 over the whole cycle
   bolt(b,P,H,Ro){const B=BOLT[this.name],on=ease(b/BC[0])*(1-ease((b-BC[5]-.01)/(.98-BC[5]))),li=ease((b-BC[0])/(BC[1]-BC[0]))*(1-ease((b-BC[4])/(BC[5]-BC[4]))),pu=ease((b-BC[1]+.01)/(BC[2]-BC[1]))*(1-ease((b-BC[3])/(BC[4]-BC[3]))),tr=GA[this.name].s[0],an=li*B.up,s=Math.sin(an),c=Math.cos(an),K=B.k,dy=K[1]-B.cy;
     {const n='slide';P[n].rotation.z=an;P[n].position.x+=B.cy*s;P[n].position.y+=B.cy*(1-c);P[n].position.z+=pu*tr}

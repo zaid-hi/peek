@@ -38,7 +38,7 @@ const damage=(g,part,dist,armor=true)=>soak(rawDmg(g,part,dist),GUNS[g].arm,part
 class Actor{
   constructor(){this.p=new V3();this.pp=new V3();this.v=new V3();this.in={f:0,s:0,jump:0,crouch:0,walk:0,fire:0};this.spawn(['ak','usp'],0,0,0)}
   // lo: main gun and pistol. Slots are 0 main, 1 pistol, 2 knife, 3 molotov (nade: how many are left). kn: 0 gun, 1 knife, 2 molotov
-  spawn(lo,x,z,yaw){this.p.set(x,lift(x,z,HALF),z);this.pp.copy(this.p);this.v.set(0,0,0);this.yaw=yaw;this.pitch=0;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.kn=0;this.nade=1;this.ck=0;this.nx=[0,0,0,0];this.use(lo[0]?0:1);this.lastSlot=lo[0]?1:2;this.hp=this.ar=100;this.dead=false;this.cr=0;this.ground=true;this.gapT=0;this.relT=0;this.shot=0;this.since=9;this.zoom=this.rezoom=0;this.zoomT=9;this.tag=0;this.pen=0;this.tk=0;this.px=this.py=this.qx=this.qy=0;this.kx=this.ky=0;this.step=0;this.land=0;this.eyeY=EYE;this.drawT=.35;this.knT=0;this.up=this.pup=0;this.pcr=0;this.pstep=0;this.pkx=this.pky=0}
+  spawn(lo,x,z,yaw){this.p.set(x,lift(x,z,HALF),z);this.pp.copy(this.p);this.v.set(0,0,0);this.yaw=yaw;this.pitch=0;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.kn=0;this.nade=1;this.ck=0;this.nx=[0,0,0,0];this.use(lo[0]?0:1);this.lastSlot=lo[0]?1:2;this.hp=this.ar=100;this.dead=false;this.cr=0;this.ground=true;this.gapT=0;this.relT=0;this.shot=0;this.since=9;this.zoom=this.rezoom=0;this.zoomT=9;this.tag=0;this.pen=0;this.tk=0;this.px=this.py=this.qx=this.qy=0;this.kx=this.ky=0;this.step=0;this.land=0;this.eyeY=EYE;this.drawT=.35;this.knT=0;this.up=this.pup=0;this.pcr=0;this.pstep=0;this.pkx=this.pky=0;/* power-ups (gadget.js): size, hold on the floor, web on the floor, seconds stuck, seconds flung */this.sz=this.grip=this.slow=1;this.root=this.fling=0}
   use(s){this.slot=s;this.kn=s>1?s-1:0;if(s<2){this.gi=s;this.g=this.lo[s];this.G=GUNS[this.g]}}
   give(lo){const s=this.slot,l=this.lastSlot;this.lo=lo;this.mags=lo.map(g=>g?GUNS[g].mag:0);this.use(s<2&&!lo[s]?1:s);this.lastSlot=l;this.relT=0;this.drawT=.35;this.zoom=this.rezoom=0}
   get ammo(){return this.mags[this.gi]}
@@ -46,16 +46,16 @@ class Actor{
   get run(){return this.kn===2?245*U:this.kn?KNIFE.run:this.G.run}
   swap(s){if(this.dead||this.slot===s||s<2&&!this.lo[s]||s===3&&!this.nade)return false;this.nx[this.slot]=this.ck+this.gapT;this.lastSlot=this.slot;this.use(s);this.drawT=s===2?.26:s===3?.45:this.G.draw;this.knT=0;this.relT=0;this.zoom=0;this.rezoom=0;this.shot=0;this.pen=0;this.gapT=Math.max(0,this.nx[s]-this.ck);this.since=9;return true}
   get speed(){return Math.hypot(this.v.x,this.v.z)}
-  eye(o=new V3(),k=1){return o.set(lerp(this.pp.x,this.p.x,k),lerp(this.pp.y-this.pup,this.p.y-this.up,k)+lerp(EYE,EYEC,(c=>c*c*(3-2*c))(lerp(this.pcr,this.cr,k))),lerp(this.pp.z,this.p.z,k))}
-  hits(x,y,z,h){for(const b of BOX)if(x+HALF>b.a[0]&&x-HALF<b.b[0]&&z+HALF>b.a[2]&&z-HALF<b.b[2]&&y+h>b.a[1]+1e-4&&y<b.b[1]-1e-4)return b;return null}
-  tick(dt,freeze){this.pp.copy(this.p);this.pup=this.up;this.up*=Math.exp(-dt*13);if(this.up<1e-4)this.up=0;this.pcr=this.cr;this.pstep=this.step;this.pkx=this.kx;this.pky=this.ky;this.knT-=dt;this.ck+=dt;const I=this.in,v=this.v,h=()=>lerp(1.8,1.35,this.cr);
-    const wantC=I.crouch?1:0;if(wantC>this.cr)this.cr=Math.min(1,this.cr+dt*7);else if(wantC<this.cr){const n=Math.max(0,this.cr-dt*6);if(!this.hits(this.p.x,this.p.y,this.p.z,lerp(1.8,1.35,n)))this.cr=n}
+  eye(o=new V3(),k=1){return o.set(lerp(this.pp.x,this.p.x,k),lerp(this.pp.y-this.pup,this.p.y-this.up,k)+this.sz*lerp(EYE,EYEC,(c=>c*c*(3-2*c))(lerp(this.pcr,this.cr,k))),lerp(this.pp.z,this.p.z,k))}
+  hits(x,y,z,h){const H=HALF*this.sz;for(const b of BOX)if(x+H>b.a[0]&&x-H<b.b[0]&&z+H>b.a[2]&&z-H<b.b[2]&&y+h>b.a[1]+1e-4&&y<b.b[1]-1e-4)return b;return null}
+  tick(dt,freeze){this.pp.copy(this.p);this.pup=this.up;this.up*=Math.exp(-dt*13);if(this.up<1e-4)this.up=0;this.pcr=this.cr;this.pstep=this.step;this.pkx=this.kx;this.pky=this.ky;this.knT-=dt;this.ck+=dt;const I=this.in,v=this.v,h=()=>this.sz*lerp(1.8,1.35,this.cr);if(this.root>0){this.root-=dt;freeze=true}this.fling-=dt;
+    const wantC=I.crouch?1:0;if(wantC>this.cr)this.cr=Math.min(1,this.cr+dt*7);else if(wantC<this.cr){const n=Math.max(0,this.cr-dt*6);if(!this.hits(this.p.x,this.p.y,this.p.z,this.sz*lerp(1.8,1.35,n)))this.cr=n}
     let f=I.f,s=I.s;if(freeze){f=s=0}const l=Math.hypot(f,s)||1,sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),wx=(-sy*f+cy*s)/l,wz=(-cy*f-sy*s)/l;
-    let max=this.zoom&&this.G.zrun?this.G.zrun:this.run;if(this.cr>.3)max*=.36;else if(I.walk)max*=.52;max*=1-.45*this.tag;this.tag=Math.max(0,this.tag-dt*2.2);if(!f&&!s)max=0;
+    let max=this.zoom&&this.G.zrun?this.G.zrun:this.run;if(this.cr>.3)max*=.36;else if(I.walk)max*=.52;max*=this.slow*(1-.45*this.tag);this.tag=Math.max(0,this.tag-dt*2.2);if(!f&&!s)max=0;
     // jumping on the moment you land keeps your speed, up to a limit
     if(this.ground&&I.jump&&!freeze){v.y=JUMP;this.ground=false;I.jumped=1;const sp=this.speed,m=RULE.bh?HOPMAX:this.run*1.1;if(sp>m){v.x*=m/sp;v.z*=m/sp}}
-    if(this.ground){const sp=this.speed;if(sp>0){const c=Math.max(sp,2.03),n=Math.max(0,sp-c*5.2*dt)/sp;v.x*=n;v.z*=n}}
-    const cap=this.ground?max:Math.min(max,.76),cur=v.x*wx+v.z*wz,add=cap-cur;if(add>0){const a=Math.min(add,(this.ground?5.5:RULE.bh?20:12)*Math.max(max,this.zoom?max:6.35*(max>0?max/this.run:1))*dt);v.x+=wx*a;v.z+=wz*a;if(!this.ground&&RULE.bh){const q=this.speed;if(q>HOPMAX){v.x*=HOPMAX/q;v.z*=HOPMAX/q}}}
+    if(this.ground){const sp=this.speed;if(sp>0){const c=Math.max(sp,2.03),n=Math.max(0,sp-c*5.2*this.grip*dt)/sp;v.x*=n;v.z*=n}}
+    const cap=this.ground?max:Math.min(max,.76),cur=v.x*wx+v.z*wz,add=cap-cur;if(add>0){const a=Math.min(add,(this.ground?5.5*this.grip:RULE.bh?20:12)*Math.max(max,this.zoom?max:6.35*(max>0?max/this.run:1))*dt);v.x+=wx*a;v.z+=wz*a;if(!this.ground&&RULE.bh){const q=this.speed;if(q>HOPMAX&&!(this.fling>0)){v.x*=HOPMAX/q;v.z*=HOPMAX/q}}}
     // move one direction at a time, climbing small steps
     const p=this.p,mv=(ax,d)=>{const o=p[ax];p[ax]+=d;const b=this.hits(p.x,p.y,p.z,h());if(!b)return;const up=b.b[1]-p.y;if(this.ground&&up>0&&up<.48){const y=p.y;p.y=b.b[1]+1e-3;if(!this.hits(p.x,p.y,p.z,h())){this.up+=p.y-y;return}p.y=y}p[ax]=o;v[ax]=0};
     if(v.x)mv('x',v.x*dt);if(v.z)mv('z',v.z*dt);
@@ -88,4 +88,4 @@ function rayCaps(o,d,caps,max){let best=max,part=null;const ba=new V3(),oa=new V
     if(t<best){best=t;part=c[0]}}
   return part?{t:best,part}:null}
 // simple stand-in body, used when the computer shoots at you
-function plainCaps(a){const{x,y,z}=a.p,k=a.cr,h=lerp(1.66,1.2,k),w=lerp(.95,.55,k);return[['head',x,y+h,z,x,y+h+.07,z,.12],['chest',x,y+h-.42,z,x,y+h-.28,z,.21],['belly',x,y+w,z,x,y+w+.12,z,.19],['leg',x-.1,y+.1,z,x-.1,y+w-.1,z,.1],['leg',x+.1,y+.1,z,x+.1,y+w-.1,z,.1]]}
+function plainCaps(a){const{x,y,z}=a.p,k=a.cr,h=lerp(1.66,1.2,k),w=lerp(.95,.55,k),s=a.sz,C=[['head',x,y+h,z,x,y+h+.07,z,.12],['chest',x,y+h-.42,z,x,y+h-.28,z,.21],['belly',x,y+w,z,x,y+w+.12,z,.19],['leg',x-.1,y+.1,z,x-.1,y+w-.1,z,.1],['leg',x+.1,y+.1,z,x+.1,y+w-.1,z,.1]];if(s!==1)for(const c of C){for(const i of[1,4]){c[i]=x+(c[i]-x)*s;c[i+1]=y+(c[i+1]-y)*s;c[i+2]=z+(c[i+2]-z)*s}c[7]*=s}return C}
