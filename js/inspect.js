@@ -78,7 +78,7 @@ const GINS=(()=>{const A=Object.assign,T=TAU;
 const lookHoldAt=c=>{if(c.hold===undefined){let b=0;c.hold=c.d;for(let i=1;i<c.T.length-2;i++){const l=c.T[i+1]-c.T[i],s=Math.abs(c.K[i+1][7]-c.K[i][7])+Math.abs(c.K[i+1][17]-c.K[i][17])+Math.abs(c.K[i+1][18]-c.K[i][18]);if(s<.1&&l>b){b=l;c.hold=c.T[i+1]-.05}}}return c.hold};
 const lookRate=(V,c,t,dt)=>{if(c.loop)return 1;const h=lookHoldAt(c),k=V.lookHold&&t<=h+.02?clamp((h-t)/.16,0,1):1;V.lr=V.lookHold?k:Math.min(1,(V.lr??1)+dt*7);return V.lr};
 // A new press: mostly the same flick while mashing, so it reads as one repeated move; otherwise the other one, never the same three times running
-const lookPick=(V,a,cur,t)=>cur&&a.includes(cur)&&t<.7?(Math.random()<.85?cur:a[(a.indexOf(cur)+1)%a.length]):V.pick(a);
+const lookPick=(V,a,cur,t)=>!REP.on&&cur&&a.includes(cur)&&t<.7?(Math.random()<.85?cur:a[(a.indexOf(cur)+1)%a.length]):V.pick(a);
 
 // Seconds to let go of the old motion on a new press. Quick mashing drops back to the start fast, so each press is a flick you can see; later presses blend slower
 const lookBlend=(cur,t,far)=>cur?lerp(.08,far,clamp((t-.28)/.3,0,1)):far;
