@@ -14,7 +14,7 @@ class Net{
     if(this.tok!==me){p.destroy();return null}this.peer=p;this.code=code;this.isHost=true;if(team)this.room=new TeamRoom(this);p.on('disconnected',()=>setTimeout(()=>{if(this.peer===p&&!p.destroyed)p.reconnect()},1500));
     p.on('connection',c=>{c.on('open',()=>{if(this.peer!==p)return c.close();if(c.metadata?.watch===1)return Stands.accept(p,c);if(this.room)return this.room.accept(c);if(this.c&&this.c!==c){c.send({k:'full'});setTimeout(()=>c.close(),500);return}this.c=c;this.wire(c)})});return code}
   async join(code,name){this.leave();const me=this.tok={};this.name=name;let p;try{p=await this.open(undefined)}catch(e){if(this.tok!==me)return;throw this.say(e)}if(this.tok!==me){p.destroy();return}this.peer=p;this.code=code;
-    try{await new Promise((y,x)=>{const t=setTimeout(()=>x(new Error('Found the duel but could not connect. A strict office or mobile network can block this. Try another Wi-Fi.')),20000),fin=(f,v)=>{clearTimeout(t);f(v)};p.on('error',e=>fin(x,this.say(e)));const c=p.connect(PRE+code,{serialization:'json',reliable:true});c.on('open',()=>{this.c=c;this.wire(c);this.tx({k:'hi',n:this.name,a:1,f:1,g:2,vote:1,m:MAPS.length})});this.yes=()=>fin(y);this.no=m=>fin(x,new Error(m));c.on('close',()=>fin(x,new Error('The duel closed.')))})}
+    try{await new Promise((y,x)=>{const t=setTimeout(()=>x(new Error('Found the duel but could not connect. A strict office or mobile network can block this. Try another Wi-Fi.')),20000),fin=(f,v)=>{clearTimeout(t);f(v)};p.on('error',e=>fin(x,this.say(e)));const c=p.connect(PRE+code,{serialization:'json',reliable:true});c.on('open',()=>{this.c=c;this.wire(c);this.tx({k:'hi',n:this.name,shortTeam:1,a:1,f:1,g:2,vote:1,m:MAPS.length})});this.yes=()=>fin(y);this.no=m=>fin(x,new Error(m));c.on('close',()=>fin(x,new Error('The duel closed.')))})}
     catch(e){if(this.tok===me)this.leave();throw e}}
   wire(c){c.seen=performance.now();
     // movement goes on its own channel that never waits for a lost packet
@@ -26,7 +26,7 @@ class Net{
         if(!this.room){this.room=new TeamRoom(this);clearInterval(this.room.beat)}
         this.room.canMove=[0,1,2,3].includes(m.hostSeat);
         this.room.hostSeat=this.room.canMove?m.hostSeat:0;
-        this.room.canReady=m.rematch===1;this.ballot=m.vote===1;/* a host from before it says has 15 */this.room.least=m.maps|0||15;
+        this.room.shortTeam=m.shortTeam===1;this.room.canReady=m.rematch===1;this.ballot=m.vote===1;/* a host from before it says has 15 */this.room.least=m.maps|0||15;
         this.room.id=m.id;this.room.names=m.names.map(n=>n?cleanName(n,'Player'):null);
         this.room.ffa=m.ffa===1;Late.arena(m.map);this.foe=this.room.names[0];this.ok=true;this.yes();this.on.ready(first);Party.sync();return
       }
@@ -91,7 +91,7 @@ class TeamRoom{
       }
       c.seen=performance.now();
       if(m.k==='hi'&&G.on&&!this.names[id]){this.send(c,{k:'full',on:1});setTimeout(()=>c.close(),500);return}
-      if(m.k==='hi'&&!G.on){this.names[id]=cleanName(m.n,'Player '+(id+1));this.old[id]=m.f!==1;c.ballot=m.vote===1;c.gad=m.g>=2;c.maps=m.m|0||6;this.roster()}
+      if(m.k==='hi'&&!G.on){this.names[id]=cleanName(m.n,'Player '+(id+1));this.old[id]=m.f!==1;c.shortTeam=m.shortTeam===1;c.ballot=m.vote===1;c.gad=m.g>=2;c.maps=m.m|0||6;this.roster()}
       if(m.k==='pi')this.send(c,{k:'po',t:m.t});
       if(m.k==='team'&&this.names[id])this.route(id,m.data);
     });
@@ -135,7 +135,9 @@ class TeamRoom{
     this.roster();
   }
   roster(){
-    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,hostSeat:this.hostSeat,ffa:this.ffa?1:0,rematch:1,vote:+this.supportsVotes(),map:+S.map,maps:this.maps()})});
+    // Older team rooms always count 2.2 seconds. Agree on one timer for every seat.
+    this.shortTeam=this.links.every((c,i)=>!this.names[i]||!i||c.shortTeam);
+    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',shortTeam:+this.shortTeam,id,names:this.names,hostSeat:this.hostSeat,ffa:this.ffa?1:0,rematch:1,vote:+this.supportsVotes(),map:+S.map,maps:this.maps()})});
     this.net.ok=this.names.filter(Boolean).length>=(this.ffa?2:3)&&!(this.ffa&&this.stale());this.net.foe=this.names[2]||this.names[3]||'Other team';lobby();
   }
   // how many arenas every page in the room has: the host counts the seats, a guest is told
