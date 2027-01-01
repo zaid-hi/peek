@@ -55,7 +55,7 @@ for(const k of GKEY)HOLD['g_'+k]=k==='rpg'?{...PR,Lf:[.3,.1,-.95],La:[0,-1,-.1],
  P.die=function(...a){whole(this);return di.apply(this,a)};P.revive=function(){whole(this);return rs.call(this)}}
 
 const GAD=(()=>{
-let on=false,coins=0,auto=false,fresh=false,leave=0,hitO=0;
+let on=false,coins=0,fresh=false,leave=0,hitO=0;
 let ice=[],webs=[],rk=[],dec=[null,null,null,null],hook=[null,null,null,null],tps=[null,null,null,null],mark=null,predict=[],T=0;
 // players by number: 0 you, 1 to 3 the others in the order of DM.all. In a duel 1 is the opponent. Clips number them the same way
 const ALL4=[0,1,2,3],there=o=>!o||(DM.on?!!DM.all[o-1].name:o===1),pals=(a,b)=>a===b||!!DM.team&&(!a||a===3)===(!b||b===3),rivals=o=>ALL4.filter(i=>there(i)&&!pals(i,o)&&!who(i).dead),body=o=>REP.on?REP.state.B[o]:o?DM.on?DM.all[o-1].s:foeS:null;
@@ -166,13 +166,12 @@ function tick(dt){if(!on&&!REP.on)return;T+=dt;
     else if(w<L||q.t>4)blast(q,q.p.clone().addScaledVector(q.d,Math.max(0,Math.min(L,w)-.02)));else q.p.addScaledVector(q.d,L)}
   if(REP.on)return;
   if(mark&&(mark.t-=dt)<=0)mark=null;if(leave>0&&(leave-=dt)<=0&&me.slot===3&&!me.dead){swap(me.lo[0]?0:1)}
-  predict=predict.filter(q=>{const a=who(q.o),hp=a.hpSeen??100;if(hp<q.hp||a.dead){const d=Math.round(q.hp-Math.max(0,hp));if(d>0&&!a.dead){RD.hits++;RD.dealt=(RD.dealt||0)+d;as(q.o,()=>ju.number(d,false));gmark()}return false}return(q.t-=dt)>0});
-  if(auto&&G.st==='live'&&!me.dead){auto=false;if(buyT===50)buy(0)}}
+  predict=predict.filter(q=>{const a=who(q.o),hp=a.hpSeen??100;if(hp<q.hp||a.dead){const d=Math.round(q.hp-Math.max(0,hp));if(d>0&&!a.dead){RD.hits++;RD.dealt=(RD.dealt||0)+d;as(q.o,()=>ju.number(d,false));gmark()}return false}return(q.t-=dt)>0});}
 function draw(dt,k=1){if(!B||!on&&!REP.on)return;{const a=REP.on?REP.state.A[REP.state.view]:G.on?me:null;veil(a&&!a.dead?a.blind:0)}
   for(const q of B.p){if(q.t>q.l){q.m.visible=false;continue}q.t+=dt;const u=Math.min(1,q.t/q.l),m=q.m;q.v.y-=q.g*dt;q.v.multiplyScalar(Math.exp(-dt*(q.g>2?.6:2.6)));m.position.addScaledVector(q.v,dt);m.scale.setScalar(lerp(q.a,q.b,1-(1-u)**2));m.material.opacity=q.o*(1-u)}
   for(const q of B.beam){if(q.t>q.l){q.m.visible=false;continue}q.t+=dt;q.m.material.opacity=1-Math.min(1,q.t/q.l)}
   for(const q of ice){q.a=Math.min(1,q.a+dt*5);q.m.scale.set(q.a,1,q.a);if(q.t<1)q.m.scale.multiplyScalar(Math.max(.01,q.t))}for(const q of webs)if(q.t<.5)q.m.scale.setScalar(.9*Math.max(.01,q.t*2));
-  for(const o of ALL4){const a=who(o),h=hook[o],r=B.rope[o],f=B.foot[o];if(!REP.on&&!there(o)){r.visible=f.visible=false;continue}if(h)lay(r,tip(o),h.p,.007);else r.visible=false;/* the web on a face, not in front of your own eyes */const s=body(o);f.visible=a.blind>0&&!a.dead&&!!s&&!!s.headAt&&s.root.visible;if(f.visible){const h=.15*a.sz;f.position.set(s.headAt.x-Math.sin(a.yaw)*h,s.headAt.y-.02*a.sz,s.headAt.z-Math.cos(a.yaw)*h);f.rotation.set(0,a.yaw,o);f.scale.setScalar(.42*a.sz)}
+  for(const o of ALL4){const a=who(o),h=hook[o],r=B.rope[o],f=B.foot[o];if(!REP.on&&!there(o)){r.visible=f.visible=false;continue}if(h)lay(r,tip(o),h.p,.007);else r.visible=false;/* the web on a face, not in front of your own eyes */const s=body(o);f.visible=a.blind>0&&!a.dead&&!!s&&!!s.headAt&&s.root.visible;if(f.visible){const h=.15*a.sz;f.position.set(s.headAt.x-Math.sin(a.yaw)*h,s.headAt.y-.02*a.sz,s.headAt.z-Math.cos(a.yaw)*h);f.rotation.set(0,a.yaw,o);f.scale.setScalar(.6*a.sz)}
     const q=dec[o];if(q){const a=q.a,p=a.p.clone();a.p.lerpVectors(a.pp,p,k);q.s.walk(a,dt);a.p.copy(p)}}
   for(const q of rk){q.g.position.lerpVectors(q.q,q.p,k);_fq.setFromUnitVectors(new V3(0,0,-1),q.d);q.g.quaternion.copy(_fq);if(dt>0&&Math.random()<dt*90&&q.g.position.distanceTo(cam.position)>3){const b=q.g.position.clone().addScaledVector(q.d,-.3);puff(b,q.d.clone().multiplyScalar(-1),'#bdb7ad',.1,.5,.8,.5,1,-.2);puff(b,q.d.clone().multiplyScalar(4),'#ffb057',.12,.05,.07,1)}}
   if(fires&&B.fl>0){fires.lamp.position.copy(B.flp).setY(B.flp.y+.5);fires.lamp.intensity=B.fl*B.fl*70;B.fl-=dt*3.5}
@@ -235,21 +234,20 @@ function start(c){/* off only when a friend's page is too old to know them */on=
 function round1(r){for(const a of[me,foe]){a.szT=a.blind=0;a.over=null}if(!on)return;
   // one that was never used stays yours, and so does one bought after the last round ended
   if(me.gad&&!fresh&&me.gadN!==GIT[me.gad].u)me.gad='';fresh=false;leave=0;me.nade=me.gad?GIT[me.gad].u:0;if(me.gad)send('has',me.gad);
-  if(net.live){for(const o of[1,2,3])if(there(o)){const a=who(o);a.gad='';a.nade=a.szT=a.blind=0}}else if(!G.cfg.range&&!DM.on){if(foe.gad&&foe.gadN!==GIT[foe.gad].u)foe.gad='';shop1(foe)}
-  if(!me.gad&&coins>0){buy(50);auto=!G.cfg.range}}
+  if(net.live){for(const o of[1,2,3])if(there(o)){const a=who(o);a.gad='';a.nade=a.szT=a.blind=0}}else if(!G.cfg.range&&!DM.on){if(foe.gad&&foe.gadN!==GIT[foe.gad].u)foe.gad='';shop1(foe)}}
 // before the round clears what is left of an item
 function keep(){for(const a of[me,foe])a.gadN=a.nade}
-const pay=n=>{coins=Math.min(GSET.max,coins+n)},spent=()=>!me.gad||me.nade!==GIT[me.gad].u;
-// a round is over: coins at once, and the shop while you can still run around. w: 0 yours, 1 theirs, 2 nobody's
-function paid(w,done){if(!on||G.cfg.range)return;const p=w=>w===2?GSET.draw:w?GSET.lose:GSET.win;pay(p(w));foe.coins=Math.min(GSET.max,(foe.coins||0)+p(w===2?2:1-w));if(!done&&spent()&&coins>0){buy(50);auto=true}}
+const pay=n=>{coins=Math.min(GSET.max,coins+n)};
+// a round is over: coins at once, so you can shop while you can still run around. The shop never opens by itself. w: 0 yours, 1 theirs, 2 nobody's
+function paid(w){if(!on||G.cfg.range)return;const p=w=>w===2?GSET.draw:w?GSET.lose:GSET.win;pay(p(w));foe.coins=Math.min(GSET.max,(foe.coins||0)+p(w===2?2:1-w))}
 // no rounds: a coin for a kill and for a death. While you are down you can shop
-function earn(died){if(!on)return;pay(died?GSET.death:GSET.kill);if(died&&spent()&&coins>0&&G.st==='live'){buy(50);auto=true}}
+function earn(died){if(!on)return;pay(died?GSET.death:GSET.kill)}
 // back in the fight: what was left is still there
-function again(n){me.szT=me.blind=0;me.over=null;if(!on)return;if(!n)me.gad='';me.nade=me.gad?n:0;if(me.gad)send('has',me.gad);if(auto&&G.st==='live'){auto=false;if(buyT===50)buy(0)}}
+function again(n){me.szT=me.blind=0;me.over=null;if(!on)return;if(!n)me.gad='';me.nade=me.gad?n:0;if(me.gad)send('has',me.gad)}
 // one of the computer players in deathmatch
 function arm(a,n){a.szT=a.blind=0;a.over=null;if(!on){a.nade=0;return}a.coins=Math.min(GSET.max,(a.coins||0)+1);if(!n)a.gad='';shop1(a);if(n)a.nade=n}
 const back=()=>me.gad&&!G.cfg.range&&(fresh||me.nade===GIT[me.gad].u)?GIT[me.gad].c:0;
-function pick(k){const I=GIT[k];if(!buyNow()&&!(G.st==='over'&&!G.lap)){tipFor('You can buy at the start of a round');buy(0);return}if(k!==me.gad||me.nade!==I.u){const c=coins+back();if(!G.cfg.range){if(c<I.c){tipFor('Not enough coins: '+I.n+' costs '+I.c);return}coins=c-I.c}hook[0]=null;me.gad=k;me.nade=I.u;leave=0;fresh=G.st==='over';if(me.slot===3)V.name=null;send('has',k);SFX.draw('pistol')}auto=false;buy(0);tipFor(I.n+' bought. '+(MOB?'Tap it in the weapon list.':'Press '+ky('molotov',1)+' to hold it, '+ky('fire',1)+' to use it.'))}
+function pick(k){const I=GIT[k];if(!buyNow()&&!(G.st==='over'&&!G.lap)){tipFor('You can buy at the start of a round');buy(0);return}if(k!==me.gad||me.nade!==I.u){const c=coins+back();if(!G.cfg.range){if(c<I.c){tipFor('Not enough coins: '+I.n+' costs '+I.c);return}coins=c-I.c}hook[0]=null;me.gad=k;me.nade=I.u;leave=0;fresh=G.st==='over';if(me.slot===3)V.name=null;send('has',k);SFX.draw('pistol')}buy(0);tipFor(I.n+' bought. '+(MOB?'Tap it in the weapon list.':'Press '+ky('molotov',1)+' to hold it, '+ky('fire',1)+' to use it.'))}
 const word=n=>n+(n===1?' coin':' coins');
 const shop=()=>GKEY.map(k=>{const I=GIT[k];return[I.n+(G.cfg.range?'':' · '+word(I.c))+'\n'+I.d,()=>pick(k),me.gad===k&&me.nade===I.u,'g_'+k,!G.cfg.range&&coins+back()<I.c]});
 let T_='';function status(){if(REP.on)return;const t=on&&G.on&&G.st!=='end'?[G.cfg.range?'':word(coins),me.szT>0&&!me.dead?'Small for '+Math.ceil(me.szT):'',me.gad&&me.nade&&me.slot===3&&GIT[me.gad].u>1&&!G.cfg.range?me.nade+' left':''].filter(Boolean).join('  ·  '):'';if(t!==T_)$('#gst').textContent=T_=t}
