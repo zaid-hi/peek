@@ -86,25 +86,50 @@ arenaPair(
    [-9.6,0,2.44,6.06,2.6,'boxr'],[-4.8,.8,1.3,1.3,1.3,'crate'],[4.7,1.9,1.55,.45,1.1,'barrier'],[-.9,2.7,.56,.56,.88,'barrel'],[13.6,.6,1.24,.52,.46,'mcrate'],[13.6,.6,1.24,.52,.46,'mcrate',.46],[5.4,5.6,1.2,1.2,1.2,'crate'],[-14.6,3,.56,.56,.88,'barrel'],
    [-10,15,6,7,8.2,'house'],[5.6,12.2,2.44,6.06,2.6,'boxb'],[-1.6,10,4,.5,2.4,'pwall'],[11.6,16.4,.5,5,2.4,'pwall'],[10.2,8.6,1.3,1.3,1.3,'crate'],[10.25,8.65,1.05,1.05,1.05,'crate',1.3],
    [1.8,16.6,1.55,.45,1.1,'barrier'],[-4.6,7.8,1.55,.45,1.1,'barrier'],[-3.2,19.6,1.24,.52,.46,'mcrate'],[14.9,10.8,.56,.56,.88,'barrel'],[-14.9,8.4,.56,.56,.88,'barrel'],[14.2,20.2,1.3,1.3,1.3,'crate'],[-1,14.4,1.2,1.2,1.2,'crate'],[-5.4,20.6,1.55,.45,1.1,'barrier']]})}
+// Terraces: paved terraces on three levels joined by stairs, with low painted walls along their edges. dk2: how high the upper terrace is, pwall: a painted wall with a stone cap, any height,
+// sideWall: the sides of raised floors and stairs are painted like the walls, lips: a stone lip along the top edge of every raised floor
+// a flight of stairs as step boxes. cx, cz: its middle, across: its width, run: its length, dir: the way it climbs (n: towards +z, s, e: towards +x, w), from and to: the heights it joins, n: steps
+const flight=(cx,cz,across,run,dir,from,to,n)=>{const o=[],r=run/n;for(let i=0;i<n;i++){const h=+(from+(to-from)*(i+1)/(n+1)).toFixed(3),t=(i+.5)/n-.5,al=(dir==='n'||dir==='e'?t:-t)*run;o.push(dir==='n'||dir==='s'?[cx,+(cz+al).toFixed(3),across,r,+(h-from).toFixed(3),'step',from]:[+(cx+al).toFixed(3),cz,r,across,+(h-from).toFixed(3),'step',from])}return o};
+{const TERR={name:'Terraces',sky:'sky0',sun:[.42,.8,.36],sunC:'#fff0d8',sunI:3.5,exp:.92,floor:'rock_tile_floor',fs:.36,paint:{c1:'#e6d8bf',c2:'#b2654f',band:1.15,wear:.5},dk:.8,dk2:1.6,deck:'concrete_pavers_02',ds:.32,sideWall:1,lips:1};
+arenaPair(
+ {...TERR,W:18,L:28,spawn:[.5,12.4],pose:[4.6,4.4],
+  mid:[[0,0,6,7,.8,'deck'],[0,0,3.4,.55,2.5,'pwall',.8]],
+  half:[[0,10.5,6,7,.8,'deck'],[-6,8.5,6,11,1.6,'deck'],
+   ...flight(-2.52,8.2,2.4,.96,'w',.8,1.6,3),...flight(3.48,9,2.4,.96,'w',0,.8,3),...flight(-1.4,6.52,2.4,.96,'n',0,.8,3),...flight(1.4,3.98,2.4,.96,'s',0,.8,3),...flight(3.48,-1.4,2.4,.96,'w',0,.8,3),...flight(-4.7,1.88,2.6,2.24,'n',0,1.6,7),
+   [-7.6,3.22,2.8,.4,1,'pwall',1.6],[-3.22,11.7,.4,4.2,1,'pwall',1.6],[-3.22,5.1,.4,3.8,1,'pwall',1.6],[1.6,7.22,2.6,.4,1,'pwall',.8],[2.8,12.4,.4,3,1,'pwall',.8],[6.9,3.2,2.4,.5,2.4,'pwall'],
+   [-7.5,11.6,1.3,1.3,1.3,'crate',1.6],[-6.9,7.1,2.2,.8,.95,'planter',1.6],[-.4,13.5,2.2,.8,.95,'planter',.8],[-1.7,10.3,1.2,1.2,1.2,'crate',.8],[-8.5,4.9,.8,2.2,.95,'planter',1.6],
+   [5.6,6.8,1.55,.45,1.1,'barrier'],[8.3,10.2,.56,.56,.88,'barrel'],[8.3,10.9,.56,.56,.88,'barrel'],[5.2,12.6,1.3,1.3,1.3,'crate'],[8,.6,1.24,.52,.46,'mcrate'],[-2.3,2.9,1.2,.8,.95,'planter',.8],[-1.9,5,.56,.56,.88,'barrel'],[7.9,5.6,.8,2.2,.95,'planter']]},
+ // deathmatch: a high terrace in two corners with a lower one beside it, a house in the other two, a stepped platform in the middle and a raised walk along each side
+ {...TERR,W:32,L:44,spawn:[3,20],
+  mid:[[0,0,10,9,.8,'deck'],[0,0,3.6,3.2,1.6,'deck'],[0,0,2.6,.45,1,'pwall',1.6]],
+  half:[[-11.5,15.5,9,13,1.6,'deck'],[-3,18,8,8,.8,'deck'],[-14.25,-1,3.5,8,.8,'deck'],
+   ...flight(-6.52,17,2.6,.96,'w',.8,1.6,3),...flight(-3,13.52,2.6,.96,'n',0,.8,3),...flight(1.48,19,2.6,.96,'w',0,.8,3),...flight(-13,7.88,2.8,2.24,'n',0,1.6,7),...flight(-5.88,11,2.6,2.24,'w',0,1.6,7),
+   ...flight(2.28,0,2.2,.96,'w',.8,1.6,3),...flight(2.4,4.98,2.6,.96,'s',0,.8,3),...flight(5.48,-2,2.6,.96,'w',0,.8,3),...flight(-12.02,-1,2.6,.96,'w',0,.8,3),
+   [-9.4,9.22,4.2,.4,1,'pwall',1.6],[-15.3,9.22,1.4,.4,1,'pwall',1.6],[-7.22,13.2,.4,1.6,1,'pwall',1.6],[-7.22,20.2,.4,3.4,1,'pwall',1.6],
+   [-.4,14.22,2.4,.4,1,'pwall',.8],[-5.9,14.22,2.2,.4,1,'pwall',.8],[.78,15.5,.4,2.6,1,'pwall',.8],[.78,21.2,.4,1.5,1,'pwall',.8],
+   [-4.78,-1.6,.4,3,1,'pwall',.8],[-12.72,1.9,.4,2.2,1,'pwall',.8],[-12.72,-3.9,.4,2.2,1,'pwall',.8],[-9,4,3.4,.5,2.4,'pwall'],[8.5,8.2,.5,3.4,2.4,'pwall'],
+   [-14.5,20.3,1.3,1.3,1.3,'crate',1.6],[-10.5,15.6,2.2,.8,.95,'planter',1.6],[-15.5,13.4,.8,2.2,.95,'planter',1.6],[-4.6,20.5,1.2,1.2,1.2,'crate',.8],[-1.6,21.4,2.2,.8,.95,'planter',.8],[-3.9,3.6,1.6,.8,.95,'planter',.8],[-14.8,2,1.2,1.2,1.2,'crate',.8],
+   [10.5,15.6,6,6.4,8.2,'house'],[1.6,9.4,2.6,2.2,2.6,'plaster'],[4.6,20.4,1.3,1.3,1.3,'crate'],[4.65,20.45,1.05,1.05,1.05,'crate',1.3],[4.4,11.6,1.55,.45,1.1,'barrier'],[15.3,9.6,.56,.56,.88,'barrel'],[15.3,10.3,.56,.56,.88,'barrel'],
+   [10.5,20.6,1.24,.52,.46,'mcrate'],[9.4,10.6,2.2,.8,.95,'planter'],[-8.6,-1.5,1.3,1.3,1.3,'crate'],[-7.2,6.4,.56,.56,.88,'barrel'],[11.5,7,1.55,.45,1.1,'barrier']]});
+}
 // Stepwell: both players start up on the rim and the fight goes down the steps into a sunken court with a small pavilion in the middle. Three floors: the court, a terrace half way up, the rim.
-// sideWall: the sides of the raised floors are plastered like the walls. lips: a stone edge on every raised floor. lows: other heights things stand on
-// flight: a run of stairs as step boxes. cx, cz: its middle, across: its width, run: its length, dir: the way it climbs (n: towards +z, s, e: towards +x, w), from, to: the heights it joins, n: steps
-{const flight=(cx,cz,across,run,dir,from,to,n)=>{const o=[],r=run/n;for(let i=0;i<n;i++){const h=+(from+(to-from)*(i+1)/(n+1)).toFixed(3),t=(i+.5)/n-.5,al=(dir==='n'||dir==='e'?t:-t)*run;o.push(dir==='n'||dir==='s'?[cx,+(cz+al).toFixed(3),across,r,h,'step']:[+(cx+al).toFixed(3),cz,r,across,h,'step'])}return o},
+// lows: other heights things stand on. stairs: like flight above, but every step is a box that stands on the ground
+{const stairs=(cx,cz,across,run,dir,from,to,n)=>{const o=[],r=run/n;for(let i=0;i<n;i++){const h=+(from+(to-from)*(i+1)/(n+1)).toFixed(3),t=(i+.5)/n-.5,al=(dir==='n'||dir==='e'?t:-t)*run;o.push(dir==='n'||dir==='s'?[cx,+(cz+al).toFixed(3),across,r,h,'step']:[+(cx+al).toFixed(3),cz,r,across,h,'step'])}return o},
  WELL={name:'Stepwell',sky:'sky1',sun:[-.5,.62,.45],sunC:'#ffe2b8',sunI:3.8,exp:.96,floor:'concrete_pavers_02',fs:.32,paint:{c1:'#dcc9a4',c2:'#dcc9a4',band:.1,wear:.6},dk:1.8,y0:1.8,H:6.2,deck:'rock_tile_floor',ds:.36,sideWall:1,lips:1,lows:[.3,.9]};
 arenaPair(
  // Each start is behind a head-high wall on the rim, and the pavilion is closed towards both ends and taller than a head on the rim: without those the two saw each other from where they start
  {...WELL,W:20,L:30,spawn:[4.8,13.9],pose:[3.4,10.4],
   mid:[[0,0,5,5,.3,'deck'],[1.7,1.7,.55,.55,3.05,'col',.3],[-1.7,1.7,.55,.55,3.05,'col',.3],[1.7,-1.7,.55,.55,3.05,'col',.3],[-1.7,-1.7,.55,.55,3.05,'col',.3],[0,0,4.6,4.6,.35,'slab',3.35],[0,1.7,2.85,.3,3.05,'pwall',.3],[0,-1.7,2.85,.3,3.05,'pwall',.3]],
   half:[[0,13.7,20,2.6,1.8,'deck'],[8.8,0,2.4,24.8,1.8,'deck'],[0,11,15.2,2.8,.9,'deck'],[6.3,0,2.6,19.2,.9,'deck'],
-   ...flight(0,11.8,15.2,1.2,'n',.9,1.8,3),...flight(0,9,10,1.2,'n',0,.9,3),...flight(7,3.6,1.2,1.2,'n',.9,1.8,3),...flight(4.4,-3.6,1.2,1.2,'s',0,.9,3),
+   ...stairs(0,11.8,15.2,1.2,'n',.9,1.8,3),...stairs(0,9,10,1.2,'n',0,.9,3),...stairs(7,3.6,1.2,1.2,'n',.9,1.8,3),...stairs(4.4,-3.6,1.2,1.2,'s',0,.9,3),
    [-2.9,5.8,1.3,1.3,1.3,'crate'],[2.7,5,1.55,.45,1.1,'barrier'],[6.3,7.4,.8,2.4,.95,'planter',.9],[-6.4,10.5,2.4,.8,.95,'planter',.9],
    [4.8,12.62,3.2,.4,2.1,'pwall',1.8],[-7.4,12.62,2.4,.4,1,'pwall',1.8],[7.82,-5,.4,3.4,1,'pwall',1.8],[7.82,8.2,.4,3,2.1,'pwall',1.8],[8.9,13.8,1.8,1.8,2.5,'pwall',1.8],[-9.1,14.1,1.2,1.2,1.2,'crate',1.8],[6.2,-7.2,1.2,1.2,1.2,'crate',.9]]},
  // the deathmatch one: a longer well with a bigger pavilion, a small one towards each end, and more ways up and down
  {...WELL,W:32,L:46,spawn:[-4,21.7],
   mid:[[0,0,7,7,.3,'deck'],[2.7,2.7,.55,.55,3.05,'col',.3],[-2.7,2.7,.55,.55,3.05,'col',.3],[2.7,-2.7,.55,.55,3.05,'col',.3],[-2.7,-2.7,.55,.55,3.05,'col',.3],[0,0,6.6,6.6,.35,'slab',3.35],[0,2.7,4.85,.3,3.05,'pwall',.3],[0,-2.7,4.85,.3,3.05,'pwall',.3]],
   half:[[0,21.6,32,2.8,1.8,'deck'],[14.6,0,2.8,40.4,1.8,'deck'],[0,18.5,26.4,3.4,.9,'deck'],[11.5,0,3.4,33.6,.9,'deck'],
-   ...flight(0,19.6,14,1.2,'n',.9,1.8,3),...flight(12.6,6,1.2,1.2,'n',.9,1.8,3),...flight(12.6,-10,1.2,1.2,'s',.9,1.8,3),
-   ...flight(0,16.2,10,1.2,'n',0,.9,3),...flight(9.2,-5,1.2,1.2,'s',0,.9,3),...flight(9.2,10,1.2,1.2,'n',0,.9,3),
+   ...stairs(0,19.6,14,1.2,'n',.9,1.8,3),...stairs(12.6,6,1.2,1.2,'n',.9,1.8,3),...stairs(12.6,-10,1.2,1.2,'s',.9,1.8,3),
+   ...stairs(0,16.2,10,1.2,'n',0,.9,3),...stairs(9.2,-5,1.2,1.2,'s',0,.9,3),...stairs(9.2,10,1.2,1.2,'n',0,.9,3),
    [0,10.4,3.6,3.6,.3,'deck'],[1.25,11.65,.5,.5,3.05,'col',.3],[-1.25,11.65,.5,.5,3.05,'col',.3],[1.25,9.15,.5,.5,3.05,'col',.3],[-1.25,9.15,.5,.5,3.05,'col',.3],[0,10.4,3.3,3.3,.35,'slab',3.35],[1.25,10.4,.3,2,3.05,'pwall',.3],[-1.25,10.4,.3,2,3.05,'pwall',.3],
    [-5.8,5.4,2.4,2.4,3.1,'pwall'],[5.4,6.6,3.4,.45,1.05,'pwall'],[6.9,12.8,1.3,1.3,1.3,'crate'],[-7.4,12.6,1.2,1.2,1.2,'crate'],[-7.4,12.6,1,1,1,'crate',1.2],[-3.6,13.6,1.55,.45,1.1,'barrier'],[4.4,1.2,1.2,1.2,1.2,'crate'],[-1.2,5.6,1.55,.45,1.1,'barrier'],
    [11.5,2.2,.8,2.6,.95,'planter',.9],[11.2,13.4,1.2,1.2,1.2,'crate',.9],[-9.6,18.4,2.6,.8,.95,'planter',.9],[9.6,18.4,1.3,1.3,1.3,'crate',.9],[11.4,-12.6,.5,3,2.4,'pwall',.9],
@@ -203,7 +228,7 @@ class World{
   skyOf(c,e=this.half(c)){const of=c=>{const r=new THREE.CanvasTexture(c);r.mapping=THREE.EquirectangularReflectionMapping;r.colorSpace=THREE.SRGBColorSpace;return r};
     // reflections come from a smaller copy: at full size each sky needed 100 MB of graphics memory, and nobody could see the difference
     const s=of(e),env=this.pm.fromEquirectangular(s).texture;s.dispose();return{bg:slim(of(c)),env}}
-  build(i){const M=this.M=MAPS[i];M.wall='w'+(M.of??i);this.g.traverse(o=>{if(o.isMesh&&o.userData.own)o.geometry.dispose()});this.g.clear();Crowd.clear();BOX=this.box=solids(M);RAY.set(this.lb=BOX.filter(b=>b.k!=='net'));this.seen=new Map();
+  build(i){const M=this.M=MAPS[i];M.wall='w'+(M.of??i);if(M.sideWall)M.side=M.wall;this.g.traverse(o=>{if(o.isMesh&&o.userData.own)o.geometry.dispose()});this.g.clear();Crowd.clear();BOX=this.box=solids(M);RAY.set(this.lb=BOX.filter(b=>b.k!=='net'));this.seen=new Map();
     const sk=this.sky[M.sky];/* the sky you are leaving gives its graphics memory back */if(!MOB&&this.scene.background&&this.scene.background!==sk.bg)this.scene.background.dispose();this.scene.background=sk.bg;this.scene.environment=sk.env;this.scene.environmentIntensity=1.5;this.scene.backgroundIntensity=1.28;this.scene.fog=new THREE.Fog(M.fog||'#d6d2c6',...M.far||[26,170]);
     this.sd.set(...M.sun).normalize();this.sun.color.set(M.sunC);this.sun.intensity=M.sunI;this.sun.position.copy(this.sd).multiplyScalar(40);const s=Math.hypot(M.W,M.L)/2+2,c=this.sun.shadow.camera;c.left=c.bottom=-s;c.right=c.top=s;c.near=5;c.far=80;c.updateProjectionMatrix();
     this.bat={};this.rays=[];for(let k=0;k<32;k++){const y=1-(k+.5)/32,r=Math.sqrt(1-y*y),a=k*2.39996;this.rays.push([Math.cos(a)*r,y,Math.sin(a)*r])}const sc=this.sun.color;this.lit=[sc.r*M.sunI/Math.PI,sc.g*M.sunI/Math.PI,sc.b*M.sunI/Math.PI];
@@ -260,7 +285,7 @@ class World{
     if(k==='wall'){this.block(M.wall,a,e,{s:.4},0,'tu');const o=.06;this.block('cap',[a[0]-o,e[1],a[2]-o],[e[0]+o,e[1]+.12,e[2]+o],{s:.5},2);this.block('cap',[a[0]-.025,0,a[2]-.025],[e[0]+.025,.13,e[2]+.025],{s:.5},0);return}
     // a house you can walk round: dress() adds everything from the first floor up
     if(k==='house'){this.block(M.wall,a,[e[0],4.3,e[2]],{s:.4},0,'tu');this.block('cap',[a[0]-.025,0,a[2]-.025],[e[0]+.025,.13,e[2]+.025],{s:.5},0);return}
-    const low=b.low=a[1]<.01||a[1]===M.dk||!!M.lows&&M.lows.includes(a[1]);if(Town.odd(this,b,M))return;
+    const low=b.low=a[1]<.01||a[1]===M.dk||a[1]===M.dk2||!!M.lows&&M.lows.includes(a[1]);if(Town.odd(this,b,M))return;
     if(k==='plaster'||k==='tilew'){this.block(k==='tilew'?'pool':M.wall,a,e,{s:k==='tilew'?.5:.4},0,'');const o=.035,slab=(m,y,z,p=o)=>this.block(m,[a[0]-p,y,a[2]-p],[e[0]+p,z,e[2]+p],{s:.5},0);
       if(low)slab('cap',a[1],a[1]+.13,.02);else{const lw=w>d;this.block('woodd',[a[0]-(lw?.0:o),a[1]-.004,a[2]-(lw?o:0)],[e[0]+(lw?0:o),a[1]+.15,e[2]+(lw?o:0)],{s:.55,r:!lw},0)}
       if(low&&h<1.6)slab('trim',e[1]-.07,e[1]+.004,.05);else if(h>2.4&&low||e[1]>2.9)slab('cap',e[1],e[1]+.09,.045);return}
@@ -302,8 +327,7 @@ class World{
           Town.pane(this,F,'shut'+(M.snow?1:0),c-.48,c+.48,y+.02,y+2.1,.014,.5,0);for(const[p,q,u,v]of[[c-.6,c-.48,0,2.1],[c+.48,c+.6,0,2.1],[c-.64,c+.64,2.1,2.24]])Town.slab(this,F,'trim',p,q,y+u,y+v,0,.05,.5,1);Town.slab(this,F,'iron',c+.32,c+.4,y+1,y+1.05,0,.07);if(e[1]-y>2.6)this.put('lamp',F,c,y+2.42)}
         if(M.roof)this.aerial(cx+w*.25,e[1],cz,1.9,cx)}
       if(M.snow&&/^(crate|box[rb]|barrier|mcrate)$/.test(k)&&!this.box.some(q=>q!==b&&Math.abs(q.a[1]-e[1])<.01&&q.a[0]<cx&&q.b[0]>cx&&q.a[2]<cz&&q.b[2]>cz)){const o=k==='barrier'?-.13:.02,p=k==='barrier'?-.02:.02;this.block('snow',[a[0]-p,e[1]-.01,a[2]-o],[e[0]+p,e[1]+.055,e[2]+o],{s:.5},0)}}
-    // a stone lip along the top edge of every raised floor
-    if(M.lips)for(const b of this.box)if(b.k==='deck'){const[x0,,z0]=b.a,[x1,y,z1]=b.b,w=.16,o=.03,I=(p,q)=>this.block('trim',p,q,{s:.5},0,'u');I([x0-o,y-.06,z1-w],[x1+o,y+.01,z1+o]);I([x0-o,y-.06,z0-o],[x1+o,y+.01,z0+w]);I([x1-w,y-.06,z0-o],[x1+o,y+.01,z1+o]);I([x0-o,y-.06,z0-o],[x0+w,y+.01,z1+o])}
+    if(M.lips)Town.lips(this,M);
     if(M.roof){const b=this.box.find(b=>b.k==='deck'),s=b.b[0]*1.62,y=b.b[1]+.006;this.face('sign',[-s/2,y,s/2],[s,0,0],[0,0,-s],[0,1,0],{s:1/s,x:.5,y:.5},0)}
     // the pool: a stone lip round the edge, dark lane lines on the bottom
     if(M.side==='pool'){this.poolParty(M);const E=this.box.filter(b=>b.k==='deck'),X=Math.min(...E.map(b=>b.a[0]).filter(x=>x>3)),Z=Math.min(...E.map(b=>b.a[2]).filter(z=>z>3)),y=M.dk,I=(m,p,q)=>this.block(m,p,q,{s:.5},0);

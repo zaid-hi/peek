@@ -7,7 +7,7 @@ var Load=(()=>{const P=typeof PARTS==='undefined'?null:PARTS,Q=new URLSearchPara
  // a new arena is a line here, its two layouts at the end of MAPS, its button in index.html and its picture in data/arenas
  const BASE=['plastered_wall','damaged_plaster','concrete_wall_008','weathered_brown_planks','painted_metal_shutter'],SKY={sky2:'sky0',sky3:'sky1'},PROPS=['mcrate','barrel','barrier'],PAIR=15,
   A={0:['base','clay_roof_tiles_02','concrete_pavers_02',...PROPS,'sky0'],1:['base','clay_roof_tiles_02','asphalt_04',...PROPS,'sky1'],2:['base','clay_roof_tiles_02','rock_tile_floor',...PROPS,'sky0'],
-   9:['base','clay_roof_tiles_02','asphalt_04','sky3'],10:['base','clay_roof_tiles_02','concrete_pavers_02','barrier','sky0'],11:['base','asphalt_04','barrel','barrier','sky2'],15:['base','clay_roof_tiles_02','asphalt_04',...PROPS,'sky0'],17:['base','clay_roof_tiles_02','concrete_pavers_02','rock_tile_floor','barrier','sky1']};
+   9:['base','clay_roof_tiles_02','asphalt_04','sky3'],10:['base','clay_roof_tiles_02','concrete_pavers_02','barrier','sky0'],11:['base','asphalt_04','barrel','barrier','sky2'],15:['base','clay_roof_tiles_02','asphalt_04',...PROPS,'sky0'],17:['base','clay_roof_tiles_02','rock_tile_floor','concrete_pavers_02',...PROPS,'sky0'],19:['base','clay_roof_tiles_02','concrete_pavers_02','rock_tile_floor','barrier','sky1']};
  // one piece. A request that fails is tried again, at once at first, then every quarter of a minute, for as long as it takes
  const send=j=>{const s=document.createElement('script');j.on=1;j.t=0;s.src='data/p/'+j.p+'.js?v='+P[j.p][0]+(j.n?'&r='+j.n:'');s.async=true;s.fetchPriority=j.now?'high':'low';
    const bad=()=>{s.remove();j.n++;if(j.n>2&&j.now)T.slow(true);j.t=setTimeout(()=>send(j),Math.min(15000,300*2**j.n))};
