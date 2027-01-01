@@ -5,7 +5,7 @@
 const GIT={
  decoy:{n:'Decoy',c:1,u:1,d:'A copy of you runs ahead'},
  ice:{n:'Ice gun',c:1,u:3,d:'Shoot the floor, it turns to ice'},
- web:{n:'Spider web',c:2,u:3,d:'Sticks to their face: half blind for 1.5 seconds'},
+ web:{n:'Spider web',c:2,u:3,d:'Half blinds them for 1.5 seconds'},
  grap:{n:'Grapple',c:2,u:4,d:'Pulls you there, guns still work'},
  shrink:{n:'Shrink gun',c:3,u:1,d:'Half your size for 10 seconds'},
  tp:{n:'Teleport',c:3,u:2,d:'You go where you shoot'},
