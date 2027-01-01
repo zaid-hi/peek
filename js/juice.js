@@ -28,7 +28,7 @@ function bloodTex(){const c=document.createElement('canvas');c.width=c.height=51
       for(let i=0;i<120;i++){const a=a0+(r()+r()-1)*3.1,d=.12+r()**.8*.76;ink(.35+r()*.6);dot(Math.cos(a)*d,Math.sin(a)*d,.006+r()**3*.034,a,1+r()*1.8)}}});
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;t.anisotropy=MOB?2:6;return slim(t)}
 // where a mark lands comes from the bullet alone, so a clip shows the same marks as the match did
-let _hs=0;const hseed=(p,d,k)=>{_hs=k*7919+17|0;const f=v=>{_hs=Math.imul(_hs^Math.round(v*8192),16777619);_hs^=_hs>>>15};f(p.x);f(p.y);f(p.z);f(d.x);f(d.y);f(d.z)},hr=()=>{_hs=_hs+0x6D2B79F5|0;let t=Math.imul(_hs^_hs>>>15,1|_hs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+let _jhs=0;const hseed=(p,d,k)=>{_jhs=k*7919+17|0;const f=v=>{_jhs=Math.imul(_jhs^Math.round(v*8192),16777619);_jhs^=_jhs>>>15};f(p.x);f(p.y);f(p.z);f(d.x);f(d.y);f(d.z)},hr=()=>{_jhs=_jhs+0x6D2B79F5|0;let t=Math.imul(_jhs^_jhs>>>15,1|_jhs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 // how many marks a wound leaves, and how wide they spread
 const rays=(dm,helm)=>helm||dm<10?1:dm<25?2:4,THIN=/^(net|shade)$/;
 class Juice{
@@ -45,10 +45,10 @@ class Juice{
       vU=vec2(l.x*iA.x+l.y*iA.y,l.y*iA.x-l.x*iA.y)/(iP.w*vec2(iA.z*iA.w,1.));float q=floor(iN.w/3.+.01),z=iN.w-q*3.;vM=vec3(z<.5,z>.5&&z<1.5,z>1.5);vT=(vec2(q==1.?1.5:.5,q==2.?.5:1.5)+vU*.5)*.5;
       vTu=(viewMatrix*vec4((T*iA.x+B*iA.y)*iA.w,0.)).xyz;vTv=(viewMatrix*vec4(B*iA.x-T*iA.y,0.)).xyz;vS=iS;vG=vU*iP.w*1.7+iP.xz*.37;vec3 transformed=iP.xyz+T*l.x+B*l.y;`);
       s.fragmentShader='uniform sampler2D uT,uN;varying vec2 vU,vT,vG;varying vec3 vM,vTu,vTv;varying vec4 vS;float gT;\n'+s.fragmentShader.replace('#include <map_fragment>',`
-      // a thin film at the edge, nearly black where it lies thick. The noise of the walls roughens it
-      vec4 gn=texture2D(uN,vG);float hv=dot(texture2D(uT,vT).rgb,vM)*(.45+gn.b*.65+gn.a*.45),cov=smoothstep(.07,.46,hv)*step(max(abs(vU.x),abs(vU.y)),.985);gT=smoothstep(.3,.95,hv);if(cov<.012)discard;diffuseColor=vec4(mix(vec3(.095,.0035,.0045),vec3(.026,.001,.0015),gT),cov*.96);`)
-      .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.62,.27,gT);').replace('#include <normal_fragment_maps>',MOB?'':'{vec2 e=vec2(1.3/512.,0.);normal=normalize(normal-(vTu*dot(texture2D(uT,vT+e).rgb-texture2D(uT,vT-e).rgb,vM)+vTv*dot(texture2D(uT,vT+e.yx).rgb-texture2D(uT,vT-e.yx).rgb,vM))*.45);}')
-      .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*vS.a+diffuseColor.rgb*vS.rgb;reflectedLight.indirectSpecular*=vS.a*vS.a*.5;')};mm.customProgramCacheKey=()=>'blood';
+      // a thin film at the edge, darker where it lies thick. More red than wet, or it mirrors the blue sky and turns purple. The noise of the walls roughens it
+      vec4 gn=texture2D(uN,vG);float hv=dot(texture2D(uT,vT).rgb,vM)*(.45+gn.b*.65+gn.a*.45),cov=smoothstep(.07,.46,hv)*step(max(abs(vU.x),abs(vU.y)),.985);gT=smoothstep(.3,.95,hv);if(cov<.012)discard;diffuseColor=vec4(mix(vec3(.27,.008,.006),vec3(.115,.003,.0025),gT),cov*.96);`)
+      .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.8,.5,gT);').replace('#include <normal_fragment_maps>',MOB?'':'{vec2 e=vec2(1.3/512.,0.);normal=normalize(normal-(vTu*dot(texture2D(uT,vT+e).rgb-texture2D(uT,vT-e).rgb,vM)+vTv*dot(texture2D(uT,vT+e.yx).rgb-texture2D(uT,vT-e.yx).rgb,vM))*.45);}')
+      .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*vS.a+diffuseColor.rgb*vS.rgb;reflectedLight.indirectSpecular*=vS.a*vS.a*.25;')};mm.customProgramCacheKey=()=>'blood';
     const mk=this.mk=new THREE.Mesh(mg,mm);mk.frustumCulled=false;mk.receiveShadow=true;mk.visible=false;mk.renderOrder=.5;sc.add(mk);/* later bullet holes show on top of it */for(const h of fx.ho)h.renderOrder=1;
     this.hm=null;this.num=[];this.box=$('#nums');for(let i=0;i<6;i++){const e=document.createElement('b');e.onanimationend=()=>e.className='';this.box.append(e);this.num.push(e)}$('#kc').onanimationend=e=>{if(e.animationName==='kco')$('#kc').className=''};this.ni=0;this.fd=[]}
   // the helmet as its own object, cut from the soldier once
@@ -64,7 +64,7 @@ class Juice{
   // in the shade of a wall the cloud is darker too
   lit(p){if(typeof W==='undefined'||!W.sd)return 1;const t=cast(p,W.sd,40),b=hitInfo.b;return b&&t<40&&b.k!=='net'?.5:.4+.6*Math.min(1,W.sun.intensity/3.5)}
   // d: the way the bullet flew. big: 0 body, 1 head, 2 a kill, which comes on top of the hit that did it. dm: health it cost, helm: a helmet took it, so little blood (the sparks are a call of their own)
-  blood(p,d,big,dm=big?60:9,helm=false){const R=Math.random,kill=big===2,head=big===1&&!helm,few=MOB?.55:1,L=this.lit(p),S=helm?kill?.4:.2:head?.6+.2*clamp(dm/100,0,1):dm<=20?.25:dm<=40?.4:.6,out=_jv,o=_jw,n=Math.ceil((kill?helm?3:1:helm?2:head?8:dm<=20?4:dm<=40?5:6)*few),m=Math.ceil((kill?2:head||dm>40&&!helm?2:1)*few);
+  blood(p,d,big,dm=big?60:9,helm=false){const R=Math.random,kill=big===2,head=big===1&&!helm,few=MOB?.55:1,L=this.lit(p),S=helm?kill?.4:.2:head?.6+.2*clamp(dm/100,0,1):dm<=20?.34:dm<=40?.48:.62,out=_jv,o=_jw,n=Math.ceil((kill?helm?3:1:helm?2:head?8:dm<=20?4:dm<=40?5:6)*few),m=Math.ceil((kill?2:head||dm>40&&!helm?2:1)*few);
     // back at the shooter and to the sides. The far side only gets a thin spray, from where the bullet comes out
     for(let i=0;i<n;i++){const w=i%5===1||i%5===3;out.set(R()-.5,R()*.9-.3,R()-.5).multiplyScalar(8*S).addScaledVector(d,-(1+R()*3.2)*S);this.puff(p,out,S*(w?.95+R()*.45:.85+R()*.45),w?.25+R()*.13:.3+R()*.2,w?.92:.78,L,w)}
     o.copy(p).addScaledVector(d,.3);for(let i=0;i<m;i++){out.set(R()-.5,R()*.7-.25,R()-.5).multiplyScalar(3*S).addScaledVector(d,(3+R()*5)*S);this.puff(o,out,S*(.8+R()*.4),i?.5+R()*.25:.3+R()*.15,i?.35:.7,L,!i)}
