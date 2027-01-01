@@ -173,7 +173,7 @@ function foeShot(end,wall,ax,sg){if(foeS.gk!==foe.g||foe.kn)return;if(following(
     foe.since=0;foe.gapT=foe.G.gap;V.fire();
     if(+S.vm)fx.flashMe(HOLD[foe.g].fl,Fan.tint(foe.g,'foe'));
   }
-  foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());const tint=Fan.tint(foe.g,'foe');if(!foe.G.quiet)fx.flashFoe(m,tint);fx.tracer(m,end,.016,tint);SFX.shot(foe.g,m);if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
+  foeS.kick=1;const m=foeS.gun.localToWorld(foeS.muz.clone());const tint=Fan.tint(foe.g,'foe');if(!foe.G.quiet)fx.flashFoe(m,tint);fx.tracer(m,end,.016,tint);SFX.shot(foe.g,m,foe.eye(new V3()));if(wall){const n=new V3();n.setComponent(ax,sg);const k=wall.k||(BOX.find(b=>end.x>b.a[0]-.03&&end.x<b.b[0]+.03&&end.y>b.a[1]-.03&&end.y<b.b[1]+.03&&end.z>b.a[2]-.03&&end.z<b.b[2]+.03)||{}).k;fx.wall(end,n,k);SFX.wall(end,k)}}
 
 /* ---------- rounds ---------- */
 function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T['#n1']=undefined;played(cfg);G.lap=false;ask.me=ask.foe=false;G.cfg={...cfg};/* deathmatch has big arenas of its own */const big=cfg.dm&&!net.live&&!cfg.range;title('');noJoin();$('#quit').textContent=cfg.dm||net.room?'Leave match':'Leave duel';$('#sl').textContent='';T.sl=null;if(page==='kit')kit(false);stopShow();G.on=true;ctip=0;G.sc=[0,0];G.r=0;G.ks=0;RULE.bh=cfg.bh===0?0:1;$('#feed').replaceChildren();ST=stat0();BOARD.start();document.body.classList.add('play');GAD.start(cfg);for(const p of['#end','#pause','#set','#xset','#bset'])hide(p);$('#n0').textContent=net.live?net.name:'You';$('#n1').textContent=net.live?net.foe:cfg.range?'Target':LEVELS[cfg.level].n+(MOB?'':' computer');loadMap(+cfg.map+(net.room&&!cfg.ffa?6:big||cfg.ffa?3:0),cfg.range);
@@ -183,7 +183,7 @@ function startMatch(cfg){Votes.reset();G.gold=null;REP.begin();DM.off();buy(0);T
   if(cfg.dm&&!net.live){DM.start(cfg);round(0);DM.begin();return}
   bot=net.live?null:cfg.range?new Target(foe):new Bot(foe,+cfg.level,MAPS[+cfg.map]);if(bot)bot.onReload=()=>SFX.reload(foe.g,foe.p);round(0)}
 // the range is the Depot with the middle cleared
-function loadMap(i,range){const k=i+(range?100:0);if(G.mapK!==k){const M=MAPS[i],h=M.half;if(range)M.half=h.filter(o=>o[5]==='boxb'||Math.abs(o[0])>6);W.build(i);M.half=h;/* falling snow instead of dust in the light */motes.u.f.value=M.snow?1:0;motes.u.k.value.setScalar(M.snow?4:1);G.mapI=i;G.mapK=k}vs.environment=W.scene.environment;vs.environmentIntensity=1.5;exp=MAPS[i].exp*1.36;vsun.color.copy(W.sun.color);vsun.position.copy(W.sd);R.shadowMap.needsUpdate=true}
+function loadMap(i,range){const k=i+(range?100:0);if(G.mapK!==k){const M=MAPS[i],h=M.half;if(range)M.half=h.filter(o=>o[5]==='boxb'||Math.abs(o[0])>6);W.build(i);M.half=h;/* falling snow instead of dust in the light */motes.u.f.value=M.snow?1:0;motes.u.k.value.setScalar(M.snow?4:1);G.mapI=i;G.mapK=k}vs.environment=W.scene.environment;vs.environmentIntensity=1.5;exp=MAPS[i].exp*1.36;vsun.color.copy(W.sun.color);vsun.position.copy(W.sd);R.shadowMap.needsUpdate=true;SFX.echo()}
 function round(r){
   G.gold=!G.cfg.range&&!G.cfg.dm&&!G.cfg.ffa&&(!net.live||G.cfg.ballot)&&G.sc.every(x=>x===+G.cfg.to-1)?G.cfg:null;
   if(!G.gold&&!G.cfg.range&&(!DM.on||DM.team)&&G.sc.includes(+G.cfg.to-1))goldenGuns(G.cfg).filter(Boolean).forEach(Late.want);

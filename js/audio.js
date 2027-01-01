@@ -36,7 +36,7 @@ class Audio3{
     this.rg=c.createGain();this.rg.connect(b);this.echo(true)}
   echo(at){if(!this.ra)return;const t=this.tt,s=typeof HEAR==='undefined'?1:HEAR.soft(),a=.5*(1-.3*t)*s,b=.6*t*s;if(at){this.ra.value=a;this.rb.value=b}else{this.ra.setTargetAtTime(a,this.t,.15);this.rb.setTargetAtTime(b,this.t,.15)}}
   // 0: you would see it from where you are, 1: well behind a wall
-  behind(at){return typeof HEAR==='undefined'?0:HEAR.wall(this.ex,this.ey,this.ez,at.x,Math.max(at.y,.25),at.z)}
+  behind(at){if(typeof HEAR==='undefined')return 0;const q=at.by||at;return HEAR.wall(this.ex,this.ey,this.ez,q.x,HEAR.out(q.x,Math.max(q.y,.25),q.z),q.z)}
   dull(k){return 20000*Math.pow(.042,k)}
   // far away the echo goes down too, but slower than the sound itself
   wet(at,far){const d=this.far(at);return d<far?1:Math.sqrt(far/(far+1.25*(d-far)))}
@@ -47,7 +47,7 @@ class Audio3{
   ear(p,yaw,pitch){this.ex=p.x;this.ey=p.y;this.ez=p.z;if(!this.c)return;
     if(!(this.tn++%10)&&typeof HEAR!=='undefined'){const t=HEAR.tight(p.x,p.y,p.z);if(Math.abs(t-this.tt)>.02){this.tt=t;this.echo()}
       // a fire goes on while you walk, so what is between you and it is looked at again and again
-      for(const id in this.fires){const f=this.fires[id];if(f.f){const k=this.behind({x:f.p.positionX.value,y:.5,z:f.p.positionZ.value});f.f.frequency.setTargetAtTime(this.dull(k),this.t,.08)}}}
+      for(const id in this.fires){const f=this.fires[id];if(f.f){const k=this.behind({x:f.p.positionX.value,y:f.p.positionY.value+.5,z:f.p.positionZ.value});f.f.frequency.setTargetAtTime(this.dull(k),this.t,.08)}}}
     const l=this.c.listener,f=[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f[0];l.forwardY.value=f[1];l.forwardZ.value=f[2];l.upX.value=0;l.upY.value=1;l.upZ.value=0}else{l.setPosition(p.x,p.y,p.z);l.setOrientation(...f,0,1,0)}}
   dst(at,rev,far=4){const c=this.c,g=c.createGain();let o=this.out;if(at){const p=c.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=far;p.rolloffFactor=1.25;p.positionX.value=at.x;p.positionY.value=at.y;p.positionZ.value=at.z;const k=this.behind(at);if(k>.02){const f=c.createBiquadFilter();f.type='lowpass';f.Q.value=.3;f.frequency.value=this.dull(k);f.connect(p);p.connect(this.out);o=f;rev*=1-.5*k}else{p.connect(this.out);o=p}rev*=this.wet(at,far)}g.connect(o);if(rev){const r=c.createGain();r.gain.value=rev;g.connect(r).connect(this.rv)}return g}
   noise(d,t,len,type,f0,f1,q,v,rate=1){const c=this.c,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.nb;s.playbackRate.value=rate;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+len);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(f).connect(g).connect(d);s.start(t,Math.random()*1.5);s.stop(t+len+.02)}
@@ -69,7 +69,8 @@ class Audio3{
   duck(v,len){if(this.lg==='deagle')v=Math.max(v,.6);const g=this.gb.gain,t=this.t;g.cancelScheduledValues(t);g.setTargetAtTime(v,t,.004);g.setTargetAtTime(1,t+len,.05)}
   far(at){return Math.hypot(at.x-this.ex,at.y-this.ey,at.z-this.ez)}
   // Each shooter has one shot and one echo sounding. A new shot takes the place of the last one, so a spray stays clean and only the final shot rings out
-  shot(g,at){if(!this.c)return;const D=GSND[g];if(!D||!this.b[g+'1'])return this.shot0(g,at);const w=at?this.who:0,o=this.vo[w],G=GUNS[g],r=.985+Math.random()*.03,q=G.quiet;this.cutoff(o[0],.012);this.cutoff(o[1],.028);
+  // by: the eyes of whoever fired. A gun reaches into a wall, or through a thin one: then it is their place that counts
+  shot(g,at,by){if(!this.c)return;if(at&&by&&typeof HEAR!=='undefined'&&!HEAR.open(by.x,by.y,by.z,at.x,at.y,at.z))at={x:at.x,y:at.y,z:at.z,by};const D=GSND[g];if(!D||!this.b[g+'1'])return this.shot0(g,at);const w=at?this.who:0,o=this.vo[w],G=GUNS[g],r=.985+Math.random()*.03,q=G.quiet;this.cutoff(o[0],.012);this.cutoff(o[1],.028);
     if(at){const d=this.far(at),lp=clamp(20000*Math.exp(-d/(q?14:26)),1400,20000);
       // air eats the top end with distance, and the echo grows against the shot
       o[0]=this.play(this.pick(g,D[4]),D[1],at,{rate:r*.985,far:q?7:10,lp,bus:this.gb,rg:1.5});o[1]=this.play(D[2],D[3]*1.2,at,{rate:r,far:q?6:20,lp:Math.max(1800,lp*.7),bus:this.gb})}

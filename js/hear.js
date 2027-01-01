@@ -14,7 +14,10 @@ function wall(ax,ay,az,bx,by,bz){
     for(const t of[t0,(t0+t1)/2,t1]){const x=ax+X*t,y=ay+Y*t,z=az+Z*t;way(x,B[1]+G,z);if(A[1]>.3)way(x,A[1]-G,z);way(x0,y,z);way(x1,y,z);way(x,y,z0);way(x,y,z1)}
     const y=ay+Y*(t0+t1)/2;way(x0,y,z0);way(x0,y,z1);way(x1,y,z0);way(x1,y,z1)}
   return best===Infinity?1:1-Math.exp(-best/.55)}
-const W_=()=>BOX.filter(b=>b.k!=='net'&&b.k!=='floor'&&b.k!=='shade');
+const W_=()=>BOX.filter(b=>b.k!=='net'&&b.k!=='floor');
+// a place just under the top of something solid: an opponent over the line rises up a step a moment late. Gives the height on top of it, where they really are.
+// A step up is never more than .48, so whatever sits deeper in a wall is left alone
+function out(x,y,z){for(let n=0;n<3;n++){const q=BOX.find(b=>b.k!=='net'&&b.k!=='floor'&&b.k!=='shade'&&y>b.a[1]&&y<b.b[1]&&b.b[1]-y<.5&&x>b.a[0]+.02&&x<b.b[0]-.02&&z>b.a[2]+.02&&z<b.b[2]-.02);if(!q)break;y=q.b[1]+.03}return y}
 // 0: out in the open. 1: a narrow lane with walls on both sides
 function tight(x,y,z){if(!RAY.b||!RAY.n)return 0;let s=0;for(let i=0;i<16;i++){const a=i*Math.PI/8+.1,d=RAY.hit(x,y,z,Math.cos(a),0,Math.sin(a),12);s+=1/Math.max(.5,d)}const m=16/s;return clamp((4.2-m)/2.9,0,1)}
 // floors by ear: '' concrete, w wood, m metal, t tile, g grit, s snow
@@ -27,4 +30,4 @@ function foot(p){const M=typeof W!=='undefined'&&W.M;if(!M)return'';let k='floor
   return k==='floor'?FLOOR[M.floor]||'':k==='deck'?FLOOR[M.deck]||'':k==='step'?M.side==='pool'?'t':'':ON[k]||''}
 // snow on the ground swallows echoes
 const soft=()=>typeof W!=='undefined'&&W.M&&W.M.snow?.5:1;
-return{wall,tight,foot,soft}})();
+return{wall,tight,foot,soft,out,open}})();
