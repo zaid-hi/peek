@@ -35,9 +35,34 @@ def joints(j):
         W=mul(P,compose(n));k=key(n.get('name',''))
         if k not in J:J[k]=[W[0][3],W[1][3],W[2][3]]
     walk(j,f);return J
-def packed(b64):
-    """the description inside a model as the game stores it (tools/squeeze.py)"""
-    u=zlib.decompress(base64.b64decode(b64),-15);n=struct.unpack('<I',u[:4])[0];return json.loads(u[4:4+n])
+def packed(b64,raw=False):
+    """the description inside a model as the game stores it (tools/squeeze.py). raw: and the numbers after it"""
+    u=zlib.decompress(base64.b64decode(b64),-15);n=struct.unpack('<I',u[:4])[0];j=json.loads(u[4:4+n]);return(j,u[4+n:]) if raw else j
+def stuck(j,R):
+    """how many corners of the skin are tied to a bone the game never moves. Only the hips and what hangs on them are posed: the root and its footsteps stay
+    in the middle of the arena, and skin tied to them is pulled out into a spike right across it"""
+    at={};p=0
+    for z in j['z']:
+        w=z[2]*(z[3]*2 if z[0] in 'qn' else 4 if z[0]=='i' else z[3]);at[z[1]]=(p,z);p+=w
+    par={c:i for i,n in enumerate(j['nodes']) for c in n.get('children',[])};bad=0
+    def under(i,top):
+        while i!=top and i in par:i=par[i]
+        return i==top
+    def rows(i):
+        a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];p,z=at[v.get('byteOffset',0)+a.get('byteOffset',0)];return R[p:p+z[2]*z[3]],z[2],z[3]
+    for n in j['nodes']:
+        if 'mesh' not in n or 'skin' not in n:continue
+        J=j['skins'][n['skin']]['joints'];pel=[x for x in J if key(j['nodes'][x].get('name',''))=='Pelvis'][0];still=[q for q,x in enumerate(J) if not under(x,pel)]
+        for q in j['meshes'][n['mesh']]['primitives']:
+            A=q['attributes'];jb,c,w=rows(A['JOINTS_0']);wb,_,ww=rows(A['WEIGHTS_0']);z=w//4
+            for e in range(4):
+                lo=jb[e*z*c:(e*z+1)*c];hi=jb[(e*z+1)*c:(e*z+2)*c] if z>1 else bytes(c)
+                for s in still:
+                    i=lo.find(bytes([s&255]))
+                    while i>=0:
+                        if hi[i]==s>>8 and struct.unpack('<f',bytes(wb[(e*4+k)*c+i] for k in range(4)))[0]>0:bad+=1
+                        i=lo.find(bytes([s&255]),i+1)
+    return bad
 def assets(path):return dict(re.findall(r"ASSETS\['([^']+)'\]=\"([^\"]*)\"",open(path,encoding='utf8').read()))
 def soldier_model(D):return packed(assets(D+'/data/models.js')['soldier.glb'])
 def soldier(D):return joints(soldier_model(D))
@@ -80,7 +105,8 @@ def check(D,quiet=False):
         n+=1;A=assets(p);g=f"ch_{c['k']}.glb"
         if not os.path.exists(f"{D}/data/chars/{c['k']}.webp"):nopic.append(c['k'])
         if g not in A:bad.append(f"{c['k']}: no model in its piece");continue
-        j=packed(A[g]);(d,k),miss=off(joints(j),ref);most=max(most,d);s=shape(j,sol)
+        j,R=packed(A[g],True);(d,k),miss=off(joints(j),ref);most=max(most,d);s=shape(j,sol);st=stuck(j,R)
+        if st:bad.append(f"{c['k']}: {st} corners of its skin are tied to a bone the game never moves, and would be pulled across the arena")
         if miss:bad.append(f"{c['k']}: bones missing: {' '.join(miss)}")
         if d>TOL:bad.append(f"{c['k']}: joint {k} is {d*1000:.6f} mm from the soldier's")
         if s:bad.append(f"{c['k']}: {s}")

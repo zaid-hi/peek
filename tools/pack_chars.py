@@ -98,6 +98,18 @@ def tidy(j,B,drop):
                 for i in [p['indices'],*p['attributes'].values()]:blank(i)
             else:keep.append(p)
         m['primitives']=keep
+    # skin tied to a bone the game never moves (the root, its footsteps) would stay behind in the middle of the arena: it goes with the hips instead
+    par={c:i for i,n in enumerate(j['nodes']) for c in n.get('children',[])}
+    def under(i,top):
+        while i!=top and i in par:i=par[i]
+        return i==top
+    for n in j['nodes']:
+        if 'mesh' not in n or 'skin' not in n:continue
+        J=j['skins'][n['skin']]['joints'];pel=[x for x in J if C.key(j['nodes'][x].get('name',''))=='Pelvis'][0];to=J.index(pel);still={q for q,x in enumerate(J) if not under(x,pel)}
+        for p in j['meshes'][n['mesh']]['primitives']:
+            a=j['accessors'][p['attributes']['JOINTS_0']];v=j['bufferViews'][a['bufferView']];o=v.get('byteOffset',0)+a.get('byteOffset',0);f={5121:'<B',5123:'<H'}[a['componentType']];z=struct.calcsize(f)
+            for e in range(a['count']*4):
+                if struct.unpack_from(f,B,o+e*z)[0] in still:struct.pack_into(f,B,o+e*z,to)
     for k in('images','textures','samplers','animations'):j.pop(k,None)
     return pre
 def fit(j,ref,sol):
