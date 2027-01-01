@@ -73,7 +73,7 @@ const LUXM={
    if(hg&&geo.F){const fo=new THREE.Group();fo.name='fo';fo.position.set(0,hg[0],-hg[1]);put(fo,'F',0,hg[0],-hg[1]);all.add(fo);g.userData.fo=fo}}
   return g};
  const load=Kit.load;Kit.load=async function(){await load.call(this);const mk=this.make;this.make=k=>LUX[k]?this.jobs[k]||(this.jobs[k]=this.lux(k).catch(e=>{delete this.jobs[k];throw e})):mk(k);for(const k of Load.knives)await this.make(k)};
- Kit.lux=async function(k){const o=(await glb(k+'.glb')).scene,geo={};o.traverse(o=>{if(!o.isMesh)return;const[G,n]=o.name.split('_'),q=new THREE.BufferGeometry(),s=o.geometry,c=s.attributes.color,N=s.attributes.position.count,f=new Float32Array(N*3);
+ Kit.lux=async function(k){if(Fan.knives[k])return Fan.loadKnife(k);const o=(await glb(k+'.glb')).scene,geo={};o.traverse(o=>{if(!o.isMesh)return;const[G,n]=o.name.split('_'),q=new THREE.BufferGeometry(),s=o.geometry,c=s.attributes.color,N=s.attributes.position.count,f=new Float32Array(N*3);
    const p=s.attributes.position,P=new Float32Array(N*3),nn=s.attributes.normal,M=new Float32Array(N*3);for(let i=0;i<N;i++){P[i*3]=p.getX(i);P[i*3+1]=p.getY(i);P[i*3+2]=p.getZ(i);M[i*3]=nn.getX(i);M[i*3+1]=nn.getY(i);M[i*3+2]=nn.getZ(i);const v=c?Math.min(1,.12+c.getX(i)*1.02):1;f[i*3]=f[i*3+1]=f[i*3+2]=v}
    q.setAttribute('position',new THREE.BufferAttribute(P,3));q.setAttribute('normal',new THREE.BufferAttribute(M,3));q.setAttribute('color',new THREE.BufferAttribute(f,3));q.setIndex(s.index);(geo[G]=geo[G]||{})[n]=q});LUX[k].geo=geo};
  const cl=DODGE.cloud;DODGE.cloud=function(k){const c=cl.call(this,k);if(LUX[k]&&(LUX[k].base==='kar'||LUX[k].base==='tal'))c.ring=true;return c}}
@@ -110,16 +110,16 @@ const LX={act:0,open:0,k:'',ph:0,sh:[],kt:{value:null},kf:{value:null},cn:{},
  at(G,u,o){this.pt(this.k,u,o);return G.userData.at.localToWorld(o).applyQuaternion(_lr)},
  emit(G,dt,n,f){this.em+=n*dt;while(this.em>=1){this.em--;this.at(G,Math.random(),_la);const[x,y,z,s,o]=f();this.spawn(_la,_lb.set(x,y,z).multiplyScalar(s),o)}},
  hide(){if(this.x){this.x.removeFromParent();this.x=null}this.w.visible=false;for(const s of this.sh)s.m.visible=false;for(const q of this.q)q.t=9;this.pm.visible=false;this.l.intensity=0;this.act=this.open=0},
- show(V,k){this.hide();const L=LUX[k];V.tr.material=L?this.tm:this.tm0;V.lux=!!L;this.k=k;if(!L)return;this.pm.visible=true;this.act=.9;this.em=0;this.age=0;this.tm.uniforms.k.value=k==='mon'?0:LUXR[k][4];for(const s of this.sh)s.p.set(.12,-.4,-.35);SFX.lux&&SFX.lux(k,'draw')},
+ show(V,k){this.hide();const L=LUX[k];V.tr.material=L?this.tm:this.tm0;V.lux=!!L;this.k=k;if(!L)return;this.pm.visible=true;this.act=.9;this.em=0;this.age=0;this.tm.uniforms.k.value=k==='mon'?0:LUXR[k][4];for(const s of this.sh)s.p.set(.12,-.4,-.35);SFX.lux&&SFX.lux(LUX[k].fx||k,'draw')},
  warm(V){this.w.visible=this.pm.visible=V.tr.visible=true;this.act=1;for(const s of this.sh)s.m.visible=true;this.x=new THREE.Mesh(V.tr.geometry,this.tm);this.x.frustumCulled=false;V.root.add(this.x)},
  // a knife kill: the world effect, its sound and the counter
- kill(k,pos,d){S.kks=(+S.kks||0)+1;save();this.count(S.kks);if(!LUX[k])return;kfx&&kfx.play(k,pos,d,+S.kglow?luxCol(k,S.kglow):undefined);SFX.lux&&SFX.lux(k,'kill')},
+ kill(k,pos,d){S.kks=(+S.kks||0)+1;save();this.count(S.kks);if(!LUX[k])return;kfx&&kfx.play(LUX[k].fx||k,pos,d,LUX[k].fx||+S.kglow?luxCol(k,S.kglow):undefined);SFX.lux&&SFX.lux(LUX[k].fx||k,'kill')},
  step(V,G,dt,rate){const k=this.k,c=V.clip,hit=c&&c.cut&&V.ct>c.cut[0]-.03&&V.ct<c.cut[1]+.05,cut=hit&&!TRL.style(),R=Math.random;/* with a picked trail the burst of its own bits stays away */this.age+=dt;const want=hit?1:clamp((rate-4)/12,0,1);this.act+=(want-this.act)*(1-Math.exp(-dt*(want>this.act?16:2.6)));LUXU.me.p.value=this.act;const a=hit&&TRL.style()===5?0:this.act;
   _lr.copy(V.root.quaternion).invert();V.root.updateMatrixWorld(true);const wp=V.root.position;
   this.at(G,.55,_la).sub(wp);this.l.position.copy(_la);this.l.color.copy(LUXU.me.b.value);this.l.intensity=(k==='wyr'?.05+.02*Math.sin(LUXT.value*17)+a*.2:.03+a*.16);
-  if(hit&&!this.cut)SFX.lux&&SFX.lux(k,'slash');this.cut=hit;let n=0;
+  if(hit&&!this.cut)SFX.lux&&SFX.lux(LUX[k].fx||k,'slash');this.cut=hit;let n=0;
   if(k==='mon'){// wings ride on the hand, not the spinning blade, so they beat instead of flicker
-   const sb=c&&c===V.kn.stab&&V.ct<c.cut[1]+.12,w=sb||!cut&&(rate>5||this.age<.42)?1:0;if(w&&this.open<.05&&SFX.lux)SFX.lux(k,'open');this.open+=(w-this.open)*(1-Math.exp(-dt*(sb?22:w?9:7.5)));this.u.o.value=clamp(this.open,0,1);this.w.visible=this.open>.03;this.ph+=dt*(5+7*a);
+   const sb=c&&c===V.kn.stab&&V.ct<c.cut[1]+.12,w=sb||!cut&&(rate>5||this.age<.42)?1:0;if(w&&this.open<.05&&SFX.lux)SFX.lux(LUX[k].fx||k,'open');this.open+=(w-this.open)*(1-Math.exp(-dt*(sb?22:w?9:7.5)));this.u.o.value=clamp(this.open,0,1);this.w.visible=this.open>.03;this.ph+=dt*(5+7*a);
    if(this.w.visible){G.userData.at.getWorldPosition(_lb).applyQuaternion(_lr);_lc.set(0,1,0).applyQuaternion(V.lh);_lc.z*=.3;_lc.normalize();_ld.set(0,0,1).addScaledVector(_lc,-_lc.z).normalize();_lm.makeBasis(_la.crossVectors(_lc,_ld),_lc,_ld);_lq.setFromRotationMatrix(_lm);if(this.wn)this.w.quaternion.slerp(_lq,1-Math.exp(-dt*12));else this.w.quaternion.copy(_lq);this.wn=1;this.w.position.copy(_lb).addScaledVector(_ld,-.012).addScaledVector(_lc,.014);const f=.35+.42*Math.sin(this.ph)+(1-this.open)*1.0;for(const m of this.wg)m.rotation.y=-f}else this.wn=0;
    n=cut?90:a>.4?26:0;this.em+=n*dt;while(this.em>=1){this.em--;this.at(G,R(),_la);const bf=R()<.34;this.spawn(_la,_lb.set(R()-.5,R()*.7,R()-.5).multiplyScalar(cut?.5:.16),bf?{k:1,s:.013+R()*.012,l:.7+R()*.6,g:-.12}:{s:.004+R()*.005,l:.35+R()*.4,g:.05})}}
   else if(k==='sha'){n=cut?120:a>.3?30:3;this.em+=n*dt;while(this.em>=1){this.em--;this.at(G,R(),_la);this.spawn(_la,_lb.set(R()-.5,R()-.3,R()-.5).multiplyScalar(cut?.55:.08),R()<.4?{k:2,s:.008+R()*.010,l:.4+R()*.4,g:cut?.9:.05}:{s:.003+R()*.004,l:.4+R()*.5,g:.04})}
@@ -135,7 +135,7 @@ const LX={act:0,open:0,k:'',ph:0,sh:[],kt:{value:null},kf:{value:null},cn:{},
   else if(k==='neb')this.emit(G,dt,cut?120:12+a*50,()=>[R()-.5,R()-.5,R()-.5,cut?.4:.05,R()<.35?{k:2,s:.005+R()*.006,l:.5+R()*.6,g:0}:{s:.002+R()*.004,l:.6+R()*.9,g:0}]);
   else if(k==='vol')this.emit(G,dt,cut?140:a>.3?60:8,()=>[R()-.5,R()-.5,R()-.5,cut?.7:.35,{s:.002+R()*.0035,l:.08+R()*.14,g:0}]);
   else if(k==='koi')this.emit(G,dt,cut?100:5+a*40,()=>[R()-.5,R()*.3-.4,R()-.5,cut?.4:.1,R()<.4?{k:2,s:.006+R()*.007,l:.6+R()*.6,g:.25}:{s:.002+R()*.004,l:.4+R()*.5,g:.1}]);
-  else if(k==='twi')this.emit(G,dt,cut?120:a>.3?46:4,()=>[R()-.5,R()*.6-.3,R()-.5,cut?.45:.09,R()<.2?{k:2,s:.005+R()*.006,l:.3+R()*.4,g:.3}:{s:.002+R()*.004,l:.3+R()*.5,g:.35}]);
+  else if(k==='twi'||Fan.knives[k])this.emit(G,dt,cut?120:a>.3?46:4,()=>[R()-.5,R()*.6-.3,R()-.5,cut?.45:.09,R()<.2?{k:2,s:.005+R()*.006,l:.3+R()*.4,g:.3}:{s:.002+R()*.004,l:.3+R()*.5,g:.35}]);
   if(k==='sha'||k==='fau'){const t=LUXT.value;for(let i=0;i<this.sh.length;i++){const s=this.sh[i];if(s.k!==k)continue;const z=cut||c&&c.cut&&V.ct<.4?.004:(k==='fau'?.028:.022)+.007*Math.sin(t*1.3+i*2)+a*.014,an=s.a+t*(.7+a*5);this.pt(k,s.u+.03*Math.sin(t*.9+i),_la);_la.x+=Math.sin(an)*z*.8;_la.z+=Math.cos(an)*z;G.userData.at.localToWorld(_la).applyQuaternion(_lr);const w=cut?60:26;_lb.copy(_la).sub(s.p).multiplyScalar(w*w);s.v.addScaledVector(_lb,Math.min(dt,.02)).multiplyScalar(Math.exp(-dt*w*1.7));s.p.addScaledVector(s.v,Math.min(dt,.02));if(s.p.distanceToSquared(_la)>.012)s.p.lerp(_la,.35);s.m.position.copy(s.p);s.m.quaternion.setFromEuler(_he.set(t*s.r.x*1.4+i,t*s.r.y*1.4,t*s.r.z));s.m.scale.setScalar(s.s);s.m.visible=true}}
   this.sim(dt)},
  // moves the loose bits on

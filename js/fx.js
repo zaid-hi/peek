@@ -30,7 +30,7 @@ class Fx{
     this.i={tr:0,ho:0,pf:0,cs:0,vc:0,sm:0};this.ft=0;this.vt=0;this.fA=null}
   nx(k){const a=this[k];return a[this.i[k]=(this.i[k]+1)%a.length]}
   // my shot: a new star, angle and size every time, and the smoke that follows it
-  flashMe(){const A=this.fA=GA[V.name],F=A.f,r=Math.random,z=this.vz=F.s*(.82+r()*.36);this.vt=this.vd=F.l;this.fresh=1;this.vq=null;this.vf.visible=true;this.vs.material.map=this.stars[F.p][Math.floor(r()*4)];this.vs.material.rotation=F.p===1?PI/4+(r()-.5)*.35+(r()<.5?0:PI/2):r()*TAU;this.vs.scale.setScalar(z);this.vc0.scale.setScalar(z*(.3+r()*.12));this.vg.scale.setScalar(z*2.3);
+  flashMe(size,tint){if(tint)Fan.glow(1);this.vs.material.color.set(tint||0xffffff).multiplyScalar(2.4);this.vg.material.color.set(tint||0xff9a4a);/* the jets and the light on the hands take most of the colour, the hot core stays white */this.jm.color.setRGB(2.3,2.1,1.9);this.vl.color.set('#ffa850');if(tint){_tc.set(tint);this.vl.color.lerp(_tc,.65);this.jm.color.lerp(_tc.multiplyScalar(2.3),.65)}const A=this.fA=GA[V.name],F=A.f,r=Math.random,z=this.vz=F.s*(.82+r()*.36);this.vt=this.vd=F.l;this.fresh=1;this.vq=null;this.vf.visible=true;this.vs.material.map=this.stars[F.p][Math.floor(r()*4)];this.vs.material.rotation=F.p===1?PI/4+(r()-.5)*.35+(r()<.5?0:PI/2):r()*TAU;this.vs.scale.setScalar(z);this.vc0.scale.setScalar(z*(.3+r()*.12));this.vg.scale.setScalar(z*2.3);
     const j=this.vj,a=F.j*(.75+r()*.5),b=F.j*(.75+r()*.5),u=(F.u||0)*(.6+r()*.7),t=F.t*(.7+r()*.6);j[0].visible=j[1].visible=F.j>0;j[2].visible=u>0;j[0].scale.set(a||1,a*.55||1,1);j[1].scale.set(b||1,b*.55||1,1);j[2].scale.set(u||1,u*.5||1,1);j[3].scale.set(t,t*.6,1);j[4].scale.set(t,t*.6,1);this.sn=F.n}
   puffMe(p,v,l,a,b,o){const q=this.nx('sm');q.m.position.copy(p);q.v.copy(v);q.t=0;q.l=l;q.a=a;q.b=b;q.o=o;q.m.material.rotation=Math.random()*6;q.m.visible=true}
   // every frame: the flash stays on the muzzle while the gun kicks, and a hot barrel smokes
@@ -45,9 +45,9 @@ class Fx{
   eject(p,g){const E=GA[g].e,q=this.nx('vc'),Q=V.root.quaternion,r=Math.random,b=r()*.4-.2;q.m.geometry=this.cg[E.b?1:0];q.m.scale.set(E.r,E.l,E.r);q.m.position.copy(p);_sv.set(E.v[0]*(1+b),E.v[1]*(1+r()*.3-.15),E.v[2]*(1+b));q.v.copy(_sv).applyQuaternion(Q);q.m.quaternion.copy(V.cur.quaternion).premultiply(Q);if(g==='awp')q.m.rotateX(PI/2);else{q.m.rotateY(-.95);q.m.rotateX(-PI/2)}q.r.set((r()-.5)*24,(r()-.5)*10,-14-r()*16);q.t=0;q.m.visible=true;
     const w=this.nx('cs');w.m.geometry=q.m.geometry;w.m.scale.copy(q.m.scale);w.m.position.copy(p).add(cam.position);w.v.copy(q.v);w.v.addScaledVector(me.v,1);w.r.set(r()*20,r()*20,9);w.t=-.34;w.gy=undefined;w.m.visible=false}
   calm(){this.vf.visible=false;this.vl.intensity=0;for(const q of[...this.sm,...this.vc])q.m.visible=false}
-  flashFoe(p){this.ff.material.map=this.stars[Math.floor(Math.random()*3)][Math.floor(Math.random()*4)];this.ff.position.copy(p);this.ff.scale.setScalar(.55);this.ff.material.rotation=Math.random()*6;this.ff.visible=true;this.lit(p)}
-  lit(p){this.light.position.copy(p);this.light.intensity=14;this.ft=.045}
-  tracer(a,b,w=.012){const q=this.nx('tr'),d=b.clone().sub(a),l=d.length();if(l<1)return;d.normalize();q.a=a.clone().addScaledVector(d,.4);q.d=d;q.l=l-.4;q.t=0;q.w=w;q.m.quaternion.setFromUnitVectors(new V3(0,0,1),d);q.m.visible=true;this.mvT(q)}
+  flashFoe(p,tint){this.ff.material.color.set(tint||0xffffff).multiplyScalar(2.6);this.ff.material.map=this.stars[Math.floor(Math.random()*3)][Math.floor(Math.random()*4)];this.ff.position.copy(p);this.ff.scale.setScalar(.55);this.ff.material.rotation=Math.random()*6;this.ff.visible=true;this.lit(p,tint)}
+  lit(p,tint){this.light.color.set('#ffb45a');if(tint)this.light.color.lerp(_tc.set(tint),.65);this.light.position.copy(p);this.light.intensity=14;this.ft=.045}
+  tracer(a,b,w=.012,tint){const q=this.nx('tr'),d=b.clone().sub(a),l=d.length();if(l<1)return;q.m.material.color.set(tint||0xffd79a).multiplyScalar(2.2);d.normalize();q.a=a.clone().addScaledVector(d,.4);q.d=d;q.l=l-.4;q.t=0;q.w=w;q.m.quaternion.setFromUnitVectors(new V3(0,0,1),d);q.m.visible=true;this.mvT(q)}
   mvT(q){const h=Math.min(q.l,q.t*190+3),s=Math.max(0,h-7);q.m.scale.set(q.w,q.w,h-s);q.m.position.copy(q.a).addScaledVector(q.d,(h+s)/2);q.m.material.opacity=.55*(1-q.t/.09)}
   puff(p,v,c,s,l,o=.7,hot=0){const q=this.nx('pf');q.m.position.copy(p);q.v.copy(v);q.m.material.color.set(c);if(hot)q.m.material.color.multiplyScalar(hot);q.s=s;q.l=l;q.o=o;q.t=0;q.m.material.map=this.soft;q.m.visible=true;return q}
   // k: what was hit. Pale dust jumps out first, then darker dust hangs, and chips of it fall
@@ -63,4 +63,4 @@ class Fx{
     for(const q of this.pf)if(q.m.visible){q.t+=dt;const k=q.t/q.l;if(k>=1){q.m.visible=false;continue}q.v.multiplyScalar(Math.exp(-dt*5));q.m.position.addScaledVector(q.v,dt);q.m.scale.setScalar(q.s*(1+k*2.6));q.m.material.opacity=q.o*(1-k)}
     for(const q of this.cs)if(q.t<3){q.t+=dt;if(q.t>=3){q.m.visible=false;continue}q.m.visible=q.t>0;q.v.y-=11*dt;q.m.position.addScaledVector(q.v,dt);if(q.m.position.y<1.3&&q.m.position.y<.01+(q.gy??=lift(q.m.position.x,q.m.position.z))){q.m.position.y=.01+q.gy;q.v.y=Math.abs(q.v.y)>.7?-q.v.y*.35:0;q.v.x*=.5;q.v.z*=.5;q.r.multiplyScalar(.4)}q.m.rotation.x+=q.r.x*dt;q.m.rotation.z+=q.r.y*dt}}
 }
-const _sv=new V3(),_sp=new V3();
+const _sv=new V3(),_sp=new V3(),_tc=new THREE.Color();
