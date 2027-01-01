@@ -38,15 +38,15 @@ class Juice{
     this.q=Array.from({length:N},()=>({t:9,l:1,v:new V3(),g:9,dr:1.2,s:.02,c:[1,0,0],o:1,gr:1,k:-1,r:0,w:0,ad:0,b:0}));this.i=0;this.U={uT:{value:tex},h:{value:900},fc:{value:new THREE.Color()},fr:{value:new THREE.Vector2(1e3,2e3)}};
     this.m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:this.U,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,vertexShader:BLOOD_VS,fragmentShader:BLOOD_FS}));this.m.frustumCulled=false;this.m.renderOrder=2;sc.add(this.m);
     // marks left on the wall and floor behind, one draw for all of them. iP: middle and half its size, iN: way it faces and which picture, iA: turn, stretch, mirrored, iB: the piece of the wall it may cover, iS: light in that corner, as on the walls themselves
-    const M=this.M=MOB?56:120,mg=this.mg=inst(M,{iP:4,iN:4,iA:4,iB:4,iS:4}),mm=new THREE.MeshStandardMaterial({color:'#fff',roughness:.3,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});mg.instanceCount=0;this.mi=0;
-    mm.onBeforeCompile=s=>{s.uniforms.uT=this.U.uT;s.uniforms.uN=Skin.n;s.vertexShader='attribute vec4 iP,iN,iA,iB,iS;varying vec2 vU,vT,vG;varying vec3 vM,vTu,vTv;varying vec4 vS;\n'+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=iN.xyz;').replace('#include <begin_vertex>',`
+    const M=this.M=MOB?56:120,mg=this.mg=inst(M,{iP:4,iN:4,iA:4,iB:4,iS:4,iT:1}),mm=new THREE.MeshStandardMaterial({color:'#fff',roughness:.3,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});mg.instanceCount=0;this.mi=this.last=0;/* seconds, for how old each mark is */this.now={value:0};
+    mm.onBeforeCompile=s=>{s.uniforms.uT=this.U.uT;s.uniforms.uN=Skin.n;s.uniforms.now=this.now;s.vertexShader='uniform float now;attribute float iT;attribute vec4 iP,iN,iA,iB,iS;varying vec2 vU,vT;varying vec3 vG;varying vec3 vM,vTu,vTv;varying vec4 vS;\n'+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=iN.xyz;').replace('#include <begin_vertex>',`
       // T runs sideways, B up the wall. The square is cut to the face here, so nothing sticks out past an edge
-      vec3 T=abs(iN.y)>.9?vec3(1.,0.,0.):normalize(vec3(iN.z,0.,-iN.x)),B=cross(iN.xyz,T);vec2 R=iP.w*vec2(abs(iA.x)*iA.z+abs(iA.y),abs(iA.y)*iA.z+abs(iA.x)),l=clamp(position.xy*R,iB.xy,iB.zw);
+      vec3 T=abs(iN.y)>.9?vec3(1.,0.,0.):normalize(vec3(iN.z,0.,-iN.x)),B=cross(iN.xyz,T);vec2 R=iP.w*vec2(abs(iA.x)*iA.z+abs(iA.y),abs(iA.y)*iA.z+abs(iA.x)),l=clamp(position.xy*R,iB.xy,iB.zw);float age=now-iT;/* fades out at the end of its three seconds */vG.z=1.-smoothstep(2.4,3.,age);if(age>=3.)l=vec2(0.);
       vU=vec2(l.x*iA.x+l.y*iA.y,l.y*iA.x-l.x*iA.y)/(iP.w*vec2(iA.z*iA.w,1.));float q=floor(iN.w/3.+.01),z=iN.w-q*3.;vM=vec3(z<.5,z>.5&&z<1.5,z>1.5);vT=(vec2(q==1.?1.5:.5,q==2.?.5:1.5)+vU*.5)*.5;
-      vTu=(viewMatrix*vec4((T*iA.x+B*iA.y)*iA.w,0.)).xyz;vTv=(viewMatrix*vec4(B*iA.x-T*iA.y,0.)).xyz;vS=iS;vG=vU*iP.w*1.7+iP.xz*.37;vec3 transformed=iP.xyz+T*l.x+B*l.y;`);
-      s.fragmentShader='uniform sampler2D uT,uN;varying vec2 vU,vT,vG;varying vec3 vM,vTu,vTv;varying vec4 vS;float gT;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+      vTu=(viewMatrix*vec4((T*iA.x+B*iA.y)*iA.w,0.)).xyz;vTv=(viewMatrix*vec4(B*iA.x-T*iA.y,0.)).xyz;vS=iS;vG.xy=vU*iP.w*1.7+iP.xz*.37;vec3 transformed=iP.xyz+T*l.x+B*l.y;`);
+      s.fragmentShader='uniform sampler2D uT,uN;varying vec2 vU,vT;varying vec3 vG;varying vec3 vM,vTu,vTv;varying vec4 vS;float gT;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       // a thin film at the edge, darker where it lies thick. More red than wet, or it mirrors the blue sky and turns purple. The noise of the walls roughens it
-      vec4 gn=texture2D(uN,vG);float hv=dot(texture2D(uT,vT).rgb,vM)*(.45+gn.b*.65+gn.a*.45),cov=smoothstep(.07,.46,hv)*step(max(abs(vU.x),abs(vU.y)),.985);gT=smoothstep(.3,.95,hv);if(cov<.012)discard;diffuseColor=vec4(mix(vec3(.195,.006,.0045),vec3(.085,.0024,.002),gT),cov*.96);`)
+      vec4 gn=texture2D(uN,vG.xy);float hv=dot(texture2D(uT,vT).rgb,vM)*(.45+gn.b*.65+gn.a*.45),cov=smoothstep(.07,.46,hv)*step(max(abs(vU.x),abs(vU.y)),.985);gT=smoothstep(.3,.95,hv);if(cov<.012)discard;diffuseColor=vec4(mix(vec3(.195,.006,.0045),vec3(.085,.0024,.002),gT),cov*.96*vG.z);`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.8,.5,gT);').replace('#include <normal_fragment_maps>',MOB?'':'{vec2 e=vec2(1.3/512.,0.);normal=normalize(normal-(vTu*dot(texture2D(uT,vT+e).rgb-texture2D(uT,vT-e).rgb,vM)+vTv*dot(texture2D(uT,vT+e.yx).rgb-texture2D(uT,vT-e.yx).rgb,vM))*.45);}')
       .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*vS.a+diffuseColor.rgb*vS.rgb;reflectedLight.indirectSpecular*=vS.a*vS.a*.25;')};mm.customProgramCacheKey=()=>'blood';
     const mk=this.mk=new THREE.Mesh(mg,mm);mk.frustumCulled=false;mk.receiveShadow=true;mk.visible=false;mk.renderOrder=.5;sc.add(mk);/* later bullet holes show on top of it */for(const h of fx.ho)h.renderOrder=1;
@@ -92,7 +92,10 @@ class Juice{
   off(b,x,s){const k=b.k,box=/^box/.test(k);if(x===1)return s<0?.006:W.M.snow&&/^(crate|box[rb]|mcrate)$/.test(k)?.06:k==='deck'?.015:box?-.02:.009;return/^(wall|house|plaster|tilew|deck)$/.test(k)?.017:box?x===2&&s===(b.f?1:-1)?.004:-.011:k==='mcrate'?-.015:.006}
   // the light in this corner, worked out like that of the walls (World.shade)
   glum(q,n){return W.rays?W.shade(q.x,q.y,q.z,[n.x,n.y,n.z]):[.05,.042,.03,.85]}
-  lay(p,n,k,H,c,e,st,fl,u0,v0,u1,v1,S){const g=this.mg,j=(this.mi++%this.M)*4,A=g.attributes,w=(a,x,y,z,o)=>{const q=a.array;q[j]=x;q[j+1]=y;q[j+2]=z;q[j+3]=o;a.needsUpdate=true};w(A.iP,p.x,p.y,p.z,H);w(A.iN,n.x,n.y,n.z,k);w(A.iA,c,e,st,fl);w(A.iB,u0,v0,u1,v1);w(A.iS,S[0],S[1],S[2],S[3]);g.instanceCount=Math.min(this.mi,this.M);this.mk.visible=true}
+  lay(p,n,k,H,c,e,st,fl,u0,v0,u1,v1,S){const g=this.mg,j=(this.mi++%this.M)*4,A=g.attributes,w=(a,x,y,z,o)=>{const q=a.array;q[j]=x;q[j+1]=y;q[j+2]=z;q[j+3]=o;a.needsUpdate=true};w(A.iP,p.x,p.y,p.z,H);w(A.iN,n.x,n.y,n.z,k);w(A.iA,c,e,st,fl);w(A.iB,u0,v0,u1,v1);w(A.iS,S[0],S[1],S[2],S[3]);A.iT.array[j/4]=this.last=this.now.value;A.iT.needsUpdate=true;g.instanceCount=Math.min(this.mi,this.M);this.mk.visible=true}
+  // the marks grow older. With the last one gone nothing of them is drawn any more
+  age(dt){if(this.mi&&(this.now.value+=dt)-this.last>=3)this.clean()}
+  clean(){this.mk.visible=false;this.mi=this.mg.instanceCount=this.now.value=this.last=0}
   // bright drawn-out sparks off a helmet, and a glow that is gone at once
   sparks(p,d,n=16){const R=Math.random;if(MOB)n=Math.ceil(n*.6);for(let i=0;i<n;i++){_jv.set(R()-.5,R()*.9-.15,R()-.5).multiplyScalar(6).addScaledVector(d,-.6-R()*2.6);const q=this.put(p,_jv);q.l=.12+R()*.24;q.g=10;q.s=.007+R()*.009;q.w=.02;q.gr=.3;q.ad=.7;this.tint(q,6,3.7,1.3)}
     _jv.set(0,0,0);for(let i=0;i<2;i++){const q=this.put(p,_jv);q.k=-2;q.g=0;q.ad=1;q.l=i?.24:.12;q.s=i?.55:.2;q.gr=i?1.5:.6;q.o=i?.4:1;this.tint(q,i?3:8,i?1.5:6,i?.45:3)}}
@@ -107,8 +110,8 @@ class Juice{
     streak.hidden=n<2;
     streak.textContent=n===2?'Double kill':n===3?'Triple kill':n===4?'Quad kill':n>=5?'Unstoppable · '+n:'';
     e.querySelector('b').textContent=word;$('#kcn').replaceChildren(...Array.from({length:Math.min(n,7)},()=>document.createElement('u')));e.className=head?'on head':'on'}
-  wipe(){for(const q of this.q)q.t=9;this.C.fill(0);this.m.visible=this.mk.visible=false;this.mi=this.mg.instanceCount=0;if(this.hm)this.hm.visible=false;$('#kc').className='';for(const e of this.num)e.className='';this.live=0}
-  tick(dt,h){const U=this.U,fg=this.s.fog,P=this.P,V=this.V,C=this.C,D=this.D;U.h.value=h;if(fg){U.fc.value.copy(fg.color);U.fr.value.set(fg.near,fg.far)}let on=0;
+  wipe(){for(const q of this.q)q.t=9;this.C.fill(0);this.m.visible=false;this.clean();if(this.hm)this.hm.visible=false;$('#kc').className='';for(const e of this.num)e.className='';this.live=0}
+  tick(dt,h){this.age(dt);const U=this.U,fg=this.s.fog,P=this.P,V=this.V,C=this.C,D=this.D;U.h.value=h;if(fg){U.fc.value.copy(fg.color);U.fr.value.set(fg.near,fg.far)}let on=0;
     for(let i=0;i<this.N;i++){const q=this.q[i],j=i*4;if(q.t>q.l){C[j+3]=0;continue}q.t+=dt;on=1;const k=Math.min(1,q.t/q.l),v=q.v,cl=q.k>=0;v.y-=q.g*dt;v.multiplyScalar(Math.exp(-dt*q.dr));P[j]+=v.x*dt;P[j+1]=Math.max(.01,P[j+1]+v.y*dt);P[j+2]+=v.z*dt;
       if(q.b){const x=P[j],y=P[j+1],z=P[j+2];if(y<=.011)q.t=9;else for(const b of BOX)if(x>b.a[0]&&x<b.b[0]&&y>b.a[1]&&y<b.b[1]&&z>b.a[2]&&z<b.b[2]&&b.k!=='net'){q.t=9;break}}
       // a cloud starts an eighth of its size
