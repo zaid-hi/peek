@@ -5,12 +5,12 @@
 const GIT={
  decoy:{n:'Decoy',c:1,u:1,d:'A copy of you runs ahead'},
  ice:{n:'Ice gun',c:1,u:3,d:'Shoot the floor, it turns to ice'},
- web:{n:'Spider web',c:2,u:3,d:'Half blinds them for 1.5 seconds'},
+ web:{n:'Spider web',c:2,u:3,d:'Half blinds them for 1.5 seconds',old:1/* not sold any more. Only old clips still have it */},
  grap:{n:'Grapple',c:2,u:4,d:'Pulls you there, guns still work'},
  shrink:{n:'Shrink gun',c:3,u:1,d:'Half your size for 10 seconds'},
  tp:{n:'Teleport',c:3,u:2,d:'You go where you shoot'},
  rpg:{n:'RPG',c:4,u:1,d:'One rocket. Jump with it too'}};
-const GKEY=Object.keys(GIT),GSET={
+const GKEY=Object.keys(GIT),GSELL=GKEY.filter(k=>!GIT[k].old),GSET={
  start:2,win:2,lose:3,draw:2,kill:1,death:1,max:9,// coins: for a round, or for a kill and a death where there are no rounds
  ice:{r:2.3,t:14,grip:.1,far:30},web:{blind:1.5,t:3,far:30,fat:.16},grap:{far:30,v:15,t:2.6,top:4.7},
  shrink:{s:.5,t:10},tp:{wait:.45,far:40},rpg:{v:25,r:3.8,d:125,self:.45,push:11.5},decoy:{t:10}};
@@ -211,26 +211,26 @@ function use(){const a=me,i=a.gad,I=GIT[i];if(!on||!I||!hot()||a.dead||a.kn!==2|
   a.nade=G.cfg.range?I.u:a.nade-1;a.knT=i==='grap'?.35:.55;RD.mol=1;DM.safe=0;V.useIt(i==='rpg'?2:1);if(d.e)d.a=arr(tip(0));GAD.act(0,i,d);if(d.dc)popped(d.dc);const m={...d};delete m.a;delete m.w;if(d.w){m.h=1;m.v=seat(d.w-1)}send(i,m);if(d.w)gmark();if(bot&&(d.w||i==='rpg'))DM.each(()=>bot.hear(me.p,true));if(!a.nade)leave=i==='grap'?.15:.5}
 // the other page used one
 function net1(m){if(!on||m.r!==G.r)return;const i=m.i,d=m.d,from=own(foe);if(i==='has'){if(GIT[d]){foe.gad=d;foe.nade=GIT[d].u}return}if(i==='pop'){const o=bySeat(d);if(!o)popped(0,foe);else if(o>0)GAD.pop(o);return}if(i==='loose'){hook[from]=null;return}if(i==='met'){const o=net.room?bySeat(d&&d.s):0,p=net.room?d&&d.p:d,q=rk.find(q=>q.o===o);if(q&&fin(p))blast(q,vec(p));return}
-  if(!Object.hasOwn(GIT,i)||foe.dead||!d||typeof d!=='object'||i==='has')return;/* the word that they bought it can get lost when rounds change over */if(i!==foe.gad||!(foe.nade>0)){foe.gad=i;foe.nade=GIT[i].u}foe.nade--;const c={s:d.s|0};for(const k of['e','n','f','to','p'])if(d[k]!==undefined&&d[k]!==null){if(!fin(d[k]))return;c[k]=d[k]}
-  if(i==='decoy'){if(!c.p||!Number.isFinite(d.y))return;c.y=d.y;c.g=d.g;c.v=Array.isArray(d.v)&&d.v.length===2&&d.v.every(Number.isFinite)?d.v:[0,0]}else if(i==='rpg'){if(!c.p||!fin(d.v)||Math.hypot(...d.v)<.5||vec(c.p).distanceTo(foe.p)>5)return;c.v=d.v;c.l=Math.min(.15,(net.ping||0)/2000)}else if(i!=='shrink'){if(!c.e||i==='tp'&&!c.to)return;if(i==='web'&&d.h){const v=bySeat(d.v);if(v>=0&&!pals(v,from))c.w=v+1}if(i==='grap')c.t=null}
+  if(!Object.hasOwn(GIT,i)||foe.dead||!d||typeof d!=='object'||i==='has')return;/* the word that they bought it can get lost when rounds change over */if(i!==foe.gad||!(foe.nade>0)){foe.gad=i;foe.nade=GIT[i].u}foe.nade--;if(GIT[i].old)return;/* from an older page: it does nothing here */const c={s:d.s|0};for(const k of['e','n','f','to','p'])if(d[k]!==undefined&&d[k]!==null){if(!fin(d[k]))return;c[k]=d[k]}
+  if(i==='decoy'){if(!c.p||!Number.isFinite(d.y))return;c.y=d.y;c.g=d.g;c.v=Array.isArray(d.v)&&d.v.length===2&&d.v.every(Number.isFinite)?d.v:[0,0]}else if(i==='rpg'){if(!c.p||!fin(d.v)||Math.hypot(...d.v)<.5||vec(c.p).distanceTo(foe.p)>5)return;c.v=d.v;c.l=Math.min(.15,(net.ping||0)/2000)}else if(i!=='shrink'){if(!c.e||i==='tp'&&!c.to)return;if(i==='grap')c.t=null}
   GAD.act(from,i,c)}
 
 /* ---------- the computer ---------- */
 const prey=()=>DM.on&&DM.cur&&DM.cur.tg||me;
 function think(dt){const a=foe,bt=a.bt;if(!on||!bot||G.cfg.range||!bt)return;const me=prey(),i=a.gad,/* a web on its face: it waves about and mostly holds its fire */bl=a.blind>0&&(a.yaw+=Math.sin(T*5.3+own(a))*2.4*dt,a.pitch+=Math.cos(T*4.1)*.9*dt,Math.sin(T*9)<.45&&(a.in.fire=0),1),lv=clamp(+G.cfg.level|0,0,3);if(a.dead){a.kn=a.kn===2?0:a.kn;return}
-  if(bt.w>0){a.in.fire=0;bt.w-=dt;if(bt.go&&bt.w<.22){bt.go=0;a.nade--;const d=plan(a,i,lv);if(d){if(d.dc!==undefined){popped(d.dc,a);delete d.dc}GAD.act(own(a),i,d)}}if(bt.w<=0){a.kn=0;a.drawT=.4;bt.cd=i==='ice'||i==='web'?2.4:1.5}return}
+  if(bt.w>0){a.in.fire=0;bt.w-=dt;if(bt.go&&bt.w<.22){bt.go=0;a.nade--;const d=plan(a,i,lv);if(d){if(d.dc!==undefined){popped(d.dc,a);delete d.dc}GAD.act(own(a),i,d)}}if(bt.w<=0){a.kn=0;a.drawT=.4;bt.cd=i==='ice'?2.4:1.5}return}
   if((bt.cd-=dt)>0||bl||!i||!a.nade||a.kn||a.relT>0||a.zoom)return;const see=bot.see&&bot.seen>bot.need&&!me.dead,d=a.p.distanceTo(me.p);
-  const ok=i==='rpg'?see&&d>4&&d<24:i==='web'?see&&d<20&&!(me.blind>0):i==='ice'?see&&d<18&&me.ground&&!onIce(me):i==='shrink'?see:i==='tp'?see&&a.hp<60:i==='decoy'?!bot.see&&bot.age>bt.at:false;
+  const ok=i==='rpg'?see&&d>4&&d<24:i==='ice'?see&&d<18&&me.ground&&!onIce(me):i==='shrink'?see:i==='tp'?see&&a.hp<60:i==='decoy'?!bot.see&&bot.age>bt.at:false;
   if(!ok)return;if(Math.random()>.35+.15*lv){bt.cd=.5;return}a.kn=2;bt.w=.5;bt.go=1}
 function plan(a,i,lv){const me=prey();if(i==='shrink')return{};const e=a.eye(),m=[.09,.05,.025,.012][lv],to=(x,y,z)=>new V3(x-e.x,y-e.y,z-e.z),off=v=>{const l=v.length();return v.normalize().add(new V3((Math.random()-.5)*m*2,(Math.random()-.5)*m,(Math.random()-.5)*m*2)).normalize()};
   if(i==='decoy'){const p=bot.last||new V3(0,0,0);return{p:arr(a.p),y:Math.atan2(a.p.x-p.x,a.p.z-p.z)+(Math.random()-.5)*.5,v:[0,0],g:a.g}}
   if(i==='rpg'){const t=a.p.distanceTo(me.p)/GSET.rpg.v*(.3+.2*lv),s=tip(own(a)),v=new V3(me.p.x+me.v.x*t,me.p.y+.35,me.p.z+me.v.z*t).sub(s);return{p:arr(s),v:arr(off(v))}}
-  if(i==='web')return aim(a,i,off(to(me.p.x,me.p.y+1.3*me.sz,me.p.z)));if(i==='ice')return aim(a,i,off(to(me.p.x+me.v.x*.2,me.p.y,me.p.z+me.v.z*.2)));
+  if(i==='ice')return aim(a,i,off(to(me.p.x+me.v.x*.2,me.p.y,me.p.z+me.v.z*.2)));
   // away from you, to somewhere you cannot see
   const F=bot.F,c=F.in(me.p);for(let n=0;n<80;n++){const k=Math.floor(Math.random()*F.n0);if(F.sees(k,c)||F.d(k,c)<5||!fits(a,F.x[k],F.y[k],F.z[k]))continue;return{e:[F.x[k],F.y[k]+.1,F.z[k]],to:[F.x[k],F.y[k]+.005,F.z[k]]}}return null}
 // who the computer goes after: you, or the copy of you if it falls for it
 function eyes(t=me){const q=dec[0];if(t!==me||!q||me.dead)return t;const e=foe.eye(),see=a=>clear(e,new V3(a.p.x,a.p.y+1.2*a.sz,a.p.z));if((q.lt=(q.lt||0)-TICK)<=0){q.lt=.15;q.fool??=Math.random()<[.95,.85,.7,.5][clamp(+G.cfg.level|0,0,3)];q.as=see(q.a)&&(q.fool||!see(me))}return q.as?q.a:me}
-function shop1(a){a.bt={w:0,cd:.6,at:1+Math.random()*3};if(!a.gad){const L=GKEY.filter(k=>k!=='grap'&&GIT[k].c<=a.coins);if(L.length&&(Math.random()>.2||a.coins>3)){a.gad=L[Math.floor(Math.random()*L.length)];a.coins-=GIT[a.gad].c}}a.nade=a.gad?GIT[a.gad].u:0}
+function shop1(a){a.bt={w:0,cd:.6,at:1+Math.random()*3};if(!a.gad){const L=GSELL.filter(k=>k!=='grap'&&GIT[k].c<=a.coins);if(L.length&&(Math.random()>.2||a.coins>3)){a.gad=L[Math.floor(Math.random()*L.length)];a.coins-=GIT[a.gad].c}}a.nade=a.gad?GIT[a.gad].u:0}
 
 /* ---------- coins and the shop ---------- */
 function start(c){/* off only when a friend's page is too old to know them */on=c.gad===undefined||!!c.gad;coins=GSET.start;fresh=false;for(const a of new Set([me,foe,...DM.all.map(q=>q.a)])){a.gad='';a.nade=a.szT=a.blind=0;a.coins=GSET.start;a.over=a.bt=null}if(c.range)coins=99;$('#gst').textContent=T_=''}
@@ -254,10 +254,10 @@ const back=()=>me.gad&&!G.cfg.range&&(fresh||me.nade===GIT[me.gad].u)?GIT[me.gad
 const may=()=>G.st==='over'?!G.lap:buyNow();
 function pick(k){const I=GIT[k];if(!may()){tipFor('You can buy at the start of a round');buy(0);return}if(k!==me.gad||me.nade!==I.u){const c=coins+back();if(!G.cfg.range){if(c<I.c){tipFor('Not enough coins: '+I.n+' costs '+I.c);return}coins=c-I.c}hook[0]=null;me.gad=k;me.nade=I.u;leave=0;fresh=G.st==='over';if(me.slot===3)V.name=null;send('has',k);SFX.draw('pistol')}buy(0);tipFor(I.n+' bought. '+(MOB?'Tap it in the weapon list.':'Press '+ky('molotov',1)+' to hold it, '+ky('fire',1)+' to use it.'))}
 const word=n=>n+(n===1?' coin':' coins');
-// nothing on key 4 (or only what is left of something, which goes when the round ends), coins to spend and time to buy: the buy key opens the shop, and a line by the health says so
+// nothing on key 4 (or only what is left of something, which goes when the round ends), coins to spend and time to buy: a line by the health says which keys open the shop. The buy key always opens the guns first
 const offer=()=>on&&G.on&&G.st!=='end'&&coins>0&&may()&&!(me.gad&&(G.st==='over'?me.nade===GIT[me.gad].u:me.nade>0));
-const shop=()=>[...GKEY.map(k=>{const I=GIT[k];return[I.n+(G.cfg.range?'':' · '+word(I.c))+'\n'+I.d,()=>pick(k),me.gad===k&&me.nade===I.u,'g_'+k,!G.cfg.range&&coins+back()<I.c]}),['Change loadout\n'+(G.gold||G.cfg.mode==='mix'?'Knife':'Guns and knife'),()=>buy(1)]];
-let T_='';function status(){if(REP.on)return;const k=!MOB&&offer()&&BIND.key('buy')||'',t=on&&G.on&&G.st!=='end'?[k&&'Power-ups',G.cfg.range?'':word(coins),me.szT>0&&!me.dead?'Small for '+Math.ceil(me.szT):'',me.gad&&me.nade&&me.slot===3&&GIT[me.gad].u>1&&!G.cfg.range?me.nade+' left':''].filter(Boolean).join('  ·  '):'';if(k+t!==T_){const e=$('#gst');e.textContent=t;T_=k+t;if(k){const b=document.createElement('kbd');b.textContent=k;e.prepend(b)}}}
+const shop=()=>[...GSELL.map(k=>{const I=GIT[k];return[I.n+(G.cfg.range?'':' · '+word(I.c))+'\n'+I.d,()=>pick(k),me.gad===k&&me.nade===I.u,'g_'+k,!G.cfg.range&&coins+back()<I.c]}),['Change loadout\n'+(G.gold||G.cfg.mode==='mix'?'Knife':'Guns and knife'),()=>buy(1)]];
+let T_='';function status(){if(REP.on)return;const k=!MOB&&offer()&&BIND.key('buy')||'',t=on&&G.on&&G.st!=='end'?[k&&'Power-ups',G.cfg.range?'':word(coins),me.szT>0&&!me.dead?'Small for '+Math.ceil(me.szT):'',me.gad&&me.nade&&me.slot===3&&GIT[me.gad].u>1&&!G.cfg.range?me.nade+' left':''].filter(Boolean).join('  ·  '):'';if(k+t!==T_){const e=$('#gst');e.textContent=t;T_=k+t;if(k){const b=document.createElement('kbd');b.textContent=k+', '+powN();e.prepend(b)}}}
 // shows one of everything, so nothing is made ready in the middle of a fight. wipe() puts it away again
-function warm(){build();const s=W.scene,p=cam.position.clone().addScaledVector(new V3(0,0,-1).applyQuaternion(cam.quaternion),3),L=GKEY.map(k=>{const g=Kit.gun('g_'+k);g.position.copy(p);s.add(g);return g});for(const q of[...B.p.slice(0,2),...B.beam.slice(0,1)]){q.m.position.copy(p);q.m.visible=true}B.p[1].m.material.map=fx.smoke;for(const m of[B.rope[0],B.foot[0],B.mark,B.rk[0]]){m.position.copy(p);m.visible=true}const m=new THREE.Mesh(B.plane,B.ice);m.position.copy(p);s.add(m);return()=>{for(const g of[...L,m])s.remove(g);wipe()}}
+function warm(){build();const s=W.scene,p=cam.position.clone().addScaledVector(new V3(0,0,-1).applyQuaternion(cam.quaternion),3),L=GSELL.map(k=>{const g=Kit.gun('g_'+k);g.position.copy(p);s.add(g);return g});for(const q of[...B.p.slice(0,2),...B.beam.slice(0,1)]){q.m.position.copy(p);q.m.visible=true}B.p[1].m.material.map=fx.smoke;for(const m of[B.rope[0],B.foot[0],B.mark,B.rk[0]]){m.position.copy(p);m.visible=true}const m=new THREE.Mesh(B.plane,B.ice);m.position.copy(p);s.add(m);return()=>{for(const g of[...L,m])s.remove(g);wipe()}}
 return{get on(){return on},get coins(){return coins},set coins(v){coins=v},get world(){return{ice,webs,rk,dec,hook,tps,mark:mark&&mark.t,his:foe.coins,bt:foe.bt}},get hitO(){return hitO},own,start,round:round1,keep,paid,earn,again,arm,act,boom,pop,popped,blast,actor,tick,draw,wipe,warm,hitDecoy,hooked:a=>!!hook[own(a)],use,net:net1,think,eyes,pick,shop,offer,name:a=>a.gad?GIT[a.gad].n:REP.on?'Molotov':'Power-up'}})();
