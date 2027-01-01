@@ -55,7 +55,7 @@ for(const k of GKEY)HOLD['g_'+k]=k==='rpg'?{...PR,Lf:[.3,.1,-.95],La:[0,-1,-.1],
  P.die=function(...a){whole(this);return di.apply(this,a)};P.revive=function(){whole(this);return rs.call(this)}}
 
 const GAD=(()=>{
-let on=false,coins=0,his=0,auto=false,lastR=-1,leave=0,bt=null;
+let on=false,coins=0,his=0,lastR=-1,leave=0,bt=null;
 let ice=[],webs=[],rk=[],dec=[null,null],hook=[null,null],tps=[null,null],mark=null,predict=null,T=0;
 const own=a=>a===me?0:1,who=o=>o?foe:REP.on?REP.state.A[0]||me:me,arr=v=>[+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)],vec=a=>new V3(a[0],a[1],a[2]),fin=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite),up=new V3(0,1,0);
 
@@ -154,8 +154,7 @@ function tick(dt){if(!on&&!REP.on)return;T+=dt;
     else if(w<L||q.t>4)blast(q,q.p.clone().addScaledVector(q.d,Math.max(0,Math.min(L,w)-.02)));else q.p.addScaledVector(q.d,L)}
   if(REP.on)return;
   if(mark!==null&&(mark-=dt)<=0)mark=null;if(leave>0&&(leave-=dt)<=0&&me.slot===3&&!me.dead){swap(me.lo[0]?0:1)}
-  if(predict){const hp=foe.hpSeen??100;if(hp<predict.hp||foe.dead){const d=Math.round(predict.hp-Math.max(0,hp));if(d>0&&!foe.dead){RD.hits++;RD.dealt=(RD.dealt||0)+d;ju.number(d,false);gmark()}predict=null}else if((predict.t-=dt)<=0)predict=null}
-  if(auto&&G.st==='live'){auto=false;if(buyT===50)buy(0)}}
+  if(predict){const hp=foe.hpSeen??100;if(hp<predict.hp||foe.dead){const d=Math.round(predict.hp-Math.max(0,hp));if(d>0&&!foe.dead){RD.hits++;RD.dealt=(RD.dealt||0)+d;ju.number(d,false);gmark()}predict=null}else if((predict.t-=dt)<=0)predict=null}}
 function draw(dt,k=1){if(!B||!on&&!REP.on)return;
   for(const q of B.p){if(q.t>q.l){q.m.visible=false;continue}q.t+=dt;const u=Math.min(1,q.t/q.l),m=q.m;q.v.y-=q.g*dt;q.v.multiplyScalar(Math.exp(-dt*(q.g>2?.6:2.6)));m.position.addScaledVector(q.v,dt);m.scale.setScalar(lerp(q.a,q.b,1-(1-u)**2));m.material.opacity=q.o*(1-u)}
   for(const q of B.beam){if(q.t>q.l){q.m.visible=false;continue}q.t+=dt;q.m.material.opacity=1-Math.min(1,q.t/q.l)}
@@ -213,14 +212,16 @@ function start(c){on=!!(c.gad&&!c.dm&&!c.ffa&&!net.room);coins=his=GSET.start;me
 function round1(r){for(const a of[me,foe]){a.szT=0;a.over=null}if(!on)return;const pay=w=>w===2||w===undefined?GSET.draw:w?GSET.lose:GSET.win;if(r&&r!==lastR){coins=Math.min(GSET.max,coins+pay(G.w));his=Math.min(GSET.max,his+pay(G.w===2?2:1-G.w));
     // one that was never used stays yours
     for(const a of[me,foe])if(a.gad&&a.gadN!==GIT[a.gad].u)a.gad=''}lastR=r;leave=0;if(net.live)foe.gad='';else if(!G.cfg.range)shop1();
-  me.nade=me.gad?GIT[me.gad].u:0;foe.nade=foe.gad?GIT[foe.gad].u:0;if(me.gad)send('has',me.gad);bt={w:0,cd:.6,at:1+Math.random()*3};if(!me.gad&&coins>0){buy(50);auto=!G.cfg.range}}
+  me.nade=me.gad?GIT[me.gad].u:0;foe.nade=foe.gad?GIT[foe.gad].u:0;if(me.gad)send('has',me.gad);bt={w:0,cd:.6,at:1+Math.random()*3};/* the shop never opens by itself. One you left open shows the new coins */if(buyT===50)buy(50)}
 // before the round clears what is left of an item
 function keep(){for(const a of[me,foe])a.gadN=a.nade}
 const back=()=>me.gad&&!G.cfg.range&&me.nade===GIT[me.gad].u?GIT[me.gad].c:0;
-function pick(k){const I=GIT[k];if(!buyNow()){tipFor('You can buy at the start of a round');buy(0);return}if(k!==me.gad||me.nade!==I.u){const c=coins+back();if(!G.cfg.range){if(c<I.c){tipFor('Not enough coins: '+I.n+' costs '+I.c);return}coins=c-I.c}hook[0]=null;me.gad=k;me.nade=I.u;leave=0;send('has',k);SFX.draw('pistol')}auto=false;buy(0);tipFor(I.n+' bought. '+(MOB?'Tap it in the weapon list.':'Press '+ky('molotov',1)+' to hold it, '+ky('fire',1)+' to use it.'))}
+function pick(k){const I=GIT[k];if(!buyNow()){tipFor('You can buy at the start of a round');buy(0);return}if(k!==me.gad||me.nade!==I.u){const c=coins+back();if(!G.cfg.range){if(c<I.c){tipFor('Not enough coins: '+I.n+' costs '+I.c);return}coins=c-I.c}hook[0]=null;me.gad=k;me.nade=I.u;leave=0;send('has',k);SFX.draw('pistol')}buy(0);tipFor(I.n+' bought. '+(MOB?'Tap it in the weapon list.':'Press '+ky('molotov',1)+' to hold it, '+ky('fire',1)+' to use it.'))}
 const word=n=>n+(n===1?' coin':' coins');
-const shop=()=>GKEY.map(k=>{const I=GIT[k];return[I.n+(G.cfg.range?'':' · '+word(I.c))+'\n'+I.d,()=>pick(k),me.gad===k&&me.nade===I.u,'g_'+k,!G.cfg.range&&coins+back()<I.c]});
-let T_='';function status(){if(REP.on)return;const t=on&&G.on&&G.st!=='end'?[G.cfg.range?'':word(coins),me.root>0&&!me.dead?'Stuck '+me.root.toFixed(1):'',me.szT>0&&!me.dead?'Small for '+Math.ceil(me.szT):'',me.gad&&me.nade&&me.slot===3&&GIT[me.gad].u>1&&!G.cfg.range?me.nade+' left':''].filter(Boolean).join('  ·  '):'';if(t!==T_)$('#gst').textContent=T_=t}
+// nothing on key 4, coins to spend and still time to buy: the buy key opens the shop, and a line by the health says so
+const offer=()=>on&&G.on&&G.st!=='end'&&!me.gad&&coins>0&&!me.dead&&buyNow();
+const shop=()=>[...GKEY.map(k=>{const I=GIT[k];return[I.n+(G.cfg.range?'':' · '+word(I.c))+'\n'+I.d,()=>pick(k),me.gad===k&&me.nade===I.u,'g_'+k,!G.cfg.range&&coins+back()<I.c]}),['Change loadout\n'+(G.gold||G.cfg.mode==='mix'?'Knife':'Guns and knife'),()=>buy(1)]];
+let T_='';function status(){if(REP.on)return;const k=!MOB&&offer()&&BIND.key('buy')||'',t=on&&G.on&&G.st!=='end'?[k&&'Power-ups',G.cfg.range?'':word(coins),me.root>0&&!me.dead?'Stuck '+me.root.toFixed(1):'',me.szT>0&&!me.dead?'Small for '+Math.ceil(me.szT):'',me.gad&&me.nade&&me.slot===3&&GIT[me.gad].u>1&&!G.cfg.range?me.nade+' left':''].filter(Boolean).join('  ·  '):'';if(k+t!==T_){const e=$('#gst');e.textContent=t;T_=k+t;if(k){const b=document.createElement('kbd');b.textContent=k;e.prepend(b)}}}
 // shows one of everything, so nothing is made ready in the middle of a fight. wipe() puts it away again
 function warm(){build();const s=W.scene,p=cam.position.clone().addScaledVector(new V3(0,0,-1).applyQuaternion(cam.quaternion),3),L=GKEY.map(k=>{const g=Kit.gun('g_'+k);g.position.copy(p);s.add(g);return g});for(const q of[...B.p.slice(0,2),...B.beam.slice(0,1)]){q.m.position.copy(p);q.m.visible=true}B.p[1].m.material.map=fx.smoke;for(const m of[B.rope[0],B.foot[0],B.mark,B.rk[0]]){m.position.copy(p);m.visible=true}const m=new THREE.Mesh(B.plane,B.ice);m.position.copy(p);s.add(m);return()=>{for(const g of[...L,m])s.remove(g);wipe()}}
-return{get on(){return on},get coins(){return coins},set coins(v){coins=v},get world(){return{ice,webs,rk,dec,hook,tps,mark,his,bt}},start,round:round1,keep,act,boom,pop,popped,blast,actor,tick,draw,wipe,warm,hitDecoy,hooked:a=>!!hook[own(a)],use,net:net1,think,eyes,pick,shop,name:a=>a.gad?GIT[a.gad].n:'Molotov'}})();
+return{get on(){return on},get coins(){return coins},set coins(v){coins=v},get world(){return{ice,webs,rk,dec,hook,tps,mark,his,bt}},start,round:round1,keep,act,boom,pop,popped,blast,actor,tick,draw,wipe,warm,hitDecoy,hooked:a=>!!hook[own(a)],use,net:net1,think,eyes,pick,shop,offer,name:a=>a.gad?GIT[a.gad].n:'Molotov'}})();
