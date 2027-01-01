@@ -90,12 +90,12 @@ const Town={
   m.mesh=Skin.plain(new THREE.MeshStandardMaterial({map:pic(64,64,x=>{x.strokeStyle='#8b8a86';x.lineWidth=5;x.beginPath();x.moveTo(-8,-8);x.lineTo(72,72);x.moveTo(72,-8);x.lineTo(-8,72);x.stroke()}),transparent:true,side:2,roughness:.6,depthWrite:false}),.1);
   m.sign=Skin.plain(new THREE.MeshStandardMaterial({map:pic(512,512,x=>{x.strokeStyle=x.fillStyle='#e9dfcc';x.lineWidth=30;x.beginPath();x.arc(256,256,232,0,TAU);x.stroke();x.fillRect(142,116,52,280);x.fillRect(318,116,52,280);x.fillRect(170,232,172,50);x.globalCompositeOperation='destination-out';for(let i=0;i<900;i++){x.globalAlpha=Math.random()*.7;x.fillRect(Math.random()*512,Math.random()*512,Math.random()*9,Math.random()*5)}},0),transparent:true,roughness:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),.3)},
  // things only the newer arenas have. True if it drew one
- odd(T,b,M){const{a,b:e,k}=b,w=e[0]-a[0],h=e[1]-a[1],d=e[2]-a[2],cx=(a[0]+e[0])/2,cz=(a[2]+e[2])/2,B=(m,p,q,s=.5,f=0,skip='')=>T.block(m,p,q,{s},f,skip);
+ odd(T,b,M){const{a,b:e,k}=b,w=e[0]-a[0],h=e[1]-a[1],d=e[2]-a[2],cx=(a[0]+e[0])/2,cz=(a[2]+e[2])/2,B=(m,p,q,s=.5,f=0,skip='')=>T.block(m,p,q,{s},f,skip),side=M.sideWall?M.wall:M.side||'cap';
   if(k==='deck'){// sides that another deck or the wall hides are left out
    const hid=(x,z)=>Math.abs(x)>M.W/2||Math.abs(z)>M.L/2||T.box.some(q=>q!==b&&q.k==='deck'&&x>q.a[0]&&x<q.b[0]&&z>q.a[2]&&z<q.b[2]),all=f=>[.03,.25,.5,.75,.97].every(f);let skip='tu';
    if(all(t=>hid(a[0]+w*t,e[2]+.05)))skip+='f';if(all(t=>hid(a[0]+w*t,a[2]-.05)))skip+='b';if(all(t=>hid(e[0]+.05,a[2]+d*t)))skip+='r';if(all(t=>hid(a[0]-.05,a[2]+d*t)))skip+='l';
-   B(M.side||'cap',a,e,.5,0,skip);T.face(M.deck,[a[0],e[1],e[2]],[w,0,0],[0,0,-d],[0,1,0],{s:M.ds});if(!M.side)B('trim',[a[0]-.03,e[1]-.1,a[2]-.03],[e[0]+.03,e[1]-.012,e[2]+.03]);return true}
-  if(k==='step'){B(M.side||'cap',a,e,.5,0,'t');B('trim',[a[0]-.015,e[1]-.05,a[2]-.015],[e[0]+.015,e[1]+.002,e[2]+.015]);return true}
+   B(side,a,e,.5,0,skip);T.face(M.deck,[a[0],e[1],e[2]],[w,0,0],[0,0,-d],[0,1,0],{s:M.ds});if(side==='cap')B('trim',[a[0]-.03,e[1]-.1,a[2]-.03],[e[0]+.03,e[1]-.012,e[2]+.03]);return true}
+  if(k==='step'){B(side,a,e,.5,0,'t');B('trim',[a[0]-.015,e[1]-.05,a[2]-.015],[e[0]+.015,e[1]+.002,e[2]+.015]);return true}
   if(k==='net'){const lx=w>d,l=lx?w:d,n=Math.round(l/2.2),x=lx?a[0]:cx-Math.sign(cx)*.2,z=lx?cz-Math.sign(cz)*.2:a[2],P=t=>lx?[x+t,z]:[x,z+t],top=3.3;
    T.face('mesh',[P(0)[0],a[1],P(0)[1]],lx?[l,0,0]:[0,0,l],[0,top-a[1],0],lx?[0,0,-Math.sign(cz)]:[-Math.sign(cx),0,0],{s:9},2);
    for(let i=0;i<=n;i++){const[u,v]=P(l*i/n);T.pipe([[u,a[1]-.05,v],[u,top+.05,v]],.026,'zinc',FAR,7)}for(const y of[a[1]+.1,top])T.pipe([[...P(0).slice(0,1),y,P(0)[1]],[P(l)[0],y,P(l)[1]]],.02,'zinc',FAR,6);return true}
@@ -110,6 +110,10 @@ const Town={
    const n=w>d*1.5?[-w/4,w/4]:[0],m=d>w*1.5?[-d/4,d/4]:[0];for(const x of n)for(const z of m){const r=Math.min(w/n.length,d/m.length)*.38;for(const[R,t,c]of[[r,.05,'zinc'],[r*.88,.056,'iron'],[r*.24,.075,'zinc']]){const g=new THREE.CylinderGeometry(R,R,t,24);g.translate(cx+x,e[1]+t/2,cz+z);T.geo(c,g)}for(let i=0;i<4;i++){const A=i*PI/4,c=Math.cos(A)*r*.9,s=Math.sin(A)*r*.9;T.pipe([[cx+x-c,e[1]+.062,cz+z-s],[cx+x+c,e[1]+.062,cz+z+s]],.008,'zinc',FAR,5)}}return true}
   if(k==='duct'){B('zinc',a,e);const ax=w>d?0:2,l=Math.max(w,d),n=Math.max(2,Math.round(l/1.1)),s=.03;for(let i=1;i<n;i++){const p=[a[0]-s,a[1],a[2]-s],q=[e[0]+s,e[1]+s,e[2]+s],t=clamp(a[ax]+l*i/n,a[ax]+.025,e[ax]-.025);p[ax]=t-.025;q[ax]=t+.025;B('tankb',p,q,.5,0,'u')}return true}
   if(k==='planter'){B('trim',a,[e[0],e[1]-.04,e[2]]);B('cap',[a[0]-.04,e[1]-.08,a[2]-.04],[e[0]+.04,e[1],e[2]+.04]);const lx=w>d,l=Math.max(w,d),F={o:[cx,cz],u:lx?[1,0]:[0,1],n:lx?[0,1]:[1,0]},r=this.r;for(let i=0;i<4;i++)T.put(i%2?'bush':'flower',F,(i-1.5)*l*.23,e[1]-.03,(r()-.5)*.1+.001,.01+r()*6,.95);return true}
+  // Stepwell: a round stone column with a square foot and head, a low plastered wall with a stone cap, a plain stone slab
+  if(k==='col'){const g=new THREE.CylinderGeometry(w*.42,w*.46,h-.3,20);g.translate(cx,a[1]+.15+(h-.3)/2,cz);T.geo('trim',g);for(const y of[a[1],e[1]-.15])B('trim',[a[0],y,a[2]],[e[0],y+.15,e[2]]);return true}
+  if(k==='pwall'){B(M.wall,a,e,.4);const o=.04;B('cap',[a[0]-o,e[1],a[2]-o],[e[0]+o,e[1]+.08,e[2]+o]);return true}
+  if(k==='slab'){B('cap',a,e,.4);return true}
   if(k==='shade'){T.pipe([[cx,a[1],cz],[cx,a[1]+2.75,cz]],.035,'wood',FAR,8);const g=new THREE.ConeGeometry(1.45,.5,8,1,true);g.translate(cx,a[1]+2.55,cz);T.geo('cloth'+(cz>0?2:3),g);B('cap',[cx-.24,a[1],cz-.24],[cx+.24,a[1]+.08,cz+.24]);return true}
   return false},
  r:Math.random,
