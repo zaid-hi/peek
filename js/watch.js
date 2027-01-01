@@ -38,7 +38,7 @@ const Stands={
         const phase=!G.on?'Waiting for the host to start':G.st==='end'?'Match over':
           G.st==='over'?(list?'Match over':'Round over'):G.st==='count'?'Starting in '+Math.ceil(G.t):
           (list?'':'Round '+(G.r+1)+' · ')+$('#clock').textContent+' · '+(me.dead?'Out':Math.ceil(me.hp)+' HP');
-        c.send({score,phase,host:DM.team&&me.dead&&G.st==='live'&&deadT>.55&&DM.all[2].name&&!DM.all[2].a.dead?DM.all[2].name:net.name,playing:G.on});
+        c.send({score,phase,host:DM.team&&me.dead&&G.st==='live'&&deadT>DOWN.FOLLOW&&DM.all[2].name&&!DM.all[2].a.dead?DM.all[2].name:net.name,playing:G.on});
       }catch{c.drop()}
     };
     c.update=update;

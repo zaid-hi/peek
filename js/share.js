@@ -14,7 +14,7 @@ const SHARE={W:1200,H:630,url:'https://zaid-hi.github.io/peek/',st:null,busy:fal
   frame(dt){if(G.st!=='end'&&!(G.st==='over'&&G.lap))return;
     if(this.st!==ST){this.st=ST;this.t=0;this.step=0;this.blob=null;this.btn.disabled=true;this.btn.hidden=false;this.link.hidden=true;this.msg.textContent=''}
     this.t+=dt;
-    // after a win the body is just starting to go, after a loss the view has turned to the winner
+    // after a win the body is just starting to go, after a loss the view has pulled back from your own
     if(!this.step){if(this.t<(me.dead?1:.1))return;this.step=1;this.grab()}
     if(this.step===1&&G.st==='end'){this.step=2;const s=ST;this.make().then(b=>{if(this.st===s){this.blob=b;this.btn.disabled=false}},()=>{if(this.st===s)this.btn.hidden=true})}},
   // cut close around the crosshair, where the other player is, and keep that spot clear of the words
