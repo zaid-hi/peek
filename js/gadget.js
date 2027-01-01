@@ -1,6 +1,7 @@
 // Power-ups: key 4 is one odd thing you buy with coins. In every kind of match, with up to four players.
 // Loaded after late.js, so its models never count as something still on its way.
 // Whoever uses one tells the other page with a {k:'gd'} message and both play it out. Each page works out only what happens to its own player, as with fire.
+// Shared clips depend on this order: add new ones only at the end, and never change what a recorded value or a number in a clip frame (replay.js) means.
 const GIT={
  decoy:{n:'Decoy',c:1,u:1,d:'A copy of you runs ahead'},
  ice:{n:'Ice gun',c:1,u:3,d:'Shoot the floor, it turns to ice'},
