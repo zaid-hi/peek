@@ -6,6 +6,8 @@ class Net{
   reset(){clearInterval(this.room?.beat);this.room=null;this.peer=this.c=this.fast=null;this.isHost=false;this.code='';this.ok=this.asks=this.gad=this.ballot=false;this.maps=6;this.ping=0;this.duels=[0,0];clearInterval(this.hb)}
   // asks: the other page knows how to ask for a rematch (it says a:1). duels: won by you and by them since you connected
   get live(){return this.ok}
+  // how many arenas the oldest page in this match has. One the host picks from further on would leave that player somewhere else without a word
+  get arenas(){return this.room?this.room.maps():Math.min(MAPS.length,this.maps)}
   open(id){return new Promise((y,x)=>{const p=new Peer(id,{debug:0}),t=setTimeout(()=>{p.destroy();x(new Error('Could not reach the matching service. Check your internet and try again.'))},12000);const bad=e=>{clearTimeout(t);p.destroy();x(e)};p.once('open',()=>{clearTimeout(t);p.off('error',bad);p.on('error',()=>{});y(p)});p.once('error',bad)})}
   say(e){const t=e&&e.type;return t==='peer-unavailable'?new Error('No duel is waiting with that code. It may be over, or your friend closed the page. Ask them for a new link.'):t?new Error('Could not reach the matching service. Check your internet and try again.'):e}
   async host(name,team=false){this.leave();const me=this.tok={};this.name=name;let p,code;for(let i=0;!p;i++){code=Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>ABC[v%24]).join('');try{p=await this.open(PRE+code)}catch(e){if(this.tok!==me)return null;if(e.type!=='unavailable-id'||i>4)throw this.say(e)}}
@@ -24,7 +26,7 @@ class Net{
         if(!this.room){this.room=new TeamRoom(this);clearInterval(this.room.beat)}
         this.room.canMove=[0,1,2,3].includes(m.hostSeat);
         this.room.hostSeat=this.room.canMove?m.hostSeat:0;
-        this.room.canReady=m.rematch===1;this.ballot=m.vote===1;
+        this.room.canReady=m.rematch===1;this.ballot=m.vote===1;/* a host from before it says has 15 */this.room.least=m.maps|0||15;
         this.room.id=m.id;this.room.names=m.names.map(n=>n?cleanName(n,'Player'):null);
         this.room.ffa=m.ffa===1;Late.arena(m.map);this.foe=this.room.names[0];this.ok=true;this.yes();this.on.ready(first);Party.sync();return
       }
@@ -89,7 +91,7 @@ class TeamRoom{
       }
       c.seen=performance.now();
       if(m.k==='hi'&&G.on&&!this.names[id]){this.send(c,{k:'full',on:1});setTimeout(()=>c.close(),500);return}
-      if(m.k==='hi'&&!G.on){this.names[id]=cleanName(m.n,'Player '+(id+1));this.old[id]=m.f!==1;c.ballot=m.vote===1;c.gad=m.g>=2;this.roster()}
+      if(m.k==='hi'&&!G.on){this.names[id]=cleanName(m.n,'Player '+(id+1));this.old[id]=m.f!==1;c.ballot=m.vote===1;c.gad=m.g>=2;c.maps=m.m|0||6;this.roster()}
       if(m.k==='pi')this.send(c,{k:'po',t:m.t});
       if(m.k==='team'&&this.names[id])this.route(id,m.data);
     });
@@ -133,9 +135,11 @@ class TeamRoom{
     this.roster();
   }
   roster(){
-    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,hostSeat:this.hostSeat,ffa:this.ffa?1:0,rematch:1,vote:+this.supportsVotes(),map:+S.map})});
+    this.links.forEach((c,id)=>{if(this.names[id])this.send(c,{k:'seats',id,names:this.names,hostSeat:this.hostSeat,ffa:this.ffa?1:0,rematch:1,vote:+this.supportsVotes(),map:+S.map,maps:this.maps()})});
     this.net.ok=this.names.filter(Boolean).length>=(this.ffa?2:3)&&!(this.ffa&&this.stale());this.net.foe=this.names[2]||this.names[3]||'Other team';lobby();
   }
+  // how many arenas every page in the room has: the host counts the seats, a guest is told
+  maps(){return Math.min(MAPS.length,...(this.net.isHost?this.links.filter((c,i)=>c&&this.names[i]).map(c=>c.maps||6):[this.least||15]))}
   // the first player whose page has to be reloaded before a free for all
   supportsVotes(){return this.links.every((c,i)=>!this.names[i]||!i||c.ballot)}
   supportsGad(){return this.links.every((c,i)=>!this.names[i]||!i||c.gad)}
