@@ -32,9 +32,9 @@ const DM={on:false,ffa:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:
   shoot(){const s=this.cur,a=s.a;if(!a.canFire())return;const zm=+a.zoom,d=a.shoot(),o=a.eye(),wd=cast(o,d,200),wb=hitInfo.b,ax=hitInfo.ax,sg=hitInfo.s;let h=null,v=null;
     for(const t of this.living(a)){const r=rayCaps(o,d,plainCaps(t),h?h.t:wd);if(r){h=r;v=t}}
     const end=o.clone().addScaledVector(d,h?h.t:wd);foeShot(end,!h&&wb,ax,sg);for(const q of this.all)if(q!==s&&!q.a.dead)q.bot.hear(a.p,q.a===v);
-    if(!h||G.st!=='live'||v===me&&this.safe>0)return;const dm=+G.cfg.hs?(h.part==='head'?100:0):wear(v,rawDmg(a.g,h.part,h.t),a.G.arm,h.part);if(!dm)return;if(v===me){hurtMe(dm,d,h.part,a.g,zm===0);return}this.take(v,dm,d,end,h.part,a.g,GUNS[a.g].c==='sniper'&&!zm)},
-  // one of the three hits another, with a bullet or a knife. g: with what, end: where
-  take(v,dm,d,end,part,g,ns){const s=this.cur,q=this.all.find(q=>q.a===v);v.hp-=dm;v.tag=Math.min(1,v.tag+.5);q.s.flinch(part,d);ju.blood(end,d,part==='back'?2:part==='knife'?1:0);if(v.hp>0){if(!GUNS[g])q.bot.hear(s.a.p,true);return}
+    if(!h||G.st!=='live'||v===me&&this.safe>0)return;const hm=h.part==='head'&&v.ar>0,dm=+G.cfg.hs?(h.part==='head'?100:0):wear(v,rawDmg(a.g,h.part,h.t),a.G.arm,h.part);if(!dm)return;if(v===me){hurtMe(dm,d,h.part,a.g,zm===0);return}this.take(v,dm,d,end,h.part,a.g,GUNS[a.g].c==='sniper'&&!zm,hm)},
+  // one of the three hits another, with a bullet or a knife. g: with what, end: where, hm: on the helmet
+  take(v,dm,d,end,part,g,ns,hm=false){const s=this.cur,q=this.all.find(q=>q.a===v);v.hp-=dm;v.tag=Math.min(1,v.tag+.5);q.s.flinch(part,d);ju.blood(end,d,part==='head'?1:0,dm,hm);if(hm)ju.sparks(end,d);if(v.hp<=0)ju.blood(end,d,2,dm,hm);if(v.hp>0){if(!GUNS[g])q.bot.hear(s.a.p,true);return}
     v.dead=true;SFX.hush(q.who);q.s.die(v.v,d,part,PUSH[g]||1);ju.feed(s.name,g,q.name,part==='head',0,'',ns);this.fell(q);s.k++;this.heal(s.a);this.board()},
   fell(q){q.d++;q.rt=1.4+Math.random()*1.2},
   // called by finish(): 0 you got the one in foe, 1 you died
