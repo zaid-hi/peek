@@ -72,12 +72,13 @@ MAPS.slice(12).forEach((M,i)=>M.of=i+9)}
 {const flight=(cx,cz,across,run,dir,from,to,n)=>{const o=[],r=run/n;for(let i=0;i<n;i++){const h=+(from+(to-from)*(i+1)/(n+1)).toFixed(3),t=(i+.5)/n-.5,al=(dir==='n'||dir==='e'?t:-t)*run;o.push(dir==='n'||dir==='s'?[cx,+(cz+al).toFixed(3),across,r,h,'step']:[+(cx+al).toFixed(3),cz,r,across,h,'step'])}return o},
  WELL={name:'Stepwell',sky:'sky1',sun:[-.5,.62,.45],sunC:'#ffe2b8',sunI:3.8,exp:.96,floor:'concrete_pavers_02',fs:.32,paint:{c1:'#dcc9a4',c2:'#dcc9a4',band:.1,wear:.6},dk:1.8,y0:1.8,H:6.2,deck:'rock_tile_floor',ds:.36,sideWall:1,lips:1,lows:[.3,.9]},n=MAPS.length;
 MAPS.push(
- {...WELL,W:20,L:30,spawn:[-3,13.9],pose:[3.4,10.4],big:n+1,
-  mid:[[0,0,5,5,.3,'deck'],[1.7,1.7,.55,.55,2.5,'col',.3],[-1.7,1.7,.55,.55,2.5,'col',.3],[1.7,-1.7,.55,.55,2.5,'col',.3],[-1.7,-1.7,.55,.55,2.5,'col',.3],[0,0,4.6,4.6,.35,'slab',2.8]],
+ // Each start is behind a head-high wall on the rim, and the pavilion is closed towards both ends and taller than a head on the rim: without those the two saw each other from where they start
+ {...WELL,W:20,L:30,spawn:[4.8,13.9],pose:[3.4,10.4],big:n+1,
+  mid:[[0,0,5,5,.3,'deck'],[1.7,1.7,.55,.55,3.05,'col',.3],[-1.7,1.7,.55,.55,3.05,'col',.3],[1.7,-1.7,.55,.55,3.05,'col',.3],[-1.7,-1.7,.55,.55,3.05,'col',.3],[0,0,4.6,4.6,.35,'slab',3.35],[0,1.7,2.85,.3,3.05,'pwall',.3],[0,-1.7,2.85,.3,3.05,'pwall',.3]],
   half:[[0,13.7,20,2.6,1.8,'deck'],[8.8,0,2.4,24.8,1.8,'deck'],[0,11,15.2,2.8,.9,'deck'],[6.3,0,2.6,19.2,.9,'deck'],
    ...flight(0,11.8,15.2,1.2,'n',.9,1.8,3),...flight(0,9,10,1.2,'n',0,.9,3),...flight(7,3.6,1.2,1.2,'n',.9,1.8,3),...flight(4.4,-3.6,1.2,1.2,'s',0,.9,3),
    [-2.9,5.8,1.3,1.3,1.3,'crate'],[2.7,5,1.55,.45,1.1,'barrier'],[6.3,7.4,.8,2.4,.95,'planter',.9],[-6.2,10.5,2.4,.8,.95,'planter',.9],
-   [4.8,12.62,3.2,.4,1,'pwall',1.8],[-7.4,12.62,2.4,.4,1,'pwall',1.8],[7.82,-5,.4,3.4,1,'pwall',1.8],[7.82,8.2,.4,3,1,'pwall',1.8],[8.9,13.8,1.8,1.8,2.5,'pwall',1.8],[-8.7,13.7,1.2,1.2,1.2,'crate',1.8],[6.2,-7.2,1.2,1.2,1.2,'crate',.9]]},
+   [4.8,12.62,3.2,.4,2.1,'pwall',1.8],[-7.4,12.62,2.4,.4,1,'pwall',1.8],[7.82,-5,.4,3.4,1,'pwall',1.8],[7.82,8.2,.4,3,2.1,'pwall',1.8],[8.9,13.8,1.8,1.8,2.5,'pwall',1.8],[-8.7,13.7,1.2,1.2,1.2,'crate',1.8],[6.2,-7.2,1.2,1.2,1.2,'crate',.9]]},
  // the deathmatch one: a longer well with a bigger pavilion, a small one towards each end, and more ways up and down
  {...WELL,W:32,L:46,spawn:[-4,21.7],of:n,
   mid:[[0,0,7,7,.3,'deck'],[2.7,2.7,.55,.55,2.5,'col',.3],[-2.7,2.7,.55,.55,2.5,'col',.3],[2.7,-2.7,.55,.55,2.5,'col',.3],[-2.7,-2.7,.55,.55,2.5,'col',.3],[0,0,6.6,6.6,.35,'slab',2.8],[0,0,1.7,1.7,1.5,'pwall',.3]],
