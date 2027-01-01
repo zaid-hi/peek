@@ -302,7 +302,7 @@ const Votes={
         const name=$('[data-key="'+key+'"] [data-v="'+v+'"]').textContent;
         const b=document.createElement('button'),label=document.createElement('span'),count=document.createElement('small');
         if(key==='map'){
-          const img=new Image();img.alt='';img.src='data/arenas/'+v+'.webp';b.append(img)
+          const img=new Image();img.alt='';img.src=arenaPic(v);b.append(img)
         }else if(v==='mix'){
           b.innerHTML='<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 5h4c7 0 10 14 17 14h5m-4-4 4 4-4 4M3 19h4c2 0 4-2 6-4M19 9c2-2 3-4 6-4h4m-4-4 4 4-4 4"/></svg>'
         }else b.append(PIC.el(guns[v]));
@@ -493,10 +493,12 @@ const show=s=>$(s).hidden=false;function hide(s){$(s).hidden=true}
 function openPause(){if(!G.on||G.st==='end'||!$('#set').hidden||!$('#xset').hidden||!$('#bset').hidden)return;G.pause=true;sensUI();const first=net.live&&G.r===0&&G.st==='count';$('#ph').textContent=first?(net.room?'Match starting':'Duel starting'):net.live?(net.room?'Match in progress':'Duel in progress'):'Paused';$('#pp').textContent=first?MOB?'Tap Play to join in.':'Press Play so the game can use your mouse.':net.live?'The '+(net.room?'match':'duel')+' keeps running while this is open.':'';$('#resume').textContent=first?'Play':'Resume';$('#pfree').hidden=true;$('#resume').classList.add('big');show('#pause');$('#resume').focus()}
 // tab: who the next match is against. page: what the menu shows. back, rback: where Done on the loadout and on the rules goes
 let tab='bot',page='home',back='home',rback='bot';
-function go(p){const was=page;if(p===was)return;if(p!=='first')$('#err').textContent='';if(p==='kit')back=was==='rules'?rback:was;if(p==='rules')rback=was;if(p==='bot'||p==='friend')tab=p;page=p;
+function go(p){const was=page;if(p===was)return;if(p!=='first')$('#err').textContent='';if(p==='kit')back=was==='rules'?rback:was;if(p==='rules')rback=was;if(p==='bot'||p==='friend')tab=p;if(p==='bot'||p==='friend'||p==='rules')arenaPics();page=p;
   const f=document.activeElement;lobby();$('#menu').scrollTop=0;
   // the keyboard goes along, unless it is on the bar at the top, which stays
   if(f&&f!==document.body&&!$('#top').contains(f)&&!G.on)(was==='kit'?$('#kopen'):was==='rules'?$(p==='bot'?'#bot .rule button':'#friend .rule button'):$(p==='kit'?'#kh':p==='home'?'#replay':'#mh')).focus()}
+// a picture of each arena (data/arenas), for the rules, their summary and the rematch vote. The six in the rules are fetched when a page with Edit rules on it opens, so the game starts without them
+const arenaPic=v=>'data/arenas/'+v+'.webp',arenaPics=()=>{for(const b of document.querySelectorAll('[data-key=map] button')){const i=b.firstChild;if(!i.src)i.src=arenaPic(b.dataset.v)}};
 const inRoom=()=>!!net.code||!!coming&&!net.live;
 // the kind of room on the Friends page: the open one, or the one about to be made
 const roomKind=()=>tab!=='friend'?'':net.room?net.room.ffa?'ffa':'team':inRoom()?'duel':S.hk;
@@ -516,7 +518,7 @@ function draw(){
   $('#mh').textContent=bot?'Vs computer':fr?'Friends':'Rules';$('#lvn').textContent='Difficulty';
   const kind=roomKind(),kills=kind?kind==='ffa':S.gm==='dm',map=kind==='team'&&+S.map>=9?0:+S.map;
   for(const[id,k]of[['#host','duel'],['#hostFfa','ffa'],['#hostTeam','team']])hide(id,S.hk!==k);
-  document.querySelectorAll('.rule').forEach(e=>{const t=e.firstChild;t.firstChild.textContent=choice('map',map)+(kind==='team'?' XL':'');t.lastChild.textContent=words([goal(S,kills),guns(S),...odd(S)])});
+  document.querySelectorAll('.rule').forEach(e=>{const t=e.querySelector('p'),i=e.querySelector('img'),pic=arenaPic(map);if(i.getAttribute('src')!==pic)i.src=pic;t.firstChild.textContent=choice('map',map)+(kind==='team'?' XL':'');t.lastChild.textContent=words([goal(S,kills),guns(S),...odd(S)])});
   document.querySelectorAll('[data-key=map] button').forEach(b=>{const on=+b.dataset.v===map;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.hidden=kind==='team'&&+b.dataset.v>=9});$('#arenaLabel').textContent=kind==='team'?'XL arena':'Arena';
   // an open room stays open on every page: its head count is on the bar, and Home and Computer lead back to it
   const names=net.room?net.room.names:[1,net.live],n=names.filter(Boolean).length,count=n+' / '+names.length;hide('#here',!room);$('#here').textContent=net.code&&!coming?count:'…';$('[data-tab=friend]').setAttribute('aria-label',room?'Friends, room open, '+n+' of '+names.length+' players':'Friends');
