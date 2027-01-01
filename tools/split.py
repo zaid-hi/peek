@@ -14,6 +14,9 @@ def part(f,k):
     if k.startswith('rosewood'):return 'g_ak'      # only its stock is wood
     if k in PROP:return PROP[k]
     if k.startswith('sol_'):return 'soldier'
+    if f=='fan':
+        if k.startswith('paint') or k=='crest.glb':return 'g_awp' if k in ('paint72','paint73') else 'g_ak'
+        return 'k_'+k[:3]
     if f=='knives':return 'k_'+k[:-4]
     if f=='guns':return 'g_'+re.sub(r'(\.glb|_ao)$','',k)
     if f=='snd':
@@ -22,7 +25,7 @@ def part(f,k):
     return k if f=='sky' else re.sub(r'_[dna]$','',k)
 def split(D):
     P={}
-    for f in('models','guns','knives','surf','sky','snd'):
+    for f in('models','guns','knives','fan','surf','sky','snd'):
         for k,v in re.findall(r"ASSETS\['([^']+)'\]=\"([^\"]*)\"",open(f'{D}/data/{f}.js',encoding='utf8').read()):
             p=part(f,k)
             if p:P.setdefault(p,[]).append((k,v))

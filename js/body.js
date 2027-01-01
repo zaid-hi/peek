@@ -30,12 +30,13 @@ const Kit={
     if(n==='wood'){m=wood.clone();m.roughnessMap=m.metalnessMap=null;m.metalness=0;m.roughness=.58;m.envMapIntensity=.55;if(k){for(const q of['map','normalMap'])if(m[q]){m[q]=m[q].clone();m[q].channel=1;m[q].needsUpdate=true}m.aoMap=AO[k];shade(m)}}else if(n==='glass')m=new THREE.MeshPhysicalMaterial({color:'#24344a',metalness:1,roughness:.04,emissive:'#0b1420'});else if(n==='lens')m=new THREE.MeshStandardMaterial({color:'#2b3152',metalness:1,roughness:.1,emissive:'#04050c'});else if(n==='lensf')m=new THREE.MeshStandardMaterial({color:'#6d4526',metalness:1,roughness:.08});else if(n==='smk')m=new THREE.MeshStandardMaterial({color:k==='p90'?'#2b2a28':k==='mp9'?'#33363a':'#1c1e22',metalness:.05,roughness:.3,transparent:true,opacity:k==='p90'?.68:k==='mp9'?.6:.5});else if(n==='rnd')m=new THREE.MeshStandardMaterial({color:k==='p90'||k==='mp9'?'#85775a':'#a88545',metalness:.75,roughness:k==='p90'||k==='mp9'?.5:.36});else if(n==='tip')m=new THREE.MeshStandardMaterial({color:k==='p90'||k==='mp9'?'#6a5142':'#8c5030',metalness:.75,roughness:k==='p90'||k==='mp9'?.5:.4});else if(n==='mark')m=new THREE.MeshStandardMaterial({color:'#b9bab2',roughness:.7});else if(n==='red')m=new THREE.MeshStandardMaterial({color:'#c01810',roughness:.4});
     else if(n==='dot')m=new THREE.MeshBasicMaterial({color:new THREE.Color('#7dff9a').multiplyScalar(1.4)});
     else{const e=n.endsWith('_e'),b=n.replace(/_e$/,''),t=OWN[k]?.[b]||T[b]||T.steel,c=new THREE.Color(t.c);if(e)c.multiplyScalar(1.3);m=new THREE.MeshStandardMaterial({color:c,metalness:t.m,roughness:Math.min(1,t.r*(e?.85:1)),aoMap:k&&b!=='sight'?AO[k]:null});coat(m,PAINT[b]?F:NOF,15,L,{met:.92,rg:.24,k:(PAINT[b]||1)*(e?1.15:1),mz:1,w:[e?(b==='sight'?.35:1):0,t.m>.3?1:0,b==='chrome'?0:.07,b==='brass'?.35:1],grain:!k?0:t.m<.3?(LUMP[k]||1):b==='chrome'?-1:0})}
+    if(Fan.maps[k]&&!/^(lens|glass|mark|dot|rnd|tip|red)/.test(n))Fan.finish(m,k,u);
     return this.mc[id]=m};
   const flat=(g,f)=>{g.updateMatrixWorld(true);const o={};g.traverse(m=>{if(!m.isMesh)return;const h=m.geometry.clone().applyMatrix4(m.matrixWorld);h.rotateY(Math.PI/2);const k=new THREE.Mesh(h);k.userData.mt=f(m.material.name);if(/^wood/.test(k.userData.mt)){const p=h.attributes.position,u=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){u[i*2]=p.getZ(i)/.3;u[i*2+1]=(p.getY(i)+Math.abs(p.getX(i)))/.3}h.setAttribute('uv1',new THREE.BufferAttribute(u,2))}k.castShadow=k.receiveShadow=true;let n=m.name,p=m.parent;if(p&&p!==g)n=p.name;(o[n]=o[n]||new THREE.Group()).add(k)});return o};
   const mk=l=>{const g=new THREE.Group();for(const[n,o,p]of l){const q=new THREE.Group();q.name=n;if(p)q.position.set(...p);q.add(o);g.add(q)}return g};
   const all=o=>mk(Object.keys(o).map(k=>[k,o[k]]));this.guns={};this.jobs={};
   // one gun, when it is needed. Only the AK has wood on it
-  this.make=k=>this.jobs[k]||(this.jobs[k]=(async()=>{const[g,t]=await Promise.all([glb(k+'.glb'),SHADED.includes(k)?tex(k+'_ao',false):null,k==='ak'?pbr('rosewood_veneer1',true,{color:new THREE.Color(.56,.6,.34)}).then(q=>{wood=q}):null]);if(t){t.flipY=false;t.needsUpdate=true;AO[k]=t}this.guns[k]=all(flat(g.scene,n=>n))})().catch(e=>{delete this.jobs[k];throw e}));
+  this.make=k=>this.jobs[k]||(this.jobs[k]=(async()=>{const[g,t]=await Promise.all([glb(k+'.glb'),SHADED.includes(k)?tex(k+'_ao',false):null,k==='ak'?pbr('rosewood_veneer1',true,{color:new THREE.Color(.56,.6,.34)}).then(q=>{wood=q}):null,Fan.loadGun(k)]);if(t){t.flipY=false;t.needsUpdate=true;AO[k]=t}this.guns[k]=all(flat(g.scene,n=>n))})().catch(e=>{delete this.jobs[k];throw e}));
   await Promise.all(Load.guns.map(k=>this.make(k)));
   await Hands.load();this.sol=await glb('soldier.glb');
   const mt=async(n,o={})=>new THREE.MeshStandardMaterial({map:await tex('sol_'+n+'_d',true),normalMap:Load.has('sol_'+n+'_n')?await tex('sol_'+n+'_n',false):null,roughness:.88,...o});
@@ -43,7 +44,12 @@ const Kit={
  // u: 'me' or 'foe', so each player keeps their own finish
  // here: the real one is ready. js/late.js puts another in its place until then
  here(k){return!Load.P||(HOLD[k]?!!this.guns[k]:!LUX[k]||!!LUX[k].geo)},
- gun(k,u='me'){if(!this.guns[k])return Knife.make(k,u);const g=this.guns[k].clone();g.traverse(o=>{if(o.isMesh)o.material=this.mat(o.userData.mt,u,this.shaded.includes(k)?k:'')});for(const c of g.children)c.userData.home=c.position.clone();return g}};
+ gun(k,u='me'){if(!this.guns[k])return Knife.make(k,u);const g=this.guns[k].clone();g.traverse(o=>{if(o.isMesh)o.material=this.mat(o.userData.mt,u,this.shaded.includes(k)?k:'')});if(k==='ak'&&Fan.crest){
+      const m=this.mc['crest'+u]??=new THREE.MeshStandardMaterial();
+      if(!m.userData.prepared){Fan.finish(m,k,u,true);m.userData.prepared=true}
+      Fan.hang(g,m,u);
+    }
+    for(const c of g.children)c.userData.home=c.position.clone();return g}};
 const _sq=new Q4();
 const LIMBS=['UpperArm','Forearm','Hand','Thigh','Calf','Foot'];
 // for a falling body: how far a joint stays off the floor, how easily it gives way next to another one, and small helpers
@@ -136,7 +142,7 @@ class Soldier{
     const g=this.gun,b=this.gunBox(),q=g.getWorldQuaternion(new Q4()),o=g.getWorldPosition(new V3()),m=b.c.clone().applyQuaternion(q).add(o),gv=vel.clone().multiplyScalar(.8).addScaledVector(d,.5+.7*pow).addScaledVector(fw,.5);gv.y=.5+R()*.8;const w=new V3(R()-.5,(R()-.5)*1.4,R()-.5).normalize().multiplyScalar(3+R()*4);f.gq=b.q;f.gc=b.c;/* somebody close to a wall holds it partly in the wall: back out of it, or it hangs there */const hi={...hitInfo},S=J.Spine2;for(const l of b.P){const e=_fv.copy(l).applyQuaternion(q).add(o).sub(S),n=e.length();e.divideScalar(n);const t=cast(S,e,n+.03);if(t<n+.03){o.addScaledVector(e,t-n-.03);m.addScaledVector(e,t-n-.03)}}Object.assign(hitInfo,hi);
     b.P.forEach((l,i)=>{const a=J['g'+i]=l.clone().applyQuaternion(q).add(o),v=gv.clone().add(_dv.copy(a).sub(m).cross(w).negate());f.p['g'+i]={a:a.clone(),o:a.clone().addScaledVector(v,-1/120)}});c('g0','g1');c('g1','g2');c('g0','g2')}
   // the size of what is in the hands, seen from the hands: middle, two ends and the top, and how those three lie
-  gunBox(){const C=Soldier.gb;if(C[this.gk])return C[this.gk];const B=new THREE.Box3(),t=new THREE.Box3(),i=this.gun.matrixWorld.clone().invert();this.gm.traverse(m=>{if(!m.isMesh||!m.visible)return;m.geometry.boundingBox||m.geometry.computeBoundingBox();B.union(t.copy(m.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(i,m.matrixWorld)))});
+  gunBox(){const C=Soldier.gb;if(C[this.gk])return C[this.gk];const B=new THREE.Box3(),t=new THREE.Box3(),i=this.gun.matrixWorld.clone().invert();this.gm.traverse(m=>{if(!m.isMesh||!m.visible||m.userData.crest)return;m.geometry.boundingBox||m.geometry.computeBoundingBox();B.union(t.copy(m.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(i,m.matrixWorld)))});
     const c=B.getCenter(new V3()),z=B.getSize(new V3()).multiplyScalar(.5).toArray(),n=[0,1,2].sort((a,b)=>z[b]-z[a]),e=(k,l)=>new V3().setComponent(n[k],Math.max(l,z[n[k]]*.94));const P=[c.clone().add(e(0,.08)),c.clone().sub(e(0,.08)),c.clone().add(e(1,.05))];return C[this.gk]={c,P,q:_fr(P[0].clone().sub(P[1]),P[2].clone().sub(c)).invert()}}
   static gb={};
   drop(dt){const f=this.fall,P=f.p;/* its clock runs in the same steps, or it would fall differently at another frame rate, and in a clip */f.acc=f.t>=4?0:f.acc+Math.min(dt,.05);while(f.acc>1/120){f.acc-=1/120;f.t+=1/120;this.fallStep(f,P)}

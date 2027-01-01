@@ -88,11 +88,11 @@ const Knife={
  shape(p,n=64){return new THREE.Shape(new THREE.CatmullRomCurve3(p.map(q=>new V3(q[0],q[1],0)),true,'centripetal').getPoints(n).slice(0,-1).map(v=>new THREE.Vector2(v.x,v.y)))},
  hole(s,x,y,rx,ry=rx){const h=new THREE.Path();h.absellipse(x,y,rx,ry,0,TAU);s.holes.push(h);return s},
  // a knife is modelled once; every other copy (blur, other hand, menu) shares its shapes and only gets its own materials
- make(k,u='me',gh=0){const m=this.mats(u,gh);let T=this.tc[k];if(!T){const g=this.model(k,m),d=g.userData;g.userData={};
+ make(k,u='me',gh=0){const m=this.mats(u,gh);if(Fan.knives[k])Fan.materials(k,m,u,gh);let T=this.tc[k];if(!T){const g=this.model(k,m),d=g.userData;g.userData={};
    // pieces of one material that move together become one mesh, so a knife is a handful of draws
    const G=[];g.traverse(o=>{if(!o.isMesh)G.push(o)});for(const o of G){const by=new Map();for(const c of o.children)if(c.isMesh)by.set(c.material,[...(by.get(c.material)||[]),c]);
-    for(const[mt,L]of by){const A={};for(const c of L){c.updateMatrix();const q=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();q.applyMatrix4(c.matrix);for(const a in q.attributes)if(a!=='uv')(A[a]=A[a]||[]).push(q.attributes[a].array);o.remove(c)}
-     const q=new THREE.BufferGeometry();for(const a in A){const n=new Float32Array(A[a].reduce((s,x)=>s+x.length,0));let i=0;for(const x of A[a]){n.set(x,i);i+=x.length}q.setAttribute(a,new THREE.BufferAttribute(n,3))}
+    for(const[mt,L]of by){const A={};for(const c of L){c.updateMatrix();const q=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();q.applyMatrix4(c.matrix);for(const a in q.attributes)if(a!=='uv'||Fan.knives[k])(A[a]=A[a]||[]).push(q.attributes[a].array);o.remove(c)}
+     const q=new THREE.BufferGeometry();for(const a in A){const n=new Float32Array(A[a].reduce((s,x)=>s+x.length,0));let i=0;for(const x of A[a]){n.set(x,i);i+=x.length}q.setAttribute(a,new THREE.BufferAttribute(n,a==='uv'?2:3))}
      const M=new THREE.Mesh(q,mt);M.name='m:'+Object.keys(m).find(n=>m[n]===mt);o.add(M)}}
    T=this.tc[k]={g,d:{tip:d.tip,base:d.base},p:Object.keys(d).filter(n=>d[n].isObject3D&&n!=='at').map(n=>[n,d[n].name]),at:d.at.name}}
   const g=T.g.clone(),U=g.userData={...T.d,at:g.getObjectByName(T.at)};for(const[n,w]of T.p)U[n]=g.getObjectByName(w);

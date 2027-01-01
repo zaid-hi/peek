@@ -290,7 +290,7 @@ class KFX{
     snap=(d,t,v=1)=>{A.noise(d,t,.015,'highpass',4000,2500,.7,.3*v);tn(d,t,.4,'sine',2637,2630,.1*v,.002);tn(d,t,.25,'sine',3951,3940,.05*v,.002)},
     zap=(d,t,v=1)=>{const j=jit(3);A.noise(d,t,.02,'highpass',5000,3000,.7,.55*v);A.noise(d,t+.012,.11,'bandpass',2400*j,5200,3,.3*v);tn(d,t,.09,'sawtooth',1900*j,140,.05*v,.002)},
     drop=(d,t,f,v=1)=>{tn(d,t,.13,'sine',f*.7,f*1.5,.14*v,.004);tn(d,t+.02,.3,'sine',f*1.5,f*1.48,.05*v,.01)};
-  const LV={mon:1,sha:.9,wyr:.9,ovr:1.1,red:1.6,fau:1,hel:1.3,ecl:1.2,neb:1,vol:1,koi:1.1,twi:1.1},MON=[1318.5,1568,1760,1975.5,2349.3,2637],SHA=[2093,2349.3,2793.8,3136],OVR=[1760,2093,2637,3136,3520],RED=[2217.5,2489,2793.8,3322.4];
+  const LV={mon:1,sha:.9,wyr:.9,ovr:1.1,red:1.6,fau:1,hel:1.3,ecl:1.2,neb:1,vol:1,koi:1.1,twi:1.1,iq:.42,bh:.42,fd:.34,rs:.34},MON=[1318.5,1568,1760,1975.5,2349.3,2637],SHA=[2093,2349.3,2793.8,3136],OVR=[1760,2093,2637,3136,3520],RED=[2217.5,2489,2793.8,3322.4];
   const L={
     // Monarch: airy glass chimes and a soft flutter of wings
     mon:{draw(d,t){flut(d,t,3);chime(d,t+.03,MON[1],.8,.5);chime(d,t+.11,MON[4],.8,.6)},slash(d,t){chime(d,t+.02,MON[pk('mon',6)]*jit(.3),.8,.45);A.air(d,t,.16,3000,7000*jit(2),4000,.12,2)},
@@ -330,4 +330,9 @@ class KFX{
     // Twinclaw: a ring spun up on the finger, and a bright double click
     twi:{draw(d,t){whirl(d,t,.3,700,1250,.7);snap(d,t+.68,.5)},slash(d,t){shing(d,t,.8);shing(d,t+.045,.7);sing(d,t+.02,RED[pk('twi',4)]/2*jit(.25),.8,.28)},open(d,t){whirl(d,t,.4,600,1500,.8);snap(d,t+.4,.6)},
       kill(d,t){whirl(d,t,.27,520,2090,1.3);snap(d,t+.26,1.3);snap(d,t+.33,.7);thump(d,t+.26,1,.2);sing(d,t+.27,RED[0]/2,1.1,.8);shing(d,t+.27,1.2);A.air(d,t+.26,.4,5200,1200,600,.3,1.2);for(let i=0;i<5;i++)ping(d,t+.36+i*.06,2637*(1+i*.12)*jit(.5),.22,.25)}}};
+  // the fan-made gun skins: a quiet layer under the recorded shot, never instead of it
+  L.iq={shot(d,t){zap(d,t,.7);chime(d,t+.05,MON[pk('iq',6)],.7,.5)},open(d,t){[1,3,5].forEach((n,i)=>chime(d,t+i*.08,MON[n],.9,.6));zap(d,t+.02,.3)}};
+  L.bh={shot(d,t){gr(d,t+.02,.42,58*jit(2),40,.3,240);thump(d,t,.5,.2)},open(d,t){gr(d,t,.55,52,74,.34,230)}};
+  L.fd={shot(d,t){whoosh(d,t,.12,.55)},open(d,t){gr(d,t,.5,55,90,.3,240);whoosh(d,t+.05,.5,1)}};
+  L.rs={shot(d,t){shing(d,t,.5)},open(d,t){shing(d,t);sing(d,t+.03,RED[0],.9,.6)}};
   SFX.lux=function(k,what,at){if(!A.c||!L[k]||!L[k][what])return;try{const d=A.dst(at,.16,2.5);d.gain.value=(at?1.1:.7)*(LV[k]||1);L[k][what](d,A.t)}catch(e){}}})();

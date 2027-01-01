@@ -47,7 +47,7 @@ function words(){let f=null;for(let i=ev.length-1;i>=0&&TM-ev[i].t<.6;i--)if(ev[
   return rd+': '+(f[0]===you?'you':f[0])+' got '+(f[2]===you?'you':f[2])+' with the '+g+(f[3]?', headshot':'')}
 // a second kill before the first has played out makes one clip of both
 function moment(){const m=DM.on?DM.all.map(q=>q.name||''):[$('#n1').textContent];
-  pend={a:seg.a,live:seg.live,end:TM,keep:wish||!!(pend&&pend.keep),ti:words(),map:G.mapK,net:!!net.live,team:!!DM.team,names:m,arm:armor(),ktr:others().map(a=>a?a.ktr??-1:-1),fin:[FINU.kme.value,FINU.gme.value,FINU.kfoe.value,FINU.gfoe.value]};wish=false;
+  pend={a:seg.a,live:seg.live,end:TM,keep:wish||!!(pend&&pend.keep),ti:words(),map:G.mapK,net:!!net.live,team:!!DM.team,names:m,arm:armor(),ktr:others().map(a=>a?a.ktr??-1:-1),fin:[FINU.kme.value,FINU.gme.value,FINU.kfoe.value,FINU.gfoe.value,Fan.owners.me.value,Fan.owners.foe.value]};wish=false;
 }
 // the kill has played out: cut the clip out of the ring. The last round is always there, saved or not
 function settle(){const p=pend;if(!p)return;pend=null;const e=Math.min(TM,p.end+TAIL),a=Math.max(p.a,first(),DM.on&&!DM.team||p.map>=100?p.end-KEEP:0),n0=Math.max(0,fn-N),L=[];for(let i=n0;i<fn;i++){const t=at[i%N];if(t>=a&&t<=e)L.push(i%N)}
@@ -91,12 +91,12 @@ function doEv(e){const v=eyeCam()?view1:0,i=whoOf(e.w),a=e.a.map(copy),n=e.n;
   if(e.k==='H'){if(B[e.i])ju.popHelmet(B[e.i],a[0],a[1]);return}
   if(e.k==='X'){if(!v&&!quiet)mark(a[0],a[1]);return}
   if(e.k==='G'){GAD[n](...a);return}if(e.k==='M'){fires.throwIt(...a);return}if(e.k==='C'){Crowd.drop(a[0]);return}if(e.k==='K'){if(!quiet)kfx.play(...a);return}
-  if(e.k==='V'){if(v&&A[0].fol)return;/* that was your teammate's gun */if(!v){if(!quiet||n!=='landed')V[n](...a)}else if(B[0]){if(n==='attack')B[0].slash(a[0]);else if(n==='fire'){B[0].kick=1;if(!quiet&&!A[0].G.quiet&&!B[0].fall)fx.flashFoe(B[0].gun.localToWorld(B[0].muz.clone()))}}return}
+  if(e.k==='V'){if(v&&A[0].fol)return;/* that was your teammate's gun */if(!v){if(!quiet||n!=='landed')V[n](...a)}else if(B[0]){if(n==='attack')B[0].slash(a[0]);else if(n==='fire'){B[0].kick=1;if(!quiet&&!A[0].G.quiet&&!B[0].fall)fx.flashFoe(B[0].gun.localToWorld(B[0].muz.clone()),Fan.tint(A[0].g,'foe'))}}return}
   if(e.k==='J'){if(quiet&&n!=='blood')return;if(v&&(n==='number'||n==='card'))return;ju[n](...a);return}
-  if(e.k==='F'){if(quiet&&n!=='wall')return;if(v){if(n==='flashMe'||n==='shell')return;if(n==='flashFoe'&&i===v){fx.lit(a[0]);return}if(n==='tracer'&&i===v&&a[2]>.012&&!A[v].kn)a[0]=V.muzzle().applyQuaternion(cam.quaternion).add(cam.position)}if(n==='shell')a[0]=V.port().add(cam.position);fx[n](...a);return}
+  if(e.k==='F'){if(quiet&&n!=='wall')return;if(v){if(n==='flashMe'||n==='shell')return;if(n==='flashFoe'&&i===v){fx.lit(a[0],a[1]);return}if(n==='tracer'&&i===v&&a[2]>.012&&!A[v].kn)a[0]=V.muzzle().applyQuaternion(cam.quaternion).add(cam.position)}if(n==='shell')a[0]=V.port().add(cam.position);fx[n](...a);return}
   if(e.k==='S'){const own={shot:1,reload:1,draw:0,swing:1,knife:1,step:0,land:0,throwIt:0},p=own[n],theirs=p!==undefined&&V3_(a[p]);
     // the sound of a shot says who fired it
-    if(n==='shot'&&theirs&&B[i]){B[i].kick=1;if(v===i&&!quiet){V.fire(null);if(!A[i].G.quiet)fx.flashMe()}}
+    if(n==='shot'&&theirs&&B[i]){B[i].kick=1;if(v===i&&!quiet){V.fire(null);if(!A[i].G.quiet)fx.flashMe(undefined,Fan.tint(A[i].g,'me'))}}
     if(quiet)return;SFX.who=e.w;
     if(v){if(['dry','hit','kill','hurt','zoom','pin','sizzle','cut'].includes(n))return;if(n==='hush'){SFX.hush(a[0]===wOf(v)?0:a[0]===0?wOf(v):a[0]);return}if(p!==undefined){if(theirs&&i===v)a[p]=undefined;else if(!theirs){if(n==='draw')return;a[p]=chestOf(0);SFX.who=wOf(v);if(n==='step')a[1]=1.15}}}
     if(n==='hurt')hurtA=Math.min(1,hurtA+.55);SFX[n]&&SFX[n](...a)}}
@@ -136,19 +136,19 @@ function run2(dt){if(want!==null){const t=want;want=null;seek(t);dt=0}let d=play
 const word=()=>view1?(c.names[view1-1]||'Opponent')+"'s view":'Your view';
 function btns(){$('#rept').textContent=c.ti;$('#repp').textContent=play?'Pause':(want??pt)>=c.e-.01?'Play again':'Play';$('#repv').textContent=word();$('#repx').textContent='Speed '+['1','½','¼'][SPEED.indexOf(sp)];const L=list(),i=L.indexOf(c);$('#repb').disabled=i<=0||!!vid;$('#repf').disabled=i>=L.length-1||!!vid;$('#repb').hidden=$('#repf').hidden=L.length<2;for(const q of['#reps','#repp','#repv','#repx'])$(q).disabled=!!vid;$('#repw').textContent=vid?'Cancel':'Save video';$('#repw').hidden=!canFilm()}
 function ui(){const n=list().length,a=$('#repe'),b=$('#repm');a.hidden=b.hidden=!n;a.textContent=clips.length?n>1?'Watch clips ('+n+')':'Watch your clip':'Watch last round';b.textContent='Clips ('+n+')'}
-function paintFin(){if(B[0]){B[0].gu=view1?'foe':'me';B[0].gk=null;B[0].col.value.set(view1?S.enemy:'#35dbff')}const f=c.fin,v=view1?[f[2],f[3],f[0],f[1]]:f;FINU.kme.value=v[0];FINU.gme.value=v[1];FINU.kfoe.value=v[2];FINU.gfoe.value=v[3]}
+function paintFin(){if(B[0]){B[0].gu=view1?'foe':'me';B[0].gk=null;B[0].col.value.set(view1?S.enemy:'#35dbff')}const f=c.fin,v=view1?[f[2],f[3],f[0],f[1],f[5],f[4]]:f;FINU.kme.value=v[0];FINU.gme.value=v[1];FINU.kfoe.value=v[2];FINU.gfoe.value=v[3];Fan.owners.me.value=v[4]||0;Fan.owners.foe.value=v[5]||0}
 function load(n){c=n;view1=0;const L=c.map%100,rg=c.map>=100;if(G.mapK!==c.map)loadMap(L,rg);
   for(let i=0;i<4;i++){let any=false;for(let j=0;j<c.n&&!any;j++)any=!!has(j,i);if(!any){if(A[i])A[i].on=false;if(B[i]){B[i].root.visible=false;B[i].fall=null}if(!i||A[i])continue}
     if(!A[i])A[i]=new Actor();if(any&&!B[i]){B[i]=new Soldier();W.scene.add(B[i].root)}if(!B[i])continue;A[i].kcn=-1;A[i].ktr=i?c.ktr[i-1]??-1:-1;B[i].col.value.set(c.team&&i===3?'#35dbff':S.enemy)}
   foe=A[1]||A[0];foeS=B[1]||B[0];paintFin();shown='';want=c.s;play=true;air(true);$('#repn').textContent='';btns()}
 const live=()=>G.on&&G.st!=='end';
 function open(){const L=list();if(!L.length||on||live()||!V)return;SFX.init();if(!$('#kit').hidden)kit(false);
-  old={foe,foeS,who:SFX.who,map:G.mapK,burst:fires&&fires.onBurst,fin:[FINU.kme.value,FINU.gme.value,FINU.kfoe.value,FINU.gfoe.value],hid:[...new Set([foeS,...DM.all.map(q=>q.s),...DOWN.body?[DOWN.body]:[]])].map(s=>[s,s.root.visible]),v:me.v.clone()};
+  old={foe,foeS,who:SFX.who,map:G.mapK,burst:fires&&fires.onBurst,fin:[FINU.kme.value,FINU.gme.value,FINU.kfoe.value,FINU.gfoe.value,Fan.owners.foe.value],hid:[...new Set([foeS,...DM.all.map(q=>q.s),...DOWN.body?[DOWN.body]:[]])].map(s=>[s,s.root.visible]),v:me.v.clone()};
   for(const[s]of old.hid)s.root.visible=false;if(fires)fires.onBurst=null;TRL.off();on=true;sp=1;document.body.classList.add('rep');$('#rep').hidden=false;load(last&&L.includes(last)?last:L[L.length-1]);$('#repp').focus()}
 // g: a new match is about to clear everything anyway
 function close(g){if(!on)return;if(vid)vid.end(false);stopSound();on=false;play=false;want=null;air(true);
   fires&&fires.wipe();GAD.wipe();fx.wipe();fx.calm();ju.wipe();kfx&&kfx.wipe();Crowd.reset();$('#feed').replaceChildren();TRL.off();for(const s of B)if(s){s.root.visible=false;s.fall=null}for(const a of A)if(a)a.on=false;
-  foe=old.foe;foeS=old.foeS;SFX.who=old.who;for(const[s,v]of old.hid)s.root.visible=v;if(fires)fires.onBurst=old.burst;[FINU.kme.value,FINU.gme.value,FINU.kfoe.value,FINU.gfoe.value]=old.fin;me.v.copy(old.v);if(G.mapK!==old.map)loadMap(old.map%100,old.map>=100);old=c=null;
+  foe=old.foe;foeS=old.foeS;SFX.who=old.who;for(const[s,v]of old.hid)s.root.visible=v;if(fires)fires.onBurst=old.burst;[FINU.kme.value,FINU.gme.value,FINU.kfoe.value,FINU.gfoe.value,Fan.owners.foe.value]=old.fin;me.v.copy(old.v);if(G.mapK!==old.map)loadMap(old.map%100,old.map>=100);old=c=null;
   mk=hurtA=0;V.name=null;V.held=V.lookHold=false;$('#scope').hidden=true;DOWN.tint(0,0);for(const k in T)delete T[k];/* what the health and ammo last showed is not true any more */document.body.classList.remove('rep');$('#rep').hidden=true;X.clearRect(0,0,X.canvas.width,X.canvas.height);
   if(!g){if(G.on)$('#repe').focus();else{stage();$('#repm').focus()}}ui()}
 const next1=d=>{const L=list(),n=L[L.indexOf(c)+d];if(n&&!vid)load(n)};
