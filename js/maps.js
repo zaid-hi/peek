@@ -71,8 +71,8 @@ MAPS.slice(12).forEach((M,i)=>M.of=i+9)}
 const arenaPair=(duel,big)=>{MAPS.push(duel,{...big,of:MAPS.length})};
 // Underpass: a yard with a road bridge across the middle, open sun at both ends and shade between the piers. Nobody gets up on the deck: its top is higher than a jump from anything here,
 // and higher than a grapple or a teleport may go (GSET.grap.top). span: the bridge for an arena W wide and d deep, piers at every x, z from the middle, a beam across their heads and a parapet along the edge.
-// hazard: stripes round the foot of each pier. deco: see World.fittings
-{const UNDER={name:'Underpass',sky:'sky0',sun:[.55,.7,.2],sunC:'#fff0d8',sunI:3.6,exp:.95,H:5.6,floor:'asphalt_04',fs:.3,paint:{c1:'#bdbab2',c2:'#5b6670',band:1.15,wear:.7},deco:'road',hazard:1},
+// hazard: stripes round the foot of each pier. deco: see World.fittings. lid: as high as feet may go, so that a rocket jump cannot end on the deck (GAD.actor in js/gadget.js)
+{const UNDER={name:'Underpass',sky:'sky0',sun:[.55,.7,.2],sunC:'#fff0d8',sunI:3.6,exp:.95,H:5.6,floor:'asphalt_04',fs:.3,paint:{c1:'#bdbab2',c2:'#5b6670',band:1.15,wear:.7},deco:'road',hazard:1,lid:5},
  span=(W,d,z,X)=>[...X.map(x=>[x,z,1.1,1.1,4.1,'pier']),[0,z,W+1,1.3,.5,'slab',4.1],[0,d/2-.18,W+1,.36,.9,'slab',5.7]];
 arenaPair(
  {...UNDER,W:20,L:30,spawn:[3.5,13.6],pose:[-1.2,9.4],
