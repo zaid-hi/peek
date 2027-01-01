@@ -35,9 +35,9 @@ var Load=(()=>{const P=typeof PARTS==='undefined'?null:PARTS,Q=new URLSearchPara
   // the rest, in this order. q: true while a match online should not be disturbed
   rest(L,q){busy=q;open=true;pump();if(!P||navigator.connection&&navigator.connection.saveData)return;for(const p of new Set([...L,...Object.keys(P)]))if(!T.here(p))T.get(p,0)},pump};
  if(!P){T.map=0;T.first=T.guns=[];T.count=0;return T}
- // the first ones: from what this player has saved, or from the invite link (its arena is in it)
+ // the first ones: from what this player has saved, or from the invite or clip link (its arena is in it)
  let S={},old=false;try{const s=localStorage.getItem('peek');old=!!s;S=JSON.parse(s)||{}}catch(e){}
- const m=Q.get('join')&&Q.get('m')||S.map;T.map=A[+m]?+m:0;T.guns=[at[S.prim+'.glb']?S.prim:'ak',at[S.sec+'.glb']?S.sec:'usp'];if(S.mode==='snipe'&&!/awp|scout/.test(T.guns[0]))T.guns.push('awp');
+ const h=/^#clip=\d+\.(\d+)\./.exec(location.hash),m=h?h[1]%100:Q.get('join')&&Q.get('m')||S.map;T.map=A[+m]?+m:0;T.guns=[at[S.prim+'.glb']?S.prim:'ak',at[S.sec+'.glb']?S.sec:'usp'];if(S.mode==='snipe'&&!/awp|scout/.test(T.guns[0]))T.guns.push('awp');
  if(all)T.guns=Object.keys(P).filter(p=>p.startsWith('g_')).map(p=>p.slice(2));T.knives=all?Object.keys(P).filter(p=>p.startsWith('k_')).map(p=>p.slice(2)):P['k_'+S.knife]?[S.knife]:[];
  T.first=[...new Set(all?Object.keys(P):['soldier','snd',...T.guns.map(g=>'g_'+g),...T.parts(T.map),...T.knives.map(k=>'k_'+k),...(old?['fine']:[])])];T.count=T.first.reduce((n,p)=>n+keys[p].filter(k=>!k.endsWith('.snd')).length,0);
  if(window.LOADP&&LOADP.more)LOADP.more(Object.fromEntries(T.first.map(p=>['data/p/'+p+'.js',P[p][1]])));
