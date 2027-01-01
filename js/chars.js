@@ -44,7 +44,7 @@ const CHARS=[
  {"id":32,"k":"male_adult_06","n":"Red sweater","src":"Adults/Male_Adult_06","t":0.17},
  {"id":33,"k":"male_adult_12","n":"Denim jacket","src":"Adults/Male_Adult_12","t":0.23},
  {"id":34,"k":"male_adult_13","n":"Argyle","src":"Adults/Male_Adult_13","t":0.23},
- {"id":35,"k":"male_adult_17","n":"Windbreaker","src":"Adults/Male_Adult_17","t":0.22},
+ {"id":35,"k":"male_adult_17","n":"Rain jacket","src":"Adults/Male_Adult_17","t":0.22},
  {"id":36,"k":"male_adult_18","n":"Hood up","src":"Adults/Male_Adult_18","t":0.22},
  {"id":37,"k":"medical_female_02","n":"Doctor","src":"Professions/Medical_Female_02","t":0.25},
  {"id":38,"k":"medical_female_03","n":"Paramedic","src":"Professions/Medical_Female_03","t":0.30},
@@ -61,7 +61,7 @@ const CHARS=[
  {"id":49,"k":"security_male_01","n":"Night watch","src":"Professions/Security_Male_01","t":0.21},
  {"id":50,"k":"sports_male_02","n":"Footballer","src":"Professions/Sports_Male_02","t":0.24},
  {"id":51,"k":"sports_male_04","n":"Runner","src":"Professions/Sports_Male_04","t":0.27},
- {"id":52,"k":"wood_male_01","n":"Woodworker","src":"Professions/Wood_Male_01","t":0.25}
+ {"id":52,"k":"wood_male_01","n":"Carpenter","src":"Professions/Wood_Male_01","t":0.25}
 ];
 // The Character page: its groups, and in each the best-looking first. By number. One that is in no group comes last, under More.
 const CHAR_MENU=[
