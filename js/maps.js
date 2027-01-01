@@ -93,7 +93,7 @@ const flight=(cx,cz,across,run,dir,from,to,n)=>{const o=[],r=run/n;for(let i=0;i
 {const TERR={name:'Terraces',sky:'sky0',sun:[.42,.8,.36],sunC:'#fff0d8',sunI:3.5,exp:.92,floor:'rock_tile_floor',fs:.36,paint:{c1:'#e6d8bf',c2:'#b2654f',band:1.15,wear:.5},dk:.8,dk2:1.6,deck:'concrete_pavers_02',ds:.32,sideWall:1,lips:1};
 arenaPair(
  {...TERR,W:18,L:28,spawn:[.5,12.4],pose:[4.6,4.4],
-  mid:[[0,0,6,7,.8,'deck'],[0,0,3.4,.55,2.1,'pwall',.8]],
+  mid:[[0,0,6,7,.8,'deck'],[0,0,3.4,.55,2.5,'pwall',.8]],
   half:[[0,10.5,6,7,.8,'deck'],[-6,8.5,6,11,1.6,'deck'],
    ...flight(-2.52,8.2,2.4,.96,'w',.8,1.6,3),...flight(3.48,9,2.4,.96,'w',0,.8,3),...flight(-1.4,6.52,2.4,.96,'n',0,.8,3),...flight(1.4,3.98,2.4,.96,'s',0,.8,3),...flight(3.48,-1.4,2.4,.96,'w',0,.8,3),...flight(-4.7,1.88,2.6,2.24,'n',0,1.6,7),
    [-7.6,3.22,2.8,.4,1,'pwall',1.6],[-3.22,11.7,.4,4.2,1,'pwall',1.6],[-3.22,5.1,.4,3.8,1,'pwall',1.6],[1.6,7.22,2.6,.4,1,'pwall',.8],[2.8,12.4,.4,3,1,'pwall',.8],[6.9,3.2,2.4,.5,2.4,'pwall'],
