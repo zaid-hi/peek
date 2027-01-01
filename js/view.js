@@ -35,7 +35,7 @@ class View{
   stance(){const long=this.cur&&!this.kn&&GUNS[this.name].c!=='pistol',f=eul(0,PI,0),o={L:{},R:{}};this.root.quaternion.identity();this.root.updateMatrixWorld(true);o.pel=new V3(0,-.72,.1);o.qp=f.clone();o.qc=this.qc=f.clone().multiply(eul(.1,long?-.6:this.kn?.1:0,0));o.qh=f.clone();o.eye=new V3(this.cur&&!this.kn?spot(this.name,0).x-spot(this.name,1).x:0,.01,-.09);
     for(const s of'LR'){o[s].hand=new V3(s==='R'?.2:-.2,-.4,-.3);o[s].elbow=new V3(s==='R'?.8:-.55,-1,.2)}this.rig.pose(o)}
   // two moves of each kind; never the same one three times running. A third one is the rare one
-  pick(a){if(a.length>2&&Math.random()<.12)return a[2];this.li=this.li===undefined?0:Math.random()<.68?1-this.li:this.li;return a[this.li]}
+  pick(a){if(REP.on)return REP.pick(a);if(a.length>2&&Math.random()<.12)return a[2];this.li=this.li===undefined?0:Math.random()<.68?1-this.li:this.li;return a[this.li]}
   show(k){for(const n in this.k)this.k[n].visible=n===k;for(const n in this.gh)for(const g of this.gh[n]){g.visible=false;g.removeFromParent()}this.cur=this.k[k];this.name=k;this.kn=CLIPS[k]||null;this.stance();this.shT=0;this.lookT=9;this.tr.visible=false;this.kt=9;this.ej=0;this.kc.fill(0);{const u=this.punch;u.p=u.y=u.r=u.z=0}this.heat=0;this.si.x=this.si.v=0;if(this.kn){this.clip=null;this.ot=9;this.play(this.pick(this.kn.draw),0)}}
   // f: how quickly the old motion dies away. The hand keeps its speed and flows into the new move, so mashing keys never makes it jump
   play(c,f=.1){const p=this.p,o=this.o0,v=this.v0,n=this.n2;this.clip=c;this.ct=0;this.ei=0;if(!f){this.ot=9;return}
@@ -57,7 +57,10 @@ class View{
     const sn=GUNS[this.name].c==='sniper',f=Math.exp(-A.c[4]*Math.max(0,t-this.kh));
     for(let i=0;i<9;i++)c[i]=i>4?sn?lerp(s[i],p[i],g)*(t<.009?1:v):p[i]*f:lerp(s[i],p[i],e)*(u<1?1:i?r:b)}
     const P=this.punch;P.p=c[5];P.y=c[6];P.r=c[7];P.z=c[8]}
-  update(a,dt,mx,my,k=1){const want=a.kn===2&&a.gad?'g_'+a.gad:a.kn===2&&CLIPS.mol?'mol':a.kn?a.kk:a.g;if(this.name!==want)this.show(want);const G=this.cur;this.t+=dt;this.shT+=dt;this.recoil(dt);this.heat=Math.max(0,this.heat-dt*.55);this.root.quaternion.identity();
+  want(a){return a.kn===2&&a.gad?'g_'+a.gad:a.kn===2&&CLIPS.mol?'mol':a.kn?a.kk:a.g}
+  // which of the moves of its kind is going on: 1, 2, 3, or 0 for none. Clips keep it
+  get move(){const c=this.kn?this.clip:this.gi&&this.gi.on&&this.gi.k===this.name?this.gi.c:null;if(!c)return 0;for(const L of this.kn?[this.kn.draw,this.kn.look]:[GINS[this.name]||[]]){const i=L.indexOf(c);if(i>=0&&i<3)return i+1}return 0}
+  update(a,dt,mx,my,k=1){const want=this.want(a);if(this.name!==want)this.show(want);const G=this.cur;this.t+=dt;this.shT+=dt;this.recoil(dt);this.heat=Math.max(0,this.heat-dt*.55);this.root.quaternion.identity();
     // everything that makes the weapon feel carried: mouse drag, strafe lean, run bob, jump and landing
     const sx=this.sx.to(clamp(-mx*.00024,-.034,.034),dt),sy=this.sy.to(clamp(my*.00024,-.03,.03),dt),c=Math.cos(a.yaw),s=Math.sin(a.yaw),lat=a.v.x*c-a.v.z*s,fwd=-a.v.x*s-a.v.z*c,ln=this.ln.to(clamp(lat/6,-1,1),dt),fb=this.fb.to(clamp(fwd/6,-1,1),dt),jy=this.jy.to(a.ground?0:clamp(-a.v.y*.0045,-.03,.035),dt);
     this.bw+=((a.ground?clamp(a.speed/5.5,0,1):0)-this.bw)*(1-Math.exp(-dt*9));const ph=lerp(a.pstep,a.step,k)*PI/1.85,b=this.bw*(+S.cm?1:.25),cr=ease(a.cr),bx=Math.sin(ph)*b,by=Math.cos(ph*2)*b,br=Math.sin(this.t*1.5);
