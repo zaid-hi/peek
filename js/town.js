@@ -89,13 +89,17 @@ const Town={
   // chain link: one mesh of wire repeated
   m.mesh=Skin.plain(new THREE.MeshStandardMaterial({map:pic(64,64,x=>{x.strokeStyle='#8b8a86';x.lineWidth=5;x.beginPath();x.moveTo(-8,-8);x.lineTo(72,72);x.moveTo(72,-8);x.lineTo(-8,72);x.stroke()}),transparent:true,side:2,roughness:.6,depthWrite:false}),.1);
   m.sign=Skin.plain(new THREE.MeshStandardMaterial({map:pic(512,512,x=>{x.strokeStyle=x.fillStyle='#e9dfcc';x.lineWidth=30;x.beginPath();x.arc(256,256,232,0,TAU);x.stroke();x.fillRect(142,116,52,280);x.fillRect(318,116,52,280);x.fillRect(170,232,172,50);x.globalCompositeOperation='destination-out';for(let i=0;i<900;i++){x.globalAlpha=Math.random()*.7;x.fillRect(Math.random()*512,Math.random()*512,Math.random()*9,Math.random()*5)}},0),transparent:true,roughness:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),.3)},
+ // a stone lip along the top edge of every raised floor, left out where the arena wall hides it
+ lips(T,M){const w=.16,o=.03,S=(p,q)=>T.block('trim',p,q,{s:.5},0,'u');for(const b of T.box)if(b.k==='deck'){const[x0,,z0]=b.a,[x1,y,z1]=b.b,lo=y-.06,hi=y+.01;
+   if(z1<M.L/2-.01)S([x0-o,lo,z1-w],[x1+o,hi,z1+o]);if(z0>-M.L/2+.01)S([x0-o,lo,z0-o],[x1+o,hi,z0+w]);if(x1<M.W/2-.01)S([x1-w,lo,z0-o],[x1+o,hi,z1+o]);if(x0>-M.W/2+.01)S([x0-o,lo,z0-o],[x0+w,hi,z1+o])}},
  // things only the newer arenas have. True if it drew one
  odd(T,b,M){const{a,b:e,k}=b,w=e[0]-a[0],h=e[1]-a[1],d=e[2]-a[2],cx=(a[0]+e[0])/2,cz=(a[2]+e[2])/2,B=(m,p,q,s=.5,f=0,skip='')=>T.block(m,p,q,{s},f,skip);
   if(k==='deck'){// sides that another deck or the wall hides are left out
-   const hid=(x,z)=>Math.abs(x)>M.W/2||Math.abs(z)>M.L/2||T.box.some(q=>q!==b&&q.k==='deck'&&x>q.a[0]&&x<q.b[0]&&z>q.a[2]&&z<q.b[2]),all=f=>[.03,.25,.5,.75,.97].every(f);let skip='tu';
+   const hid=(x,z)=>Math.abs(x)>M.W/2||Math.abs(z)>M.L/2||T.box.some(q=>q!==b&&q.k==='deck'&&q.b[1]>=e[1]&&x>q.a[0]&&x<q.b[0]&&z>q.a[2]&&z<q.b[2]),all=f=>[.03,.25,.5,.75,.97].every(f);let skip='tu';
    if(all(t=>hid(a[0]+w*t,e[2]+.05)))skip+='f';if(all(t=>hid(a[0]+w*t,a[2]-.05)))skip+='b';if(all(t=>hid(e[0]+.05,a[2]+d*t)))skip+='r';if(all(t=>hid(a[0]-.05,a[2]+d*t)))skip+='l';
    B(M.side||'cap',a,e,.5,0,skip);T.face(M.deck,[a[0],e[1],e[2]],[w,0,0],[0,0,-d],[0,1,0],{s:M.ds});if(!M.side)B('trim',[a[0]-.03,e[1]-.1,a[2]-.03],[e[0]+.03,e[1]-.012,e[2]+.03]);return true}
   if(k==='step'){B(M.side||'cap',a,e,.5,0,'t');B('trim',[a[0]-.015,e[1]-.05,a[2]-.015],[e[0]+.015,e[1]+.002,e[2]+.015]);return true}
+  if(k==='pwall'){T.block(M.wall,a,e,{s:.4},0,'u');const o=.04;T.block('cap',[a[0]-o,e[1],a[2]-o],[e[0]+o,e[1]+.08,e[2]+o],{s:.5},0);return true}
   if(k==='net'){const lx=w>d,l=lx?w:d,n=Math.round(l/2.2),x=lx?a[0]:cx-Math.sign(cx)*.2,z=lx?cz-Math.sign(cz)*.2:a[2],P=t=>lx?[x+t,z]:[x,z+t],top=3.3;
    T.face('mesh',[P(0)[0],a[1],P(0)[1]],lx?[l,0,0]:[0,0,l],[0,top-a[1],0],lx?[0,0,-Math.sign(cz)]:[-Math.sign(cx),0,0],{s:9},2);
    for(let i=0;i<=n;i++){const[u,v]=P(l*i/n);T.pipe([[u,a[1]-.05,v],[u,top+.05,v]],.026,'zinc',FAR,7)}for(const y of[a[1]+.1,top])T.pipe([[...P(0).slice(0,1),y,P(0)[1]],[P(l)[0],y,P(l)[1]]],.02,'zinc',FAR,6);return true}

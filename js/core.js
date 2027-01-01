@@ -18,7 +18,7 @@ try{const o=localStorage.getItem('peek');if(o&&!/"xv"/.test(o))S.cg=clamp(Math.r
 // nothing saved yet: a first visit. A browser that cannot save gets the usual menu
 const NEW=(()=>{try{return!localStorage.getItem('peek')}catch(e){return false}})();
 if(MOB)S.q=0;
-if(!['own','pistol','snipe','mix'].includes(S.mode))S.mode='own';if(![0,1,2,9,10,11].includes(+S.map))S.map=0;if(S.gm!=='dm')S.gm='duel';if(!['duel','ffa','team'].includes(S.hk))S.hk='duel';if(![10,20,30].includes(+S.dk))S.dk=20;
+if(!['own','pistol','snipe','mix'].includes(S.mode))S.mode='own';if(![0,1,2,9,10,11,15].includes(+S.map))S.map=0;if(S.gm!=='dm')S.gm='duel';if(!['duel','ffa','team'].includes(S.hk))S.hk='duel';if(![10,20,30].includes(+S.dk))S.dk=20;
 const save=()=>{try{localStorage.setItem('peek',JSON.stringify(S))}catch(e){}};
 const bytes=n=>{const s=atob(ASSETS[n]),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b};
 const mime=n=>'image/webp';
@@ -65,7 +65,7 @@ function cast(o,d,max=1e9){let best=max;hitInfo.b=null;
   hitInfo.d=best;return best}
 // height of the ground you can walk on: raised decks and their steps. r: half the width of a body
 const lift=(x,z,r=0)=>{let y=0;for(const b of BOX)if((b.k==='deck'||b.k==='step')&&b.b[1]>y&&x>b.a[0]-r&&x<b.b[0]+r&&z>b.a[2]-r&&z<b.b[2]+r)y=b.b[1];return y};
-// the arenas you can pick, as they are saved and sent to a friend. The deathmatch one is always three further on
-const ARENAS=[0,1,2,9,10,11],arena=m=>ARENAS.includes(+m)?+m:0;
+// the arenas you can pick, as they are saved and sent to a friend. The deathmatch one is three further on for the first six, and the very next one for those added since
+const ARENAS=[0,1,2,9,10,11,15],arena=m=>ARENAS.includes(+m)?+m:0,bigOf=m=>+m+(m<15?3:1);
 const _d=new V3();
 const clear=(a,b)=>{_d.subVectors(b,a);const l=_d.length();_d.multiplyScalar(1/l);return cast(a,_d,l)>=l-1e-3};
