@@ -66,12 +66,32 @@ MAPS.push(
   half:[[-9.6,8.4,6,6.2,8.4,'house'],[9.9,0,4.4,4.2,3.1,'plaster'],[1.5,9.4,2.44,6.06,2.6,'boxr'],[3.96,9.4,2.44,6.06,2.6,'boxb'],[3.96,9.4,2.44,6.06,2.6,'boxr',2.6],[10.6,8.8,3.6,3.8,3.1,'plaster'],[-3,15.8,4.6,2.6,3.1,'plaster'],[9.4,16.6,6.06,2.44,2.6,'plaster'],[-12.4,16.4,2.44,6.06,2.6,'boxb'],
    [-4.4,8.2,1.3,1.3,1.3,'crate'],[-5.2,3.6,1.55,.45,1.1,'barrier'],[14.6,4.4,1.3,1.3,1.3,'crate'],[14.6,4.4,1.05,1.05,1.05,'crate',1.3],[6.6,4,1.2,1.2,1.2,'crate'],[-7.6,17.4,1.3,1.3,1.3,'crate'],[2.6,18.4,1.55,.45,1.1,'barrier'],[14.8,12.4,.56,.56,.88,'barrel'],[14.4,13,.56,.56,.88,'barrel'],[-14.8,6,1.2,1.2,1.2,'crate'],[6.6,13.6,.56,.56,.88,'barrel']]});
 MAPS.slice(12).forEach((M,i)=>M.of=i+9)}
+// An arena added since those: its duel layout, then its deathmatch layout straight after it, with the same walls. Always both, always at the end: a place in MAPS is what
+// saved clips, links and friends' pages hold, so it can never change (Load.kin in js/load.js). The arena also needs its line in the list in js/load.js, a button in index.html and a picture
+const arenaPair=(duel,big)=>{MAPS.push(duel,{...big,of:MAPS.length})};
+// Underpass: a yard with a road bridge across the middle, open sun at both ends and shade between the piers. Nobody gets up on the deck: its top is higher than a jump from anything here,
+// and higher than a grapple or a teleport may go (GSET.grap.top). span: the bridge for an arena W wide and d deep, piers at every x, z from the middle, a beam across their heads and a parapet along the edge.
+// hazard: stripes round the foot of each pier. deco: see World.fittings
+{const UNDER={name:'Underpass',sky:'sky0',sun:[.55,.7,.2],sunC:'#fff0d8',sunI:3.6,exp:.95,H:5.6,floor:'asphalt_04',fs:.3,paint:{c1:'#bdbab2',c2:'#5b6670',band:1.15,wear:.7},deco:'road',hazard:1},
+ span=(W,d,z,X)=>[...X.map(x=>[x,z,1.1,1.1,4.1,'pier']),[0,z,W+1,1.3,.5,'slab',4.1],[0,d/2-.18,W+1,.36,.9,'slab',5.7]];
+arenaPair(
+ {...UNDER,W:20,L:30,spawn:[3.5,13.6],pose:[-1.2,9.4],
+  mid:[[0,0,1.55,.45,1.1,'barrier'],[0,0,21,11,1.1,'slab',4.6]],
+  half:[...span(20,11,3.4,[-7.2,-2.4,2.4,7.2]),
+   [-4.8,.7,1.3,1.3,1.3,'crate'],[4.7,1.7,1.55,.45,1.1,'barrier'],[-.9,2.4,.56,.56,.88,'barrel'],[7.6,.5,1.24,.52,.46,'mcrate'],[7.6,.5,1.24,.52,.46,'mcrate',.46],
+   [2.6,9,3.6,.5,2.4,'pwall'],[-5.8,10.4,2.44,6.06,2.6,'boxb'],[6.3,7.6,1.3,1.3,1.3,'crate'],[6.35,7.65,1.05,1.05,1.05,'crate',1.3],[7.2,11.4,1.55,.45,1.1,'barrier'],[-1.6,11.9,1.24,.52,.46,'mcrate'],[8.7,9.4,.56,.56,.88,'barrel'],[-8.7,6.4,.56,.56,.88,'barrel'],[-2.6,6.9,1.55,.45,1.1,'barrier']]},
+ {...UNDER,W:32,L:44,spawn:[4,20.4],
+  mid:[[0,0,1.55,.45,1.1,'barrier'],[0,0,33,13,1.1,'slab',4.6]],
+  half:[...span(32,13,4.2,[-12,-7.2,-2.4,2.4,7.2,12]),
+   [-9.6,0,2.44,6.06,2.6,'boxr'],[-4.8,.8,1.3,1.3,1.3,'crate'],[4.7,1.9,1.55,.45,1.1,'barrier'],[-.9,2.7,.56,.56,.88,'barrel'],[13.6,.6,1.24,.52,.46,'mcrate'],[13.6,.6,1.24,.52,.46,'mcrate',.46],[5.4,5.6,1.2,1.2,1.2,'crate'],[-14.6,3,.56,.56,.88,'barrel'],
+   [-10,15,6,7,8.2,'house'],[5.6,12.2,2.44,6.06,2.6,'boxb'],[-1.6,10,4,.5,2.4,'pwall'],[11.6,16.4,.5,5,2.4,'pwall'],[10.2,8.6,1.3,1.3,1.3,'crate'],[10.25,8.65,1.05,1.05,1.05,'crate',1.3],
+   [1.8,16.6,1.55,.45,1.1,'barrier'],[-4.6,7.8,1.55,.45,1.1,'barrier'],[-3.2,19.6,1.24,.52,.46,'mcrate'],[14.9,10.8,.56,.56,.88,'barrel'],[-14.9,8.4,.56,.56,.88,'barrel'],[14.2,20.2,1.3,1.3,1.3,'crate'],[-1,14.4,1.2,1.2,1.2,'crate'],[-5.4,20.6,1.55,.45,1.1,'barrier']]})}
 // Terraces: paved terraces on three levels joined by stairs, with low painted walls along their edges. dk2: how high the upper terrace is, pwall: a painted wall with a stone cap, any height,
 // sideWall: the sides of raised floors and stairs are painted like the walls, lips: a stone lip along the top edge of every raised floor
 // a flight of stairs as step boxes. cx, cz: its middle, across: its width, run: its length, dir: the way it climbs (n: towards +z, s, e: towards +x, w), from and to: the heights it joins, n: steps
 const flight=(cx,cz,across,run,dir,from,to,n)=>{const o=[],r=run/n;for(let i=0;i<n;i++){const h=+(from+(to-from)*(i+1)/(n+1)).toFixed(3),t=(i+.5)/n-.5,al=(dir==='n'||dir==='e'?t:-t)*run;o.push(dir==='n'||dir==='s'?[cx,+(cz+al).toFixed(3),across,r,+(h-from).toFixed(3),'step',from]:[+(cx+al).toFixed(3),cz,r,across,+(h-from).toFixed(3),'step',from])}return o};
 {const TERR={name:'Terraces',sky:'sky0',sun:[.42,.8,.36],sunC:'#fff0d8',sunI:3.5,exp:.92,floor:'rock_tile_floor',fs:.36,paint:{c1:'#e6d8bf',c2:'#b2654f',band:1.15,wear:.5},dk:.8,dk2:1.6,deck:'concrete_pavers_02',ds:.32,sideWall:1,lips:1};
-MAPS.push(
+arenaPair(
  {...TERR,W:18,L:28,spawn:[.5,12.4],pose:[4.6,4.4],
   mid:[[0,0,6,7,.8,'deck'],[0,0,3.4,.55,2.1,'pwall',.8]],
   half:[[0,10.5,6,7,.8,'deck'],[-6,8.5,6,11,1.6,'deck'],
@@ -80,7 +100,7 @@ MAPS.push(
    [-7.5,11.6,1.3,1.3,1.3,'crate',1.6],[-6.9,7.1,2.2,.8,.95,'planter',1.6],[-.4,13.5,2.2,.8,.95,'planter',.8],[-1.7,10.3,1.2,1.2,1.2,'crate',.8],[-8.5,4.9,.8,2.2,.95,'planter',1.6],
    [5.6,6.8,1.55,.45,1.1,'barrier'],[8.3,10.2,.56,.56,.88,'barrel'],[8.3,10.9,.56,.56,.88,'barrel'],[5.2,12.6,1.3,1.3,1.3,'crate'],[8,.6,1.24,.52,.46,'mcrate'],[-2.3,2.9,1.2,.8,.95,'planter',.8],[-1.9,5,.56,.56,.88,'barrel'],[7.9,5.6,.8,2.2,.95,'planter']]},
  // deathmatch: a high terrace in two corners with a lower one beside it, a house in the other two, a stepped platform in the middle and a raised walk along each side
- {...TERR,W:32,L:44,spawn:[3,20],of:15,
+ {...TERR,W:32,L:44,spawn:[3,20],
   mid:[[0,0,10,9,.8,'deck'],[0,0,3.6,3.2,1.6,'deck'],[0,0,2.6,.45,1,'pwall',1.6]],
   half:[[-11.5,15.5,9,13,1.6,'deck'],[-3,18,8,8,.8,'deck'],[-14.25,-1,3.5,8,.8,'deck'],
    ...flight(-6.52,17,2.6,.96,'w',.8,1.6,3),...flight(-3,13.52,2.6,.96,'n',0,.8,3),...flight(1.48,19,2.6,.96,'w',0,.8,3),...flight(-13,7.88,2.8,2.24,'n',0,1.6,7),...flight(-5.88,11,2.6,2.24,'w',0,1.6,7),
@@ -191,7 +211,7 @@ class World{
     this.bat={};this.rays=[];for(let k=0;k<32;k++){const y=1-(k+.5)/32,r=Math.sqrt(1-y*y),a=k*2.39996;this.rays.push([Math.cos(a)*r,y,Math.sin(a)*r])}const sc=this.sun.color;this.lit=[sc.r*M.sunI/Math.PI,sc.g*M.sunI/Math.PI,sc.b*M.sunI/Math.PI];
     for(const b of BOX)this.solid(b,M);if(M.roof)this.city(M);else this.dress(M);this.fittings(M);this.contact(M);
     for(const k in this.bat){const q=this.bat[k],h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));h.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));h.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));h.setAttribute('shade',new THREE.Float32BufferAttribute(q.s,4));h.setIndex(q.i);
-      const m=new THREE.Mesh(h,this.mt[M.mat&&M.mat[k]||k]);if(!this.mt[M.mat&&M.mat[k]||k])console.error('no surface',k);m.castShadow=k!==M.floor&&k!=='mesh'&&k!=='sign';m.receiveShadow=true;m.userData.own=1;m.matrixAutoUpdate=false;this.g.add(m)}
+      const m=new THREE.Mesh(h,this.mt[M.mat&&M.mat[k]||k]);if(!this.mt[M.mat&&M.mat[k]||k])console.error('no surface',k);m.castShadow=k!==M.floor&&k!=='mesh'&&k!=='sign'&&k!=='road';m.receiveShadow=true;m.userData.own=1;m.matrixAutoUpdate=false;this.g.add(m)}
     this.bat=this.seen=null}
   // light reaching one corner: how open the sky is, and sunlight bounced once off whatever else it sees
   shade(x,y,z,n){const N=n,f=Math.abs(N[1])>.9,u=_su.set(f?1:0,f?0:1,0).cross(_n.set(N[0],N[1],N[2])).normalize(),w=_sw.set(N[0],N[1],N[2]).cross(u),ox=x+N[0]*.02,oy=y+N[1]*.02,oz=z+N[2]*.02,d=_sd,L=this.lit,S=this.sd;let a=0,r0=0,g0=0,b0=0,W=0;
@@ -291,7 +311,11 @@ class World{
       for(const s of[1,-1]){I('trim',s>0?[X-.05,y-.09,-Z]:[-X-.34,y-.09,-Z],s>0?[X+.34,y+.012,Z]:[-X+.05,y+.012,Z]);I('trim',s>0?[-X-.34,y-.09,Z-.05]:[-X-.34,y-.09,-Z-.34],s>0?[X+.34,y+.012,Z+.34]:[X+.34,y+.012,-Z+.05]);
         // a ladder on each long side
         const x=s*(X-.02),z=s*(Z-1.3);for(const q of[-.24,.24])this.pipe([[x+s*.42,y,z+q],[x+s*.42,y+.62,z+q],[x-s*.1,y+.62,z+q],[x-s*.1,.25,z+q]],.02,'zinc',FAR,8);for(const h of[.35,.65,.95])this.pipe([[x-s*.1,h,z-.24],[x-s*.1,h,z+.24]],.018,'zinc',FAR,6)}
-      for(const f of[-.68,-.34,.34,.68])for(const s of[1,-1]){const x=f*X,z0=s>0?.6:-Z+1.6;this.face('pool2',[x-.13,.004,z0+Z-2.2],[.26,0,0],[0,0,-(Z-2.2)],[0,1,0],{s:.5},0)}}}
+      for(const f of[-.68,-.34,.34,.68])for(const s of[1,-1]){const x=f*X,z0=s>0?.6:-Z+1.6;this.face('pool2',[x-.13,.004,z0+Z-2.2],[.26,0,0],[0,0,-(Z-2.2)],[0,1,0],{s:.5},0)}}
+    // Underpass: the road under the bridge has a line along each row of piers and a broken one down the middle, and every bay between the piers has two strip lights under the deck
+    if(M.deco==='road'){const z=Math.max(...this.box.filter(b=>b.k==='pier').map(b=>b.a[2]))+.25,W=M.W,y=this.box.find(b=>b.k==='slab').a[1],w=.16,line=(x,z,l)=>this.face('road',[x,.004,z+w/2],[l,0,0],[0,0,-w],[0,1,0],{s:1},2);
+      for(const s of[1,-1])line(-W/2,s*z,W);for(let x=-W/2;x<W/2-.1;x+=2.4)line(x,0,Math.min(1.3,W/2-x));
+      for(let x=0;x<W/2-3;x+=4.8)for(const s of x?[1,-1]:[1])for(const q of[1,-1])this.block('glow',[s*x-.6,y-.08,q*(z-1.5)-.06],[s*x+.6,y,q*(z-1.5)+.06],{s:.5},2)}}
   poolParty({W,L}){
     // One batch for the pennants and striped rescue rings.
     const pos=[],rgb=[],colors=['#ff4765','#ffcf49','#15bbc3','#fff7dc'].map(v=>new THREE.Color(v));
