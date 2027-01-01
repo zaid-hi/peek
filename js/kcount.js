@@ -2,7 +2,7 @@
 // The number goes to a friend inside the finish number of the state (see finBits in main.js).
 const KCT={
  // where it sits: [forward, up, turn, size, half thickness], millimetres and radians, in the frame the knives are drawn in
- at:{mon:[3,146,0,1,2.6],sha:[0,112,0,1,6.6],wyr:[14,-93,.55,.8,3],red:[12,122,-.35,1,3.9],fau:[0,118.5,0,.9,4],hel:[0,101,0,.8,8.3],ecl:[-1,73,0,1,3.4],neb:[11.5,-76,.25,.85,2.6],vol:[0,73,0,.7,2.5],koi:[2,89,0,.85,2.8],twi:[4,130,-.4,.95,2.8],
+ at:{cyb:[0,78,0,.85,2],kuk:[4,75,0,.75,3],dam:[0,80,0,.85,3],ara:[6,78,0,.8,3],bal:[-5,76,0,.7,3],blk:[3,81,0,.8,4],cos:[0,86,0,.75,2],mon:[3,146,0,1,2.6],sha:[0,112,0,1,6.6],wyr:[14,-93,.55,.8,3],red:[12,122,-.35,1,3.9],fau:[0,118.5,0,.9,4],hel:[0,101,0,.8,8.3],ecl:[-1,73,0,1,3.4],neb:[11.5,-76,.25,.85,2.6],vol:[0,73,0,.7,2.5],koi:[2,89,0,.85,2.8],twi:[4,130,-.4,.95,2.8],
   dua:[6,-67,.25,.85,3],fly:[1,84,0,1,2.7],kar:[5,-64,.3,1,3],bay:[5.5,72,0,.85,3.2],m9b:[6.5,67,0,.95,3.5],flp:[0,101,.1,.8,2.6],sti:[0,77,0,.7,2.6],ske:[2,118,0,1,3.3],tal:[11,-73,.2,.85,2.4],hun:[7.5,77,0,.95,3.7]},
  // one picture of the number for each player: seven bars a digit, the dark ones just visible
  s:{},

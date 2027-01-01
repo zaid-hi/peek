@@ -3,7 +3,7 @@
 const ENG={
  // where it sits: [forward, up, turn, length, height], millimetres and radians, in the frame the knives are drawn in. Clear of the kill counter.
  // A last 1: the blade is too twisted to write on, so the letters go on a small name plate
- at:{mon:[0,105,0,54,8],sha:[0,143,0,34,7],wyr:[35,-113,.85,30,6.5],ovr:[1,112,0,48,8],red:[23.5,160,-.3,46,8],fau:[0,83,0,44,8],hel:[0,131,0,33,6.5,1],ecl:[9,110,-.3,40,8],neb:[21,-115,.5,34,6.5],vol:[0,106,0,44,6],koi:[-3,121,.22,38,7],twi:[7,93,-.1,42,6.5],
+ at:{cyb:[0,113,0,48,8],kuk:[40,107,-.86,26,6,1],dam:[0,116,0,44,7],ara:[10,113,0,34,6],bal:[-29,98,.9,20,5,1],blk:[2,121,0,48,7],cos:[-11,117,0,30,6],mon:[0,105,0,54,8],sha:[0,143,0,34,7],wyr:[35,-113,.85,30,6.5],ovr:[1,112,0,48,8],red:[23.5,160,-.3,46,8],fau:[0,83,0,44,8],hel:[0,131,0,33,6.5,1],ecl:[9,110,-.3,40,8],neb:[21,-115,.5,34,6.5],vol:[0,106,0,44,6],koi:[-3,121,.22,38,7],twi:[7,93,-.1,42,6.5],
   dua:[14,-92,.6,27,6.5],fly:[1,119,0,46,8],kar:[16,-92,.6,36,7.5],bay:[6.5,109,0,50,9],m9b:[7.5,107,0,52,9.5],flp:[-5,126,.3,30,6],sti:[2.2,108,0,42,6],ske:[5,84,0,42,7.5],tal:[16,-115,.75,31,6.5],hun:[3,122,0,56,9]},
  pale:['ovr','red','vol','koi'],foe:'',
  clean(v){return typeof v==='string'?[...v.slice(0,60).replace(/[^\p{L}\p{N} ._'-]/gu,'').trim()].slice(0,10).join(''):''},

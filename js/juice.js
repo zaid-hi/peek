@@ -135,14 +135,14 @@ const BLOOD_FS=`uniform sampler2D uT;uniform vec3 fc;varying vec2 vU,vT;varying 
 // white side-on pictures of every weapon, drawn once from the real models
 const ICON={};
 function icons(R,L=[...Object.keys(HOLD),...Object.keys(CLIPS)].filter(k=>Kit.here(k))){const W=300,H=100,rt=new THREE.WebGLRenderTarget(W,H,{samples:4}),sc=new THREE.Scene(),m=new THREE.MeshBasicMaterial({color:'#fff'}),cam=new THREE.OrthographicCamera(-1,1,1,-1,-3,3),px=new Uint8Array(W*H*4),c=document.createElement('canvas'),x=c.getContext('2d'),bg=R.getClearAlpha();c.width=W;c.height=H;R.setClearAlpha(0);
-  for(const k of L){const g=Kit.gun(k,'foe');if(g.userData.wick)g.userData.wick.removeFromParent();g.traverse(o=>{if(o.isMesh)o.material=m});const w=new THREE.Group();w.add(g);if(!HOLD[k])g.rotation.x=-PI/2;sc.add(w);sc.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g),y=(b.max.y+b.min.y)/2,z=(b.max.z+b.min.z)/2,s=Math.max((b.max.z-b.min.z)/W,(b.max.y-b.min.y)/H)*.53;cam.left=-W*s;cam.right=W*s;cam.top=H*s;cam.bottom=-H*s;cam.position.set(1,y,z);cam.lookAt(0,y,z);cam.updateProjectionMatrix();
+  for(const k of L){const g=Kit.gun(k,'foe');Fan.bare(g);if(g.userData.wick)g.userData.wick.removeFromParent();g.traverse(o=>{if(o.isMesh)o.material=m});const w=new THREE.Group();w.add(g);if(!HOLD[k])g.rotation.x=-PI/2;sc.add(w);sc.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g),y=(b.max.y+b.min.y)/2,z=(b.max.z+b.min.z)/2,s=Math.max((b.max.z-b.min.z)/W,(b.max.y-b.min.y)/H)*.53;cam.left=-W*s;cam.right=W*s;cam.top=H*s;cam.bottom=-H*s;cam.position.set(1,y,z);cam.lookAt(0,y,z);cam.updateProjectionMatrix();
     R.setRenderTarget(rt);R.clear();R.render(sc,cam);R.readRenderTargetPixels(rt,0,0,W,H,px);const d=x.createImageData(W,H);for(let r=0;r<H;r++)d.data.set(px.subarray((H-1-r)*W*4,(H-r)*W*4),r*W*4);x.putImageData(d,0,0);ICON[k]=c.toDataURL();sc.remove(w)}
   R.setRenderTarget(null);R.setClearAlpha(bg);rt.dispose();m.dispose()}
 // the same side view in full colour, with the player's own finish. The pictures are made ahead of time: one sheet per finish in data/pics, listed in data/pics.js.
 // Until a sheet is here the outline shows. If one is missing, or a weapon is not on it, the picture is drawn from the model instead
 const PIC={w:288,h:108,c:{},q:[],g:{},s:[],
   fin(k){return LUX[k]?+S.kglow:HOLD[k]?+S.gfin:+S.kfin},
-  key(k){return k+this.fin(k)},
+  key(k){const f=Fan.selected(k);return k+this.fin(k)+(f?'-'+f:'')},
   // fetch the sheet of one finish. ok: 0 on its way, 1 here, -1 not to be had
   sheet(f){if(this.s[f])return this.s[f];const i=new Image(),o=this.s[f]={i,ok:0,w:[]},end=v=>{o.ok=v;for(const e of o.w.splice(0))this.put(e)};if(typeof PICS==='undefined'){o.ok=-1;return o}i.src='data/pics/'+f+'.webp?v='+PICS.v;i.decode().then(()=>end(1),()=>end(-1));return o},
   mine(){for(const f of new Set([+S.gfin,+S.kfin,+S.kglow]))this.sheet(f)},
@@ -150,7 +150,7 @@ const PIC={w:288,h:108,c:{},q:[],g:{},s:[],
   el(k){const e=document.createElement('canvas');e.width=this.w;e.height=this.h;e.className='pic';e.dataset.k=k;this.put(e);return e},
   show(e,i,x,y){const c=e.getContext('2d');c.clearRect(0,0,this.w,this.h);c.drawImage(i,x,y,this.w,this.h,0,0,this.w,this.h);e.dataset.on=this.key(e.dataset.k)},
   put(e){const k=e.dataset.k,id=this.key(k);if(e.dataset.on===id)return;const o=this.sheet(this.fin(k)),n=typeof PICS==='undefined'?-1:PICS.k.indexOf(k);
-    if(o.ok===1&&n>=0)return this.show(e,o.i,n%PICS.cols*this.w,Math.floor(n/PICS.cols)*this.h);if(this.c[id])return this.show(e,this.c[id],0,0);
+    if(o.ok===1&&n>=0&&!Fan.selected(k))return this.show(e,o.i,n%PICS.cols*this.w,Math.floor(n/PICS.cols)*this.h);if(this.c[id])return this.show(e,this.c[id],0,0);
     if(!e.dataset.on&&!e.dataset.o&&ICON[k]){e.dataset.o=1;const i=new Image();i.onload=()=>{if(e.dataset.on)return;const c=e.getContext('2d');c.globalAlpha=.45;c.drawImage(i,0,(this.h-this.w/3)/2,this.w,this.w/3);c.globalAlpha=1};i.src=ICON[k]}
     if(o.ok===0){if(!o.w.includes(e))o.w.push(e)}else this.q.push(e)},
   // finish or effect colour changed: the old picture stays until the new one is here
@@ -160,7 +160,7 @@ const PIC={w:288,h:108,c:{},q:[],g:{},s:[],
     if(!this.rt){this.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4});this.out=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false});this.px=new Uint8Array(W*H*4);this.cam=new THREE.OrthographicCamera(-1,1,1,-1,.01,4);this.sc=new THREE.Scene();
       this.m=new THREE.ShaderMaterial({vertexShader:VS_FULL,fragmentShader:'varying vec2 u;uniform sampler2D t;void main(){vec4 q=texture2D(t,u);vec3 c=q.rgb/max(q.a,.004)*1.5;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.4545)),q.a);}',uniforms:{t:{value:this.rt.texture}},depthTest:false,depthWrite:false,toneMapped:false});const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.m);q.frustumCulled=false;this.sc.add(q)}
     const gun=!!HOLD[k],g=this.g[k]||(this.g[k]=Kit.gun(k,'pic')),w=new THREE.Group();if(g.userData.wick)g.userData.wick.removeFromParent();if(!gun)g.rotation.x=-PI/2;w.add(g);w.updateMatrixWorld(true);
-    FINU.gpic.value=+S.gfin;FINU.kpic.value=+S.kfin;if(LUX[k])luxPaint('pic',k,+S.kglow);
+    FINU.gpic.value=+S.gfin;FINU.kpic.value=+S.kfin;if(LUX[k])luxPaint('pic',k,+S.kglow);Fan.owners.pic.value=Fan.code();Fan.crests();
     const b=new THREE.Box3().setFromObject(g),o=b.getCenter(new V3());w.position.copy(o).negate();const s=Math.max((b.max.z-b.min.z)/W,(b.max.y-b.min.y)/H)*.54,cam=this.cam;cam.left=-W*s;cam.right=W*s;cam.top=H*s;cam.bottom=-H*s;cam.position.set(1.5,0,0);cam.lookAt(0,0,0);cam.updateProjectionMatrix();
     // in the scene of the hands, so it has the same light and needs no new shaders
     const hid=vs.children.filter(o=>!o.isLight&&o!==vsun.target&&o.visible),p=vsun.position.clone(),t=vsun.target.position.clone(),I=vsun.intensity,a=R.getClearAlpha(),old=R.getRenderTarget();for(const o of hid)o.visible=false;vsun.target.position.set(0,0,0);vsun.position.set(1.4,1.5,-.6);vsun.intensity=3;vs.add(w);vs.updateMatrixWorld(true);
