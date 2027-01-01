@@ -1,9 +1,10 @@
 // The small pictures on the Character page, taken from the game itself: it opens the game in a headless browser, puts each
-// body on the figure of the menu and saves what the game draws as data/chars/<key>.webp (160x200, a few KB each).
+// body on the figure of the menu and saves what the game draws as data/chars/<key>.webp (320x400, about 15 KB each: the cards are big now that there are few).
+// After making them again, raise CHAR_PIC in js/chars.js so that nobody keeps an old one.
 //   node tools/char_pics.cjs GAME_DIR [key…]        no key: every character that has none yet, ALL=1: every character
-//   PLAYWRIGHT=path of playwright-core (it is not part of the game), OUT=another folder, SIDE=angle the camera stands at
+//   PLAYWRIGHT=path of playwright-core (it is not part of the game), OUT=another folder, SIDE=angle the camera stands at, SIZE=another size, e.g. 160x200
 const path=require('path'),fs=require('fs');const{chromium}=require(process.env.PLAYWRIGHT||'playwright-core');
-const root=path.resolve(process.argv[2]||'.'),out=process.env.OUT||path.join(root,'data/chars'),W=160,H=200,K=3;
+const root=path.resolve(process.argv[2]||'.'),out=process.env.OUT||path.join(root,'data/chars'),[W,H]=(process.env.SIZE||'320x400').split('x').map(Number),K=480/W;
 const ARGS=['--allow-file-access-from-files','--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'];
 (async()=>{const b=await chromium.launch({args:ARGS});try{
   const c=await b.newContext({viewport:{width:W*K,height:H*K},deviceScaleFactor:1}),p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message.slice(0,300)));

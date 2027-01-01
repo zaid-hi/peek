@@ -1,8 +1,10 @@
 """Same hit areas for every character. The game builds hit areas from the joints alone (mkCaps in js/body.js), so a body whose joints at rest are the
 soldier's has the soldier's hit areas in every pose. This reads the soldier (data/models.js) and every character piece (data/p/c_*.js) and fails
 if a joint is anywhere else, if a bone is missing, if the joints hang together differently, or if a part has no picture. stamp.py runs it before every publish.
+Only the characters in the game are shipped: those on CHARS_ON in js/chars.js. All the others are kept on the branch characters-archive, and sync() here
+(stamp.py runs it first) fetches from there what the line asks for and takes out what it no longer names.
 Plain Python, no browser. Usage: check_chars.py GAME_DIR"""
-import sys,re,os,json,base64,zlib,struct,glob
+import sys,re,os,json,base64,zlib,struct,glob,subprocess
 TOL=1e-9   # metres: a millionth of a millimetre. Only rounding in the last digits of the sums is let through
 # the joints the game poses by and measures hit areas from. Everything else hangs on these
 MAIN=re.compile(r'^(Pelvis|Spine\d?|Neck|Head|[LR]_(Clavicle|UpperArm|Forearm|Hand|Thigh|Calf|Foot|Finger[0-4]))$')
@@ -67,6 +69,35 @@ def assets(path):return dict(re.findall(r"ASSETS\['([^']+)'\]=\"([^\"]*)\"",open
 def soldier_model(D):return packed(assets(D+'/data/models.js')['soldier.glb'])
 def soldier(D):return joints(soldier_model(D))
 def table(D):return json.loads(re.search(r'const CHARS=(\[.*?\]);',open(D+'/js/chars.js',encoding='utf8').read(),re.S)[1])
+def listed(D):
+    """the numbers of the characters in the game: the line CHARS_ON in js/chars.js"""
+    return json.loads(re.search(r'const CHARS_ON=(\[[^\]]*\]);',open(D+'/js/chars.js',encoding='utf8').read())[1])
+ARCHIVE=('origin/characters-archive','characters-archive')      # where every body and its card picture is kept, in the game or not
+def kept(D,path):
+    """a file as the archive branch has it, or None when it has none (or this folder is no git checkout)"""
+    for ref in ARCHIVE:
+        try:r=subprocess.run(['git','-C',D,'show',f'{ref}:./{path}'],capture_output=True)
+        except OSError:return None
+        if r.returncode==0:return r.stdout
+    return None
+def same(a,b):return a.replace(b'\r\n',b'\n')==b.replace(b'\r\n',b'\n')
+def sync(D):
+    """Makes the folder hold the bodies of CHARS_ON and no others. A character on the line whose body (data/p/c_<key>.js) or card picture (data/chars/<key>.webp)
+    is not here gets it from the archive branch. One that left the line is taken out, its body only if the archive has the very same one, so that nothing is lost."""
+    ON=set(listed(D));got=[];out=[]
+    for c in table(D):
+        if c['k']=='soldier' or c.get('off'):continue
+        for path in(f"data/p/c_{c['k']}.js",f"data/chars/{c['k']}.webp"):
+            f=f'{D}/{path}'
+            if c['id'] in ON:
+                if not os.path.exists(f):
+                    b=kept(D,path)
+                    if b is not None:open(f,'wb').write(b);got.append(path)
+            elif os.path.exists(f):
+                b=kept(D,path)
+                if b is not None and(path.endswith('.webp') or same(open(f,'rb').read(),b)):os.remove(f);out.append(path)
+    if got:print('brought in from the branch characters-archive:',' '.join(got))
+    if out:print('taken out, kept on the branch characters-archive:',' '.join(out))
 def hangs(j):
     """for every main joint the bone it hangs on; how every bone is stretched; and what sits above the bones and is stretched more one way than another"""
     up={};sc={};skew=[]
@@ -93,7 +124,11 @@ def off(J,ref):
             if d>worst[0]:worst=(d,k)
     return worst,miss
 def check(D,quiet=False):
-    sol=soldier_model(D);ref=joints(sol);T=table(D);bad=[];seen=set();ids=set();n=0;late=[];nopic=[];most=0
+    sol=soldier_model(D);ref=joints(sol);T=table(D);ON=listed(D);bad=[];seen=set();ids=set();n=0;late=[];nopic=[];most=0
+    FETCH='Run `git fetch origin characters-archive` and `python tools/stamp.py .` again'
+    if len(set(ON))!=len(ON):bad.append('CHARS_ON names a number twice')
+    for i in ON:
+        if not any(c['id']==i and not c.get('off') for c in T):bad.append(f'CHARS_ON names number {i}, and CHARS has no such character')
     if sum(1 for k in ref if MAIN.match(k))!=30:bad.append('the soldier should have 30 main joints')
     if T[0]['k']!='soldier' or T[0]['id']!=0:bad.append('the soldier has to stay first, with number 0')
     for c in T:
@@ -101,7 +136,11 @@ def check(D,quiet=False):
         ids.add(c['id']);seen.add(c['k'])
         if c.get('off') or c['k']=='soldier':continue
         p=f"{D}/data/p/c_{c['k']}.js"
-        if not os.path.exists(p):late.append(c['k']);continue
+        if c['id'] not in ON:
+            # not in the game: nothing of it may be shipped
+            if os.path.exists(p):bad.append(f"{c['k']} is not on CHARS_ON, but its body data/p/c_{c['k']}.js is here and is not the one the branch characters-archive keeps. {FETCH}; if it is a new body, put it on that branch first")
+            late.append(c['k']);continue
+        if not os.path.exists(p):bad.append(f"{c['k']} is on CHARS_ON, but its body data/p/c_{c['k']}.js is not here. {FETCH}, or pack it with tools/pack_chars.py");continue
         n+=1;A=assets(p);g=f"ch_{c['k']}.glb"
         if not os.path.exists(f"{D}/data/chars/{c['k']}.webp"):nopic.append(c['k'])
         if g not in A:bad.append(f"{c['k']}: no model in its piece");continue
@@ -120,5 +159,5 @@ def check(D,quiet=False):
         if not any(c['k']==k and not c.get('off') for c in T):bad.append(f"data/p/c_{k}.js belongs to no character in js/chars.js")
     if bad:
         print('CHARACTERS DO NOT MATCH THE SOLDIER:');[print('  '+b) for b in bad];raise SystemExit(1)
-    print(f"characters: {n} bodies have the soldier's joints (furthest {most*1000:.12f} mm) and hang together the same way"+(f"; not packed yet, drawn as the soldier: {len(late)}" if late else '')+(f"; no menu picture: {' '.join(nopic)}" if nopic else ''))
+    print(f"characters: {n} bodies have the soldier's joints (furthest {most*1000:.12f} mm) and hang together the same way"+(f"; kept on the branch characters-archive, not in the game: {len(late)}" if late else '')+(f"; no menu picture: {' '.join(nopic)}" if nopic else ''))
 if __name__=='__main__':check(sys.argv[1])

@@ -1,13 +1,19 @@
 // The characters a player can pick (Loadout, Character). The bodies are from the Microsoft Rocketbox library (MIT, data/chars/LICENSE-Microsoft-Rocketbox.md).
 // Everybody has the same hit areas: those are built from the joints alone (mkCaps in js/body.js), and every body has the soldier's joints.
 // tools/pack_chars.py fits each body onto them, tools/check_chars.py (stamp.py runs it) stops a publish if one differs, and Kit.body in js/body.js refuses one while the game runs.
-// To add a character: one line at the END of CHARS with the next number, then `python3 -I tools/pack_chars.py . SOURCES that_key` and `python tools/stamp.py .`.
+// To add a new character: one line at the END of CHARS with the next number, `python3 -I tools/pack_chars.py . SOURCES that_key`, its number in CHARS_ON below, and `python tools/stamp.py .`.
 //  n: its name on the menu. src: its folder in the library. hat: its helmet comes off at a shot in the head. drop: parts of the model that are left out.
 //  t: how much of the enemy or team colour its clothes take (the soldier's helmet and gear take a lot, plain clothes need their own share to tell friend from foe as well
 //     as he does). Measured in the darkest place of Courtyard so that every body shows its colour at least like the soldier. A new body without one gets .25.
 //  e: how strong its bright outline is against the soldier's (1 when left out). Two bodies whose colours come close to a dark wall under the tint have more.
 // The number is what clips, clip links and the other players' pages keep. Never change one and never use one twice. 0 to 99 are for library bodies, 100 and up for drawn ones.
-// A character with no piece in data/p is not offered and is drawn as the soldier. One that leaves the game keeps its line, with "off":1, and is drawn as the soldier too.
+// A character that is not in the game (not on CHARS_ON, or with no piece in data/p) keeps its line and its number here, is not offered and is drawn as the soldier:
+// so is a saved pick, a player online, a clip or a clip link that names it. Nothing of it is ever downloaded.
+// THE CHARACTERS IN THE GAME, by number, in the order of the Character page. The soldier, 0, always stays. To swap one, change its number in this line and run
+// `python tools/stamp.py .`: that brings the new body and its card picture in from the branch characters-archive, where all 52 are kept, and takes the one that left out.
+const CHARS_ON=[0,1,2,4];
+// the card pictures in data/chars (tools/char_pics.cjs makes them from the game). Raise this when they are made again, so that nobody keeps an old one
+const CHAR_PIC=2;
 const CHARS=[
  {"id":0,"k":"soldier","n":"Soldier","src":"Professions/Military_Male_04","hat":1},
  {"id":1,"k":"military_female_01","n":"Army","src":"Professions/Military_Female_01","hat":1,"t":0.16},
@@ -63,18 +69,12 @@ const CHARS=[
  {"id":51,"k":"sports_male_04","n":"Runner","src":"Professions/Sports_Male_04","t":0.27},
  {"id":52,"k":"wood_male_01","n":"Carpenter","src":"Professions/Wood_Male_01","t":0.25}
 ];
-// The Character page: its groups, and in each the best-looking first. By number. One that is in no group comes last, under More.
-const CHAR_MENU=[
- ["Forces",[0,1,45,5,47,46,48,49,8,28,26,27]],
- ["Street",[2,4,3,6,24,7,23,35,25,36,22,33,21,32,19,51,18,50,20,34,30,31]],
- ["Work",[10,11,9,42,43,37,38,41,44,39,40,12,13,14,15,16,17,52,29]]
-];
-const CHAR=(()=>{const P=typeof PARTS==='undefined'?null:PARTS,on=CHARS.filter(c=>!c.off&&(c.k==='soldier'||!P||P['c_'+c.k])),by=Object.fromEntries(on.map(c=>[c.k,c])),num=Object.fromEntries(on.map(c=>[c.id,c.k])),seen=new Set(CHAR_MENU.flatMap(g=>g[1])),more=on.filter(c=>!seen.has(c.id)).map(c=>c.id);
+const CHAR=(()=>{const P=typeof PARTS==='undefined'?null:PARTS,on=[...new Set([0,...CHARS_ON])].map(i=>CHARS.find(c=>c.id===i)).filter(c=>c&&!c.off&&(c.k==='soldier'||!P||P['c_'+c.k])),by=Object.fromEntries(on.map(c=>[c.k,c])),num=Object.fromEntries(on.map(c=>[c.id,c.k]));
  return{
   // the ones in the game
   list:on,
-  // the Character page: [group, [keys]]
-  menu:[...CHAR_MENU,...(more.length?[['More',more]]:[])].map(([g,l])=>[g,l.filter(i=>Object.hasOwn(num,i)).map(i=>num[i])]).filter(g=>g[1].length),
+  // the Character page: [heading, [keys]]. So few that they need no headings
+  menu:[['',on.map(c=>c.k)]],
   // what is drawn for this pick: itself, or the soldier if the game does not have it (any more, or yet)
   key:k=>typeof k==='string'&&Object.hasOwn(by,k)?k:'soldier',
   get:k=>by[CHAR.key(k)],
@@ -82,5 +82,5 @@ const CHAR=(()=>{const P=typeof PARTS==='undefined'?null:PARTS,on=CHARS.filter(c
   // to and from the number that is sent and stored. Anything unknown is the soldier
   id:k=>by[CHAR.key(k)].id,
   of:n=>Number.isInteger(n)&&Object.hasOwn(num,n)?num[n]:'soldier',
-  // a body for the computer: any of them, but not one of these
-  any(not=[]){const L=on.map(c=>c.k).filter(k=>!not.includes(k));return L.length?L[Math.floor(Math.random()*L.length)]:'soldier'}}})();
+  // a body for the computer: any of them, but not one of these (the player first)
+  any(not=[]){let L=on.map(c=>c.k).filter(k=>!not.includes(k));/* more computer players than bodies: they may look alike, but not like the first of these, the player */if(!L.length)L=on.map(c=>c.k).filter(k=>k!==not[0]);return L.length?L[Math.floor(Math.random()*L.length)]:'soldier'}}})();

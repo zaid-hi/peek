@@ -61,7 +61,7 @@ const Kit={
     for(const o of skin)if(see[o.userData.part]==='hair'){const f=new THREE.SkinnedMesh(o.geometry,o.material);f.name=o.name+'~';f.userData={part:o.userData.part,edge:1};f.bind(o.skeleton,o.bindMatrix);o.parent.add(f)}
     const hat=CHAR.get(k).hat&&skin.find(o=>o.userData.part==='helmet');
     /* tint, floor: the share of the enemy or team colour its clothes take, and how dark cloth counts at least, or a black suit would show none (Soldier.paint) */
-    this.bodies[k]={k,scene:sc,mats,see,hat:hat?'helmet':null,fly:hat?this.bake(hat):null,tint:CHAR.get(k).t??.25,floor:.15,rim:CHAR.get(k).e??1};this.trim();return this.bodies[k]})().catch(e=>{console.warn('character not ready:',k,e);return null}))},
+    this.bodies[k]={k,scene:sc,mats,see,hat:hat?'helmet':null,fly:hat?this.bake(hat):null,tint:CHAR.get(k).t??.25,floor:.15,rim:CHAR.get(k).e??1};this.trim();return this.bodies[k]})().catch(e=>{/* its download was given up (js/load.js), or it does not fit: nobody waits, whoever wears it stays the soldier, and in a minute it may be asked for once more */console.warn('character not ready:',k,e);setTimeout(()=>{delete this.bj[k]},6e4);return null}))},
  // bodies nobody wears any more give their pictures back, the oldest first, so an evening of matches does not fill the graphics memory. The last few stay for the next match
  trim(keep=MOB?2:6){const used=new Set(['soldier',CHAR.key(S.char)]);for(const s of Soldier.all){used.add(s.ch);used.add(s.want)}if(typeof BOTS!=='undefined')for(const k of BOTS.ch)used.add(k);
   const free=Object.keys(this.bodies).filter(k=>!used.has(k));while(free.length>keep){const k=free.shift(),b=this.bodies[k];delete this.bodies[k];delete this.bj[k];
@@ -108,7 +108,7 @@ class Soldier{
   // the character this one is (a key of js/chars.js). It is the soldier until the body has arrived, and stays the soldier if it never does or does not fit
   wear(k){k=CHAR.key(k);if(this.own||this.want===k)return;this.want=k;const b=Kit.bodies[k];if(b&&b.ok){if(this.ch!==k)this.put(this.make(b));return}
     if(this.ch!=='soldier')this.put(this.make(Kit.bodies.soldier));
-    Kit.body(k).then(b=>{if(!b||this.want!==k)return;const n=this.make(b);return Kit.warm(n.g).then(()=>{b.ok=1;if(this.want===k&&this.ch!==k)this.put(n);else for(const m of n.mats)m.dispose()})}).catch(e=>console.warn('character not put on:',k,e))}
+    Kit.body(k).then(b=>{if(!b){/* it did not come: the soldier stays on, and the next wear(k) may ask again */if(this.want===k)this.want=this.ch;return}if(this.want!==k)return;const n=this.make(b);return Kit.warm(n.g).then(()=>{b.ok=1;if(this.want===k&&this.ch!==k)this.put(n);else for(const m of n.mats)m.dispose()})}).catch(e=>console.warn('character not put on:',k,e))}
   // camouflage takes the enemy colour, plus a bright edge so the outline always reads against the wall
   paint(m,k,tint,floor=0,rim=1){const T=k==='head'||k==='hair'?0:k==='body'?tint??.1:.42,F=k==='body'?floor:0,two=m.side===THREE.DoubleSide;m.onBeforeCompile=s=>{s.uniforms.eC=this.col;s.uniforms.eG=this.glow;s.uniforms.eO=this.edge;s.fragmentShader='uniform vec3 eC;uniform float eG,eO;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
      {float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.92,.86,.74),eC*(${F?'max(l,'+F.toFixed(2)+')':'l'}*1.1+.01),${T.toFixed(2)});}`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>

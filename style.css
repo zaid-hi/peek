@@ -197,6 +197,12 @@ body{--bar:68px}body.mob{--bar:calc(56px + var(--st))}
 #menu #kit .chars .on{background-color:var(--pl);outline:3px solid var(--och);outline-offset:-1px}
 /* on a small screen the list is part of the page, which scrolls, and Done stays at the bottom of the screen */
 #menu .chars.flow{min-height:0;overflow:visible;padding-right:2px}#menu.kon #kit[data-cat=char]:has(.chars.flow) .acts{position:sticky;bottom:-24px;z-index:2;padding:8px 0;background:var(--ink)}
+/* four or fewer characters: one row of them, on bigger cards. .short (charFit in js/main.js): a low window, as a phone held sideways. The pictures are then cut to
+   head and chest, as high as there is room (--ph), so that every card and its name is in view above Done without scrolling */
+#menu .chars.few{grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px;min-height:0}#menu #kit .chars.few button{font-size:14.5px;padding:4px 4px 6px}#menu .chars.few span{height:auto;font-stretch:92%}
+#menu .chars.few.short img{aspect-ratio:auto;height:var(--ph);object-position:50% 0}
+@media(max-width:480px){#menu .chars.few{gap:7px}#menu #kit .chars.few button{font-size:12.5px;padding:3px 3px 5px}#menu .chars.few span{font-stretch:80%}}
+@media(orientation:landscape) and (max-width:600px){#menu .chars.few{gap:6px}#menu #kit .chars.few button{font-size:11.5px;padding:3px 3px 5px}#menu .chars.few span{font-stretch:80%}}
 #menu #kcat small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* shorter windows: the same pages, closer together */
 @media(max-height:800px){#credits{margin:-18px 0 -20px}#krow #kopen{margin-top:4px!important}#menu{padding-top:36px;padding-bottom:20px}#top[hidden]+#menu{padding-top:90px}#menu #logo{font-size:116px;margin:6px 0 18px -6px}#menu h1{font-size:46px}#mainm,#bot,#menu[data-page=bot] :is(#setup,#mainm,#bot),#menu[data-page=friend] #mainm{gap:20px}#kit{gap:14px}#kit.fit[data-cat=knife]{gap:12px 18px}#menu .row{gap:8px}#menu button{min-height:46px}#menu .big{min-height:56px}#menu :is([data-key=hk],#kcat) button{min-height:66px}#menu .cards button{min-height:54px}#enter h2{padding-top:18px;margin-top:0}.rule{padding:12px 0}#menu[data-page=rules] #setup{gap:14px 18px}#menu:has(.waiting){padding-block:12px}#menu:has(.waiting) h1{font-size:36px}#menu #mainm.waiting,.waiting #friend{gap:8px}#menu .waiting #lobby{gap:6px;padding:10px 14px}.waiting #nmr{min-height:0}#menu .waiting #nm{min-height:44px}#menu .waiting .rule button{min-height:44px}}

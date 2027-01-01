@@ -1,6 +1,6 @@
 """Cuts data/models.js, guns.js, knives.js, surf.js, sky.js and snd.js into the pieces the game downloads (data/p) and lists them in data/parts.js, with the characters' pieces (tools/pack_chars.py).
 The big files stay the source: the other tools write those. stamp.py runs this, so it only has to be run by hand to look at a change. Usage: split.py GAME_DIR"""
-import sys,re,os,hashlib
+import sys,re,os,hashlib;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 GUNS=['ak','m4','m4s','awp','scout','mp9','p90','usp','glock','p250','deagle']
 OWN={'t_ak':'ak','t_m4':'m4','t_awp':'awp','t_scout':'scout','t_big':'deagle'}      # echoes only one gun has
 LATE=re.compile(r'kill[bh][2-5]$|(pin|glass|whoomp|throw|burn|sizzle)$')            # second kill onwards, molotov
@@ -30,10 +30,11 @@ def split(D):
             p=part(f,k)
             if p:P.setdefault(p,[]).append((k,v))
     os.makedirs(D+'/data/p',exist_ok=True);out=[]
-    # the characters (c_...) are written by tools/pack_chars.py, one piece each: they stay as they are and are only listed
-    own=sorted(f[:-3] for f in os.listdir(D+'/data/p') if re.fullmatch(r'c_\w+\.js',f))
+    # the characters (c_...) are written by tools/pack_chars.py, one piece each: they stay as they are and are only listed, and only those in the game (CHARS_ON in js/chars.js)
+    import check_chars;T=check_chars.table(D);ON=check_chars.listed(D);game={'c_'+c['k'] for c in T if c['id'] in ON and not c.get('off')}
+    chars=sorted(f[:-3] for f in os.listdir(D+'/data/p') if re.fullmatch(r'c_\w+\.js',f));own=[p for p in chars if p in game]
     for f in os.listdir(D+'/data/p'):
-        if f.endswith('.js') and f[:-3] not in P and f[:-3] not in own:os.remove(f'{D}/data/p/{f}')
+        if f.endswith('.js') and f[:-3] not in P and f[:-3] not in chars:os.remove(f'{D}/data/p/{f}')
     for p in sorted(P):
         s=(f"ASSETS['#{p}']=1;\n"+''.join(f"ASSETS['{k}']=\"{v}\";\n" for k,v in P[p])).encode();f=f'{D}/data/p/{p}.js'
         if not os.path.exists(f) or open(f,'rb').read().replace(b'\r\n',b'\n')!=s:open(f,'wb').write(s)
