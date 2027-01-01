@@ -88,7 +88,10 @@ const Town={
   m.glow=pl('#3a2c1c',{roughness:.3,emissive:'#ffb45e',emissiveIntensity:.75},.4);
   // chain link: one mesh of wire repeated
   m.mesh=Skin.plain(new THREE.MeshStandardMaterial({map:pic(64,64,x=>{x.strokeStyle='#8b8a86';x.lineWidth=5;x.beginPath();x.moveTo(-8,-8);x.lineTo(72,72);x.moveTo(72,-8);x.lineTo(-8,72);x.stroke()}),transparent:true,side:2,roughness:.6,depthWrite:false}),.1);
-  m.sign=Skin.plain(new THREE.MeshStandardMaterial({map:pic(512,512,x=>{x.strokeStyle=x.fillStyle='#e9dfcc';x.lineWidth=30;x.beginPath();x.arc(256,256,232,0,TAU);x.stroke();x.fillRect(142,116,52,280);x.fillRect(318,116,52,280);x.fillRect(170,232,172,50);x.globalCompositeOperation='destination-out';for(let i=0;i<900;i++){x.globalAlpha=Math.random()*.7;x.fillRect(Math.random()*512,Math.random()*512,Math.random()*9,Math.random()*5)}},0),transparent:true,roughness:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),.3)},
+  m.sign=Skin.plain(new THREE.MeshStandardMaterial({map:pic(512,512,x=>{x.strokeStyle=x.fillStyle='#e9dfcc';x.lineWidth=30;x.beginPath();x.arc(256,256,232,0,TAU);x.stroke();x.fillRect(142,116,52,280);x.fillRect(318,116,52,280);x.fillRect(170,232,172,50);x.globalCompositeOperation='destination-out';for(let i=0;i<900;i++){x.globalAlpha=Math.random()*.7;x.fillRect(Math.random()*512,Math.random()*512,Math.random()*9,Math.random()*5)}},0),transparent:true,roughness:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),.3);
+  // Underpass: warning stripes round the foot of a pier, and the paint of the lines on the road
+  m.hazard=Skin.plain(new THREE.MeshStandardMaterial({map:pic(128,128,x=>{x.fillStyle='#e8b421';x.fillRect(0,0,128,128);x.fillStyle='#1d1c1a';for(let i=-2;i<4;i++){x.beginPath();x.moveTo(i*64,128);x.lineTo(i*64+32,128);x.lineTo(i*64+160,0);x.lineTo(i*64+128,0);x.fill()}}),roughness:.8}),.45);
+  m.road=Skin.plain(new THREE.MeshStandardMaterial({color:'#ebe8dc',transparent:true,opacity:.82,roughness:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),.25)},
  // things only the newer arenas have. True if it drew one
  odd(T,b,M){const{a,b:e,k}=b,w=e[0]-a[0],h=e[1]-a[1],d=e[2]-a[2],cx=(a[0]+e[0])/2,cz=(a[2]+e[2])/2,B=(m,p,q,s=.5,f=0,skip='')=>T.block(m,p,q,{s},f,skip),side=M.sideWall?M.wall:M.side||'cap';
   if(k==='deck'){// sides that another deck or the wall hides are left out
@@ -110,11 +113,13 @@ const Town={
    const n=w>d*1.5?[-w/4,w/4]:[0],m=d>w*1.5?[-d/4,d/4]:[0];for(const x of n)for(const z of m){const r=Math.min(w/n.length,d/m.length)*.38;for(const[R,t,c]of[[r,.05,'zinc'],[r*.88,.056,'iron'],[r*.24,.075,'zinc']]){const g=new THREE.CylinderGeometry(R,R,t,24);g.translate(cx+x,e[1]+t/2,cz+z);T.geo(c,g)}for(let i=0;i<4;i++){const A=i*PI/4,c=Math.cos(A)*r*.9,s=Math.sin(A)*r*.9;T.pipe([[cx+x-c,e[1]+.062,cz+z-s],[cx+x+c,e[1]+.062,cz+z+s]],.008,'zinc',FAR,5)}}return true}
   if(k==='duct'){B('zinc',a,e);const ax=w>d?0:2,l=Math.max(w,d),n=Math.max(2,Math.round(l/1.1)),s=.03;for(let i=1;i<n;i++){const p=[a[0]-s,a[1],a[2]-s],q=[e[0]+s,e[1]+s,e[2]+s],t=clamp(a[ax]+l*i/n,a[ax]+.025,e[ax]-.025);p[ax]=t-.025;q[ax]=t+.025;B('tankb',p,q,.5,0,'u')}return true}
   if(k==='planter'){B('trim',a,[e[0],e[1]-.04,e[2]]);B('cap',[a[0]-.04,e[1]-.08,a[2]-.04],[e[0]+.04,e[1],e[2]+.04]);const lx=w>d,l=Math.max(w,d),F={o:[cx,cz],u:lx?[1,0]:[0,1],n:lx?[0,1]:[1,0]},r=this.r;for(let i=0;i<4;i++)T.put(i%2?'bush':'flower',F,(i-1.5)*l*.23,e[1]-.03,(r()-.5)*.1+.001,.01+r()*6,.95);return true}
-  // Stepwell: a round stone column with a square foot and head, a low plastered wall with a stone cap, a plain stone slab
+  // Stepwell: a round stone column with a square foot and head
   if(k==='col'){const g=new THREE.CylinderGeometry(w*.42,w*.46,h-.3,20);g.translate(cx,a[1]+.15+(h-.3)/2,cz);T.geo('trim',g);for(const y of[a[1],e[1]-.15])B('trim',[a[0],y,a[2]],[e[0],y+.15,e[2]]);return true}
-  if(k==='pwall'){B(M.wall,a,e,.4);const o=.04;B('cap',[a[0]-o,e[1],a[2]-o],[e[0]+o,e[1]+.08,e[2]+o]);return true}
-  if(k==='slab'){B('cap',a,e,.4);return true}
   if(k==='shade'){T.pipe([[cx,a[1],cz],[cx,a[1]+2.75,cz]],.035,'wood',FAR,8);const g=new THREE.ConeGeometry(1.45,.5,8,1,true);g.translate(cx,a[1]+2.55,cz);T.geo('cloth'+(cz>0?2:3),g);B('cap',[cx-.24,a[1],cz-.24],[cx+.24,a[1]+.08,cz+.24]);return true}
+  // Underpass: the deck, beams and parapets of the bridge, and a pier with a head, a foot and warning stripes. pwall: a painted wall with a stone cap, any height
+  if(k==='slab'){B('cap',a,e,.4);return true}
+  if(k==='pier'){const o=.12,y=M.hazard?1.15:.35;B('cap',[a[0],y,a[2]],e,.4,0,'tu');if(M.hazard)B('hazard',[a[0],.35,a[2]],[e[0],y,e[2]],1.6,0,'tu');B('trim',[a[0]-o,e[1]-.5,a[2]-o],[e[0]+o,e[1],e[2]+o]);B('trim',[a[0]-o,0,a[2]-o],[e[0]+o,.35,e[2]+o]);return true}
+  if(k==='pwall'){T.block(M.wall,a,e,{s:.4},0,'u');const o=.04;T.block('cap',[a[0]-o,e[1],a[2]-o],[e[0]+o,e[1]+.08,e[2]+o],{s:.5},0);return true}
   return false},
  r:Math.random,
  seed(i){this.r=()=>{i=(i*16807)%2147483647;return i/2147483647}},
