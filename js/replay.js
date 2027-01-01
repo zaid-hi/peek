@@ -11,7 +11,11 @@ let seg=null,prev='',pr=-1,dead0=false,cnt='',pend=null,last=null,wish=false,cli
 /* ---------- writing down ---------- */
 const V3_=x=>x&&x.isVector3,copy=x=>V3_(x)||x&&x.isColor?x.clone():Array.isArray(x)?x.map(copy):x;
 const slotOf=s=>{if(!DM.on)return s===foeS?1:-1;const i=DM.all.findIndex(q=>q.s===s);return i<0?-1:i+1};
-function log(k,n,a,o){if(!armed||on||deep)return;ev.push({t:TM,k,n,a:a.map(copy),w:SFX.who,...o});dirty=true}
+function log(k,n,a,o){if(!armed||on||deep)return;const e={t:TM,k,n,a:a.map(copy),w:SFX.who,...o};ev.push(e);dirty=true;return e}
+// exactly how a falling body is at this moment: every joint and its speed, and the gun that drops. From the same start it comes down in the same place, from almost the same start it does not
+const FALL=['gp','gv','gp2','gv2'],ROT=['gr','gr2'];
+const snap=f=>{const r={t:f.t,acc:f.acc,l:f.l.map(q=>q[2]),p:{}};for(const k in f.p)r.p[k]=[f.p[k].a.clone(),f.p[k].o.clone()];for(const k of[...FALL,...ROT])if(f[k])r[k]=f[k].clone();return r};
+const lay=(f,r)=>{if(!f||!r)return;f.t=r.t;f.acc=r.acc;f.l.forEach((q,i)=>q[2]=r.l[i]);for(const k in r.p)if(f.p[k]){f.p[k].a.copy(r.p[k][0]);f.p[k].o.copy(r.p[k][1])}for(const k of[...FALL,...ROT])if(f[k]&&r[k])f[k].copy(r[k])};
 // only what the game itself asks for is written down, not what follows from it: the replay works that out again
 const tap=(o,k,list)=>{for(const n of list){const f=o[n];if(typeof f!=='function')continue;o[n]=function(...a){log(k,n,a);deep++;try{return f.apply(this,a)}finally{deep--}}}};
 const hushed=(o,n)=>{const f=o[n];if(typeof f==='function')o[n]=function(...a){deep++;try{return f.apply(this,a)}finally{deep--}}};
@@ -21,9 +25,9 @@ function hook(){hooked=true;F=new Float32Array(N*W1);at=new Float64Array(N);
   if(fires){tap(fires,'M',['throwIt']);hushed(fires,'tick')}if(kfx){tap(kfx,'K',['play']);hushed(kfx,'tick')}hushed(V,'update');hushed(ju,'tick');
   {const f=ju.popHelmet;ju.popHelmet=function(s,d,p){log('H','pop',[d,p],{i:slotOf(s)});return f.call(this,s,d,p)}}
   const P=Soldier.prototype;for(const n of['flinch','slash']){const f=P[n];P[n]=function(...a){const i=on?0:slotOf(this);if(i>0)log('B',n,a,{i});return f.apply(this,a)}}
-  {const f=P.shove;P.shove=function(...a){const i=on?0:slotOf(this),r=f.apply(this,a);if(r&&i>0)log('B','shove',a,{i});return r}}
-  // a fall has some chance in it. With the same seed the body comes down the same way again
-  {const f=P.die;P.die=function(...a){const i=on?0:slotOf(this),s=forced||seedN++;if(i>0)log('B','die',a,{i,s});const r=Math.random;Math.random=mulb(s);try{return f.apply(this,a)}finally{Math.random=r}}}}
+  {const f=P.shove;P.shove=function(...a){const i=on?0:slotOf(this),r=f.apply(this,a);if(r&&i>0)log('B','shove',a,{i,f:snap(this.fall)});return r}}
+  // a fall has some chance in it, which a seed repeats. Your own body has no start to write down: you never saw it
+  {const f=P.die;P.die=function(...a){const i=on?0:slotOf(this),s=forced||seedN++;const e=i>0?log('B','die',a,{i,s}):null;const r=Math.random;Math.random=mulb(s);try{f.apply(this,a);if(e)e.f=snap(this.fall)}finally{Math.random=r}}}}
 function put1(o,a,i,k){const l=(x,y)=>x+(y-x)*k,tw=!i||bot;/* online the others are already in between */
   F[o]=tw?l(a.pp.x,a.p.x):a.p.x;F[o+1]=(tw?l(a.pp.y,a.p.y):a.p.y)-(a.up||0);F[o+2]=tw?l(a.pp.z,a.p.z):a.p.z;F[o+3]=a.yaw;F[o+4]=a.pitch;F[o+5]=a.cr;F[o+6]=a.v.x;F[o+7]=a.v.y;F[o+8]=a.v.z;
   F[o+9]=(a.ground?1:0)|(a.dead?2:0)|a.kn<<2|(+a.zoom||0)<<4|(!i&&V.held?64:0)|(!i&&V.lookHold?128:0)|256;F[o+10]=Math.max(0,GID.indexOf(a.g));F[o+11]=Math.max(0,KID.indexOf(a.kk));F[o+12]=a.ammo||0;F[o+13]=a.relT;F[o+14]=a.gapT;F[o+15]=a.since;F[o+16]=a.step;F[o+17]=net.live&&i?a.hpSeen??a.hp:a.hp;F[o+18]=a.ar||0}
@@ -82,7 +86,7 @@ const whoOf=w=>w===3?2:w===4?3:1,wOf=i=>[0,1,3,4][i];
 const chestOf=i=>A[i].p.clone().setY(A[i].p.y+1.2);
 // one thing that happened. In the eyes of somebody else, what was yours is theirs and the other way round
 function doEv(e){const v=eyeCam()?view1:0,i=whoOf(e.w),a=e.a.map(copy),n=e.n;
-  if(e.k==='B'){const s=B[e.i];if(!s)return;if(n==='die'){forced=e.s;dieT[e.i]=e.t;try{s.die(...a)}finally{forced=0}}else s[n](...a);if(v===e.i&&!quiet){if(n==='slash')V.attack(a[0]);if(n==='flinch'){SFX.hurt(a[0]==='head');hurtA=Math.min(1,hurtA+.6)}}return}
+  if(e.k==='B'){const s=B[e.i];if(!s)return;if(n==='die'){forced=e.s;dieT[e.i]=e.t;try{s.die(...a)}finally{forced=0}}else s[n](...a);if(e.f)lay(s.fall,e.f);if(v===e.i){if(n==='slash')V.attack(a[0]);if(n==='flinch'&&!quiet){SFX.hurt(a[0]==='head');hurtA=Math.min(1,hurtA+.6)}}return}
   if(e.k==='D'){const s=B[0];if(s){forced=e.s;dieT[0]=e.t;try{s.die(A[0].v,a[0],a[1],1)}finally{forced=0}}return}
   if(e.k==='H'){if(B[e.i])ju.popHelmet(B[e.i],a[0],a[1]);return}
   if(e.k==='X'){if(!v&&!quiet)mark(a[0],a[1]);return}
