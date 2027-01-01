@@ -1,0 +1,83 @@
+// The characters a player can pick (Loadout, Character). The bodies are from the Microsoft Rocketbox library (MIT, data/chars/LICENSE-Microsoft-Rocketbox.md).
+// Everybody has the same hit areas: those are built from the joints alone (mkCaps in js/body.js), and every body has the soldier's joints.
+// tools/pack_chars.py fits each body onto them, tools/check_chars.py (stamp.py runs it) stops a publish if one differs, and Kit.body in js/body.js refuses one while the game runs.
+// To add a character: one line at the END of CHARS with the next number, then `python3 -I tools/pack_chars.py . SOURCES that_key` and `python tools/stamp.py .`.
+//  n: its name on the menu. src: its folder in the library. hat: its helmet comes off at a shot in the head. drop: parts of the model that are left out.
+// The number is what clips, clip links and the other players' pages keep. Never change one and never use one twice. 0 to 99 are for library bodies, 100 and up for drawn ones.
+// A character with no piece in data/p is not offered and is drawn as the soldier. One that leaves the game keeps its line, with "off":1, and is drawn as the soldier too.
+const CHARS=[
+ {"id":0,"k":"soldier","n":"Soldier","src":"Professions/Military_Male_04","hat":1},
+ {"id":1,"k":"military_female_01","n":"Army","src":"Professions/Military_Female_01","hat":1},
+ {"id":2,"k":"female_adult_04","n":"Leather jacket","src":"Adults/Female_Adult_04"},
+ {"id":3,"k":"sports_female_02","n":"Tank top","src":"Professions/Sports_Female_02"},
+ {"id":4,"k":"female_party_01","n":"Night out","src":"Professions/Female_Party_01"},
+ {"id":5,"k":"police_male_04","n":"Guard","src":"Professions/Police_Male_04"},
+ {"id":6,"k":"male_adult_04","n":"Bomber jacket","src":"Adults/Male_Adult_04"},
+ {"id":7,"k":"male_adult_10","n":"Track jacket","src":"Adults/Male_Adult_10"},
+ {"id":8,"k":"fire_male_04","n":"Firefighter","src":"Professions/Fire_Male_04"},
+ {"id":9,"k":"business_female_01","n":"Dark suit","src":"Professions/Business_Female_01"},
+ {"id":10,"k":"business_female_04","n":"Pinstripe suit","src":"Professions/Business_Female_04"},
+ {"id":11,"k":"business_male_01","n":"Black suit","src":"Professions/Business_Male_01"},
+ {"id":12,"k":"business_male_07","n":"Shirt and tie","src":"Professions/Business_Male_07"},
+ {"id":13,"k":"chef_female_01","n":"Chef","src":"Professions/Chef_Female_01"},
+ {"id":14,"k":"construction_female_01","n":"Site crew","src":"Professions/Construction_Female_01"},
+ {"id":15,"k":"construction_male_01","n":"Builder","src":"Professions/Construction_Male_01"},
+ {"id":16,"k":"construction_male_08","n":"Hi-vis","src":"Professions/Construction_Male_08"},
+ {"id":17,"k":"delivery_male_01","n":"Courier","src":"Professions/Delivery_Male_01"},
+ {"id":18,"k":"female_adult_01","n":"Pink shirt","src":"Adults/Female_Adult_01"},
+ {"id":19,"k":"female_adult_03","n":"Purple top","src":"Adults/Female_Adult_03"},
+ {"id":20,"k":"female_adult_05","n":"Pink blazer","src":"Adults/Female_Adult_05"},
+ {"id":21,"k":"female_adult_07","n":"Brown jacket","src":"Adults/Female_Adult_07"},
+ {"id":22,"k":"female_adult_08","n":"Grey tee","src":"Adults/Female_Adult_08"},
+ {"id":23,"k":"female_adult_12","n":"Black hoodie","src":"Adults/Female_Adult_12"},
+ {"id":24,"k":"female_adult_13","n":"Grey vest","src":"Adults/Female_Adult_13"},
+ {"id":25,"k":"female_adult_17","n":"Green tee","src":"Adults/Female_Adult_17"},
+ {"id":26,"k":"fire_female_02","n":"Smoke mask","src":"Professions/Fire_Female_02"},
+ {"id":27,"k":"fire_male_02","n":"Face shield","src":"Professions/Fire_Male_02"},
+ {"id":28,"k":"fire_male_06","n":"Fire crew","src":"Professions/Fire_Male_06"},
+ {"id":29,"k":"gardener_male_01","n":"Gardener","src":"Professions/Gardener_Male_01"},
+ {"id":30,"k":"male_adult_01","n":"Striped polo","src":"Adults/Male_Adult_01"},
+ {"id":31,"k":"male_adult_05","n":"Field vest","src":"Adults/Male_Adult_05"},
+ {"id":32,"k":"male_adult_06","n":"Red sweater","src":"Adults/Male_Adult_06"},
+ {"id":33,"k":"male_adult_12","n":"Denim jacket","src":"Adults/Male_Adult_12"},
+ {"id":34,"k":"male_adult_13","n":"Argyle","src":"Adults/Male_Adult_13"},
+ {"id":35,"k":"male_adult_17","n":"Windbreaker","src":"Adults/Male_Adult_17"},
+ {"id":36,"k":"male_adult_18","n":"Hood up","src":"Adults/Male_Adult_18"},
+ {"id":37,"k":"medical_female_02","n":"Doctor","src":"Professions/Medical_Female_02"},
+ {"id":38,"k":"medical_female_03","n":"Paramedic","src":"Professions/Medical_Female_03"},
+ {"id":39,"k":"medical_male_02","n":"Medic","src":"Professions/Medical_Male_02"},
+ {"id":40,"k":"medical_male_03","n":"Consultant","src":"Professions/Medical_Male_03"},
+ {"id":41,"k":"medical_male_04","n":"Surgeon","src":"Professions/Medical_Male_04"},
+ {"id":42,"k":"pilot_female_01","n":"Captain","src":"Professions/Pilot_Female_01"},
+ {"id":43,"k":"pilot_male_01","n":"Pilot","src":"Professions/Pilot_Male_01"},
+ {"id":44,"k":"pilot_male_03","n":"First officer","src":"Professions/Pilot_Male_03"},
+ {"id":45,"k":"police_female_01","n":"Riot gear","src":"Professions/Police_Female_01","drop":"machinegun shotgun"},
+ {"id":46,"k":"police_male_01","n":"Patrol","src":"Professions/Police_Male_01"},
+ {"id":47,"k":"police_male_06","n":"Police vest","src":"Professions/Police_Male_06"},
+ {"id":48,"k":"security_female_01","n":"Security","src":"Professions/Security_Female_01"},
+ {"id":49,"k":"security_male_01","n":"Night watch","src":"Professions/Security_Male_01"},
+ {"id":50,"k":"sports_male_02","n":"Footballer","src":"Professions/Sports_Male_02"},
+ {"id":51,"k":"sports_male_04","n":"Runner","src":"Professions/Sports_Male_04"},
+ {"id":52,"k":"wood_male_01","n":"Woodworker","src":"Professions/Wood_Male_01"}
+];
+// The Character page: its groups, and in each the best-looking first. By number. One that is in no group comes last, under More.
+const CHAR_MENU=[
+ ["Forces",[0,1,45,5,47,46,48,49,8,28,26,27]],
+ ["Street",[2,4,3,6,24,7,23,35,25,36,22,33,21,32,19,51,18,50,20,34,30,31]],
+ ["Work",[10,11,9,42,43,37,38,41,44,39,40,12,13,14,15,16,17,52,29]]
+];
+const CHAR=(()=>{const P=typeof PARTS==='undefined'?null:PARTS,on=CHARS.filter(c=>!c.off&&(c.k==='soldier'||!P||P['c_'+c.k])),by=Object.fromEntries(on.map(c=>[c.k,c])),num=Object.fromEntries(on.map(c=>[c.id,c.k])),seen=new Set(CHAR_MENU.flatMap(g=>g[1])),more=on.filter(c=>!seen.has(c.id)).map(c=>c.id);
+ return{
+  // the ones in the game
+  list:on,
+  // the Character page: [group, [keys]]
+  menu:[...CHAR_MENU,...(more.length?[['More',more]]:[])].map(([g,l])=>[g,l.filter(i=>Object.hasOwn(num,i)).map(i=>num[i])]).filter(g=>g[1].length),
+  // what is drawn for this pick: itself, or the soldier if the game does not have it (any more, or yet)
+  key:k=>typeof k==='string'&&Object.hasOwn(by,k)?k:'soldier',
+  get:k=>by[CHAR.key(k)],
+  name:k=>by[CHAR.key(k)].n,
+  // to and from the number that is sent and stored. Anything unknown is the soldier
+  id:k=>by[CHAR.key(k)].id,
+  of:n=>Number.isInteger(n)&&Object.hasOwn(num,n)?num[n]:'soldier',
+  // a body for the computer: any of them, but not one of these
+  any(not=[]){const L=on.map(c=>c.k).filter(k=>!not.includes(k));return L.length?L[Math.floor(Math.random()*L.length)]:'soldier'}}})();

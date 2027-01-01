@@ -18,7 +18,7 @@ const DOWN={cam:new DownCam(),body:null,black:0,shown:-1,
   // seconds after your death before you look through your teammate's eyes
   FOLLOW:1.25,
   // your own body, with what you carry made ready in the countdown, so that nothing has to load while you die
-  ready(){if(!this.body){const s=this.body=new Soldier();s.gu='me';s.col.value.set('#35dbff');s.root.visible=false;W.scene.add(s.root)}const s=this.body,done=this.done=this.done||{};s.fall=null;s.root.visible=false;
+  ready(){if(!this.body){const s=this.body=new Soldier();s.gu='me';s.col.value.set('#35dbff');s.root.visible=false;W.scene.add(s.root)}const s=this.body,done=this.done=this.done||{};s.wear(S.char);s.fall=null;s.root.visible=false;
     for(const k of new Set([...me.lo.filter(Boolean),S.knife])){if(done[k])continue;done[k]=1;s.setGun(k);if(R.compileAsync){const t=R.getRenderTarget();R.setRenderTarget(post.rt);try{R.compileAsync(s.root,cam,W.scene).catch(()=>{})}finally{R.setRenderTarget(t)}}}},
   start(d,part,pow,dm){if(!this.body)this.ready();const s=this.body;s.revive();s.helmet(armor());s.root.visible=true;for(let i=0;i<4;i++)s.walk(me,.08);
     const at=s.wp(part==='head'?'Head':'Spine2');REP.died(d,part,pow,s);if(part!=='fire'&&part!=='self')ju.blood(at,d,2,dm,false);

@@ -65,7 +65,8 @@ function bytes(c){odd=[];const o=new Out(),t0=Math.max(c.a,c.s-LEAD);let from=0;
   const a=Math.min(T,E.length?E[0].t:T),ms=t=>Math.round((t-a)*1e3),L=thin(c,from);
   const G_=[],K_=[],at=(L_,v)=>{let i=L_.indexOf(v);if(i<0)i=L_.push(v)-1;return i},C=Array.from({length:W1},(_,w)=>{const q=Q(w),x=(w-CAM)%ACT;return L.map(i=>{const v=c.D[i*W1+w];return w>=CAM&&x===10?at(G_,GID[v]):w>=CAM&&x===11?at(K_,KID[v]):Math.round(v*q)||0})});
   const you=c.by||'A player';o.u(ms(c.s));o.u(ms(c.end));o.u((c.net?1:0)|(c.team?2:0)|(c.arm?4:0));o.s(you);o.s(c.sti||c.ti);o.u(c.names.length);for(const n of c.names)o.s(n||'');
-  for(const l of[c.ktr,c.fin]){o.u(l.length);for(const v of l)o.a(v)}for(const l of[G_,K_]){o.u(l.length);for(const v of l)o.s(v)}
+  /* the characters (their numbers, js/chars.js) follow the six finishes in the same list: an older page reads the first six and shows soldiers */const fin=c.ch&&c.ch.length?[0,1,2,3,4,5].map(i=>c.fin[i]??0).concat(c.ch.slice(0,4)):c.fin;
+  for(const l of[c.ktr,fin]){o.u(l.length);for(const v of l)o.a(v)}for(const l of[G_,K_]){o.u(l.length);for(const v of l)o.s(v)}
   const t=L.map(i=>ms(c.t[i]));o.u(t.length);t.forEach((v,i)=>o.u(v-(i?t[i-1]:0)));
   for(const w of ORDER){if(!C[w].some(v=>v)){o.u(0);continue}let m=-1,r=null,best=1e99;for(const k of modes(w)){const e=C[w].map((v,i)=>v-guess(k,C,t,w,i)),s=e.reduce((n,v)=>n+Math.log2(1+Math.abs(v)),0);if(s<best){best=s;m=k;r=e}}o.u(m+1);for(const v of r)o.i(v)}
   o.u(E.length);let l=0;for(const e of E){const q=ms(e.t),k=IX[e.k+' '+e.n];if(k===undefined)throw new Error('unknown '+e.k+' '+e.n);o.u(k);o.u(q-l);l=q;const x=e.k==='J'&&e.n==='feed'?e.a.map((v,i)=>(i===0||i===2)&&v===c.you?you:v):e.a;
@@ -76,7 +77,7 @@ async function pack(c){const z=await pipe(bytes(c),new CompressionStream('deflat
 const FORM=/^(\d+)\.(\d{1,3})\.([\w-]{40,200000})$/;
 async function unpack(text){const m=FORM.exec(text)||bad();if(+m[1]!==VER||!MAPS[m[2]%100]||m[2]>=200)bad();const z=Uint8Array.from(atob(m[3].replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0)),o=new In(await pipe(z,new DecompressionStream('deflate-raw'),MAXB));
   const c={map:+m[2],a:0,s:o.u()/1e3,end:o.u()/1e3,kept:true};const f=o.n(7);c.net=!!(f&1);c.team=!!(f&2);c.arm=!!(f&4);c.by=o.s();c.ti=o.s();c.names=Array.from({length:o.n(3)},()=>o.s());
-  const nums=()=>Array.from({length:o.n(12)},()=>{const v=o.a();return typeof v==='number'?v:-1});c.ktr=nums();c.fin=nums();if(c.fin.length<4)bad();const own=(T,L)=>Array.from({length:o.n(40)},()=>{const k=o.s();return Math.max(0,L.indexOf(k))}),G_=own(0,GID),K_=own(0,KID);
+  const nums=()=>Array.from({length:o.n(12)},()=>{const v=o.a();return typeof v==='number'?v:-1});c.ktr=nums();c.fin=nums();if(c.fin.length<4)bad();c.ch=c.fin.slice(6,10);c.fin=c.fin.slice(0,6);const own=(T,L)=>Array.from({length:o.n(40)},()=>{const k=o.s();return Math.max(0,L.indexOf(k))}),G_=own(0,GID),K_=own(0,KID);
   const n=c.n=o.n(MAXF);if(n<2)bad();const t=[];for(let i=0,v=0;i<n;i++)t.push(v+=o.u());c.t=Float64Array.from(t,v=>v/1e3);c.e=c.t[n-1];if(!(c.e<120&&c.s<c.e&&c.end<=c.e+.01))bad();
   const C=Array.from({length:W1},()=>new Array(n).fill(0));for(const w of ORDER){const k=o.n(7)-1;if(k<0)continue;if(!modes(w).includes(k))bad();const q=C[w];for(let i=0;i<n;i++)q[i]=o.i()+guess(k,C,t,w,i)}
   c.D=new Float32Array(n*W1);for(let w=0;w<W1;w++){const q=Q(w),x=(w-CAM)%ACT;for(let i=0;i<n;i++){const v=C[w][i];if(!(Math.abs(v)<1e9))bad();c.D[i*W1+w]=w>=CAM&&x===10?G_[v]||0:w>=CAM&&x===11?K_[v]||0:v/q}}

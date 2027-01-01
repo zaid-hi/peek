@@ -52,7 +52,7 @@ function words(o){let f=null;for(let i=ev.length-1;i>=0&&TM-ev[i].t<.6;i--)if(ev
   return rd+': '+L(f[0])+' got '+L(f[2])+' with the '+g+(f[3]?', headshot':'')}
 // a second kill before the first has played out makes one clip of both
 function moment(){const by=(net.live?net.name:S.name)||'Player',m=DM.on?DM.all.map(q=>q.name||''):[$('#n1').textContent];
-  pend={a:seg.a,live:seg.live,end:TM,keep:wish||!!(pend&&pend.keep),ti:words(),sti:words(by),by,you:meN(),map:G.mapK,net:!!net.live,team:!!DM.team,names:m,arm:armor(),ktr:others().map(a=>a?a.ktr??-1:-1),fin:[FINU.kme.value,FINU.gme.value,FINU.kfoe.value,FINU.gfoe.value,Fan.owners.me.value,Fan.owners.foe.value]};wish=false;
+  pend={a:seg.a,live:seg.live,end:TM,keep:wish||!!(pend&&pend.keep),ti:words(),sti:words(by),by,you:meN(),map:G.mapK,net:!!net.live,team:!!DM.team,names:m,arm:armor(),ktr:others().map(a=>a?a.ktr??-1:-1),/* who was which character, by number: you, then the others */ch:[S.char,...(DM.on?DM.all.map(q=>q.s.want):[foeS.want])].map(k=>CHAR.id(k)),fin:[FINU.kme.value,FINU.gme.value,FINU.kfoe.value,FINU.gfoe.value,Fan.owners.me.value,Fan.owners.foe.value]};wish=false;
 }
 // the kill has played out: cut the clip out of the ring. The last round is always there, saved or not
 function settle(){const p=pend;if(!p)return;pend=null;const e=Math.min(TM,p.end+TAIL),a=Math.max(p.a,first(),DM.on&&!DM.team||p.map>=100?p.end-KEEP:0),n0=Math.max(0,fn-N),L=[];for(let i=n0;i<fn;i++){const t=at[i%N];if(t>=a&&t<=e)L.push(i%N)}
@@ -143,10 +143,11 @@ function run3(dt){if(want!==null){const t=want;want=null;seek(t);dt=0}let d=play
 const word=()=>view1?(c.names[view1-1]||'Opponent')+"'s view":c.sh?(c.by||'Player')+"'s view":'Your view';
 function btns(){$('#rept').textContent=c.ti;$('#repp').textContent=play?'Pause':(want??pt)>=c.e-.01?'Play again':'Play';$('#repv').textContent=word();$('#repx').textContent='Speed '+['1','½','¼'][SPEED.indexOf(sp)];const L=c.sh?[c]:list(),i=L.indexOf(c);$('#repb').disabled=i<=0||!!vid;$('#repf').disabled=i>=L.length-1||!!vid;$('#repb').hidden=$('#repf').hidden=L.length<2;for(const q of['#reps','#repp','#repv','#repx'])$(q).disabled=!!vid;$('#repw').textContent=vid?'Cancel':'Save video';$('#repw').hidden=!canFilm()}
 function ui(){const n=list().length,a=$('#repe'),b=$('#repm');a.hidden=b.hidden=!n;a.textContent=clips.length?n>1?'Watch clips ('+n+')':'Watch your clip':'Watch last round';b.textContent='Clips ('+n+')'}
+const chOf=i=>CHAR.of(c&&c.ch?c.ch[i]:0);
 function paintFin(){if(B[0]){B[0].gu=view1?'foe':'me';B[0].gk=null;B[0].col.value.set(view1?S.enemy:'#35dbff')}const f=c.fin,v=view1?[f[2],f[3],f[0],f[1],f[5],f[4]]:f;FINU.kme.value=v[0];FINU.gme.value=v[1];FINU.kfoe.value=v[2];FINU.gfoe.value=v[3];Fan.owners.me.value=v[4]||0;Fan.owners.foe.value=v[5]||0}
 function load(n){c=n;ask1('');view1=0;const L=c.map%100,rg=c.map>=100;if(G.mapK!==c.map)loadMap(L,rg);
   for(let i=0;i<4;i++){let any=false;for(let j=0;j<c.n&&!any;j++)any=!!has(j,i);if(!any){if(A[i])A[i].on=false;if(B[i]){B[i].root.visible=false;B[i].fall=null}if(!i||A[i])continue}
-    if(!A[i])A[i]=new Actor();if(any&&!B[i]){B[i]=new Soldier();W.scene.add(B[i].root)}if(!B[i])continue;A[i].kcn=-1;A[i].ktr=i?c.ktr[i-1]??-1:-1;B[i].col.value.set(c.team&&i===3?'#35dbff':S.enemy)}
+    if(!A[i])A[i]=new Actor();if(any&&!B[i]){B[i]=new Soldier();W.scene.add(B[i].root)}if(!B[i])continue;A[i].kcn=-1;A[i].ktr=i?c.ktr[i-1]??-1:-1;B[i].col.value.set(c.team&&i===3?'#35dbff':S.enemy);/* a clip from before characters has none: everybody is the soldier */B[i].wear(chOf(i))}
   foe=A[1]||A[0];foeS=B[1]||B[0];paintFin();shown='';want=c.s;play=true;air(true);$('#repn').textContent='';btns()}
 const live=()=>G.on&&G.st!=='end';
 function open(){const L=guest?[guest]:list();if(!L.length||on||live()||!V)return;SFX.init();if(!$('#kit').hidden)kit(false);
@@ -198,7 +199,7 @@ addEventListener('keydown',e=>{
   // the mouse is free (paused, or on the result page): the key still saves, and the page does not reload
   if(!V||!G.on||locked&&G.st!=='end'||e.ctrlKey||e.metaKey||e.altKey||!$('#bset').hidden||BIND.of(e.code)!=='clip'||e.target.closest&&e.target.closest('input'))return;e.preventDefault();if(!e.repeat)save1()},true);
 wire();
-return{get on(){return on},get can(){return armed&&!!(pend?!pend.keep:last&&!last.kept)},clock(dt){if(armed)TM+=dt},rec,cross:cross1,run:run2,save:save1,open,show,close,
+return{ch:chOf,get on(){return on},get can(){return armed&&!!(pend?!pend.keep:last&&!last.kept)},clock(dt){if(armed)TM+=dt},rec,cross:cross1,run:run2,save:save1,open,show,close,
   begin(){close(true);if(!hooked)hook();if(last&&!last.kept)last=null;pend=seg=null;prev=cnt='';pr=-1;wish=dead0=false;ev=[];fn=0;lastT=-9;last=null;armed=true;ui()},
   halt(){close(true);if(armed)settle();armed=false;ui()},
   // your own body falls in a clip as it did in the match

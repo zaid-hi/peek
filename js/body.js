@@ -40,7 +40,32 @@ const Kit={
   await Promise.all(Load.guns.map(k=>this.make(k)));
   await Hands.load();this.sol=await glb('soldier.glb');
   const mt=async(n,o={})=>new THREE.MeshStandardMaterial({map:await tex('sol_'+n+'_d',true),normalMap:Load.has('sol_'+n+'_n')?await tex('sol_'+n+'_n',false):null,roughness:.88,...o});
-  this.sm={body:await mt('body'),head:await mt('head',{roughness:.62}),helmet:await mt('helmet'),equipment:await mt('equip')}},
+  this.sm={body:await mt('body'),head:await mt('head',{roughness:.62}),helmet:await mt('helmet'),equipment:await mt('equip')};
+  this.sol.scene.traverse(o=>{if(o.isMesh)o.userData.part=o.material.name.replace('sm005_','')});this.bodies={soldier:{k:'soldier',scene:this.sol.scene,mats:this.sm,see:{},hat:'helmet',ok:1}};this.bj={}},
+ // ---- the characters (js/chars.js). Each is another skin on the soldier's joints, so the hit areas (mkCaps) are the same whoever is picked.
+ // where the main joints of a model are at rest, and what each hangs on
+ joints(sc){sc.updateMatrixWorld(true);const J={};sc.traverse(o=>{const k=bone(o);if(o.isBone&&MAINJ.test(k)&&!J[k])J[k]={p:o.getWorldPosition(new V3()),up:bone(o.parent)}});return J},
+ // a body, fetched when somebody wears it (its piece of data/p is not downloaded before). Gives null if it does not fit: that player stays the soldier
+ body(k){k=CHAR.key(k);if(this.bodies[k])return Promise.resolve(this.bodies[k]);return this.bj[k]||(this.bj[k]=(async()=>{
+    const sc=(await glb('ch_'+k+'.glb')).scene,sol=this.bodies.soldier,ref=sol.J||(sol.J=this.joints(sol.scene)),J=this.joints(sc),skin=[],mats={},see={};
+    // hit areas are made from the joints: a body that does not have the soldier's, to a ten-thousandth of a millimetre, is not used (tools/check_chars.py stops it earlier)
+    for(const n in ref)if(!J[n]||J[n].up!==ref[n].up||!(J[n].p.distanceTo(ref[n].p)<1e-7))throw new Error('the joints of '+k+' are not the soldier\'s: '+n);
+    sc.traverse(o=>{if(o.isSkinnedMesh)skin.push(o)});
+    for(const o of skin){const q=o.userData.part=o.material.name,a=see[q]=o.material.transparent?'glass':o.material.alphaTest>0?'hair':'';if(mats[q])continue;
+      const m={map:await tex('ch_'+k+'_'+q+'_d',true),normalMap:Load.has('ch_'+k+'_'+q+'_n')?await tex('ch_'+k+'_'+q+'_n',false):null,roughness:q==='head'?.62:.88};
+      if(a){m.alphaMap=await tex('ch_'+k+'_'+q+'_o',false);m.side=THREE.DoubleSide}
+      // hair is drawn twice: what is solid first, as part of the body, then its soft edge over it. Glass is only ever see-through
+      if(a==='hair'){mats[q+'~']=new THREE.MeshStandardMaterial({...m,roughness:.7,transparent:true,depthWrite:false,alphaTest:.03});m.alphaTest=.5;m.roughness=.7}
+      if(a==='glass')Object.assign(m,{transparent:true,depthWrite:false,roughness:.12,metalness:.2});
+      mats[q]=new THREE.MeshStandardMaterial(m)}
+    for(const o of skin)if(see[o.userData.part]==='hair'){const f=new THREE.SkinnedMesh(o.geometry,o.material);f.name=o.name+'~';f.userData={part:o.userData.part,edge:1};f.bind(o.skeleton,o.bindMatrix);o.parent.add(f)}
+    const hat=CHAR.get(k).hat&&skin.find(o=>o.userData.part==='helmet');
+    return this.bodies[k]={k,scene:sc,mats,see,hat:hat?'helmet':null,fly:hat?this.bake(hat):null}})().catch(e=>{console.warn('character not ready:',k,e);return null}))},
+ // a helmet as it sits on the head at rest, as a shape of its own that can fly off (Juice.popHelmet)
+ bake(m){const g=m.geometry,b=new THREE.BufferGeometry(),p=g.attributes.position.clone(),v=new V3();m.skeleton.update();for(let i=0;i<p.count;i++){m.applyBoneTransform(i,v.fromBufferAttribute(p,i));p.setXYZ(i,v.x*.985,v.y*.985,v.z*.985)}
+  b.setAttribute('position',p);for(const k of['normal','uv'])b.setAttribute(k,g.attributes[k].clone());b.setIndex(g.index);b.computeBoundingBox();const c=b.boundingBox.getCenter(new V3());b.translate(-c.x,-c.y,-c.z);return{geo:b,c}},
+ // the shaders of a body are made ready beside the running game, so the picture does not stop when it is put on
+ warm(g){if(typeof R==='undefined'||!R.compileAsync||typeof post==='undefined'||!post.rt)return Promise.resolve();const t=R.getRenderTarget();let p;R.setRenderTarget(post.rt);try{p=R.compileAsync(g,cam,W.scene)}catch(e){p=Promise.resolve()}finally{R.setRenderTarget(t)}return Promise.race([p,new Promise(r=>setTimeout(r,3000))]).catch(()=>{})},
  // u: 'me' or 'foe', so each player keeps their own finish
  // here: the real one is ready. js/late.js puts another in its place until then
  here(k){return!Load.P||(HOLD[k]?!!this.guns[k]:!LUX[k]||!!LUX[k].geo)},
@@ -51,6 +76,8 @@ const Kit={
     }
     for(const c of g.children)c.userData.home=c.position.clone();return g}};
 const _sq=new Q4();
+// the joints the game poses by and builds hit areas from; a bone's name as the game knows it
+const MAINJ=/^(Pelvis|Spine\d?|Neck|Head|[LR]_(Clavicle|UpperArm|Forearm|Hand|Thigh|Calf|Foot|Finger[0-4]))$/,bone=o=>o?o.name.replace(/^Bip01_?/,''):'';
 const LIMBS=['UpperArm','Forearm','Hand','Thigh','Calf','Foot'];
 // for a falling body: how far a joint stays off the floor, how easily it gives way next to another one, and small helpers
 const THICK={Head:.11,Neck:.09,Spine2:.13,Pelvis:.12,LUpperArm:.085,RUpperArm:.085,LThigh:.09,RThigh:.09},HEAVY={Pelvis:.45,Spine2:.45,Neck:.7,LThigh:.7,RThigh:.7,Head:.8,LHand:1.4,RHand:1.4},_dv=new V3(),_fv=new V3(),_bv=new V3(),_uy=new V3(0,1,0);
@@ -59,18 +86,27 @@ const bend=(a,b,c,n,lo,k)=>{const h=(_bv.copy(a.a).add(c.a).multiplyScalar(-.5).
 class Soldier{
   static all=[];
   // own: this one is only used to shape the first-person arms
-  constructor(own){Soldier.all.push(this);const g=this.g=THREE.SkeletonClone?THREE.SkeletonClone(Kit.sol.scene):cloneSkin(Kit.sol.scene),root=this.root=new THREE.Group();root.add(g);g.scale.multiplyScalar(.985);g.updateMatrixWorld(true);
-    this.col={value:new THREE.Color(S.enemy)};this.glow={value:0};this.edge={value:1};this.mats=[];
-    const M={};for(const k in Kit.sm){const m=M[k]=Kit.sm[k].clone();if(!own)this.paint(m,k);this.mats.push(m)}
-    const B=this.B={};g.traverse(o=>{if(o.isBone)B[o.name.replace(/^Bip01_?/,'')]=o;if(o.isMesh){this.mesh=this.mesh||[];this.mesh.push(o);o.material=M[o.material.name.replace('sm005_','')]||M.body;o.castShadow=o.receiveShadow=true;o.frustumCulled=false}});
-    const rq=this.rq={},rp=this.rp={};for(const k in B){rq[k]=B[k].getWorldQuaternion(new Q4());rp[k]=B[k].getWorldPosition(new V3())}
+  constructor(own){Soldier.all.push(this);this.own=own;this.root=new THREE.Group();this.col={value:new THREE.Color(S.enemy)};this.glow={value:0};this.edge={value:1};this.want='soldier';this.put(this.make(Kit.bodies.soldier));
+    this.ph=0;this.lean=new V3();this.t=Math.random()*9;this.gun=new THREE.Group();this.root.add(this.gun);this.caps=[];this.fall=null;this.kick=0;this.gs={}}
+  // a body for this one: its skin with materials of its own, its joints and how they lie at rest. b: of Kit.bodies
+  make(b){const g=THREE.SkeletonClone?THREE.SkeletonClone(b.scene):cloneSkin(b.scene),n={b,g,mats:[],mesh:[],B:{},hat:null},M={};g.scale.multiplyScalar(.985);g.updateMatrixWorld(true);
+    for(const k in b.mats){const m=M[k]=b.mats[k].clone(),a=b.see[k.replace('~','')];if(!this.own&&a!=='glass')this.paint(m,a==='hair'?'hair':k);n.mats.push(m)}
+    const B=n.B;g.traverse(o=>{if(o.isBone)B[bone(o)]=o;if(o.isMesh){n.mesh.push(o);const q=o.userData.part;o.material=M[o.userData.edge?q+'~':q]||M.body;o.castShadow=!o.userData.edge&&b.see[q]!=='glass';o.receiveShadow=true;o.frustumCulled=false;if(q===b.hat&&!n.hat)n.hat=o}});
+    const rq=n.rq={},rp=n.rp={};for(const k in B){rq[k]=B[k].getWorldQuaternion(new Q4());rp[k]=B[k].getWorldPosition(new V3())}
     const lim=s=>{const p=n=>rp[s+'_'+n],mk=(a,b,c)=>{const d1=b.clone().sub(a),d2=c.clone().sub(b),l1=d1.length(),l2=d2.length();d1.normalize();d2.normalize();const n=new V3().crossVectors(d1,d2).normalize();return{l1,l2,q1:qF(d1,n).invert(),q2:qF(d2,n).invert()}};
       const f1=p('Finger1'),f4=p('Finger4'),mid=f1.clone().add(f4).multiplyScalar(.5).sub(p('Hand'));return{arm:mk(p('UpperArm'),p('Forearm'),p('Hand')),leg:mk(p('Thigh'),p('Calf'),p('Foot')),hq:qF(mid,f4.clone().sub(f1)).invert(),ac:f4.clone().sub(f1).normalize(),grip:mid.length()}};
-    this.LM={L:lim('L'),R:lim('R')};for(const s in this.LM)this.LM[s].hi=this.LM[s].hq.clone().invert();this.hipY=rp.Pelvis.y;this.ankY=rp.L_Foot.y;this.ph=0;this.lean=new V3();this.t=Math.random()*9;this.gun=new THREE.Group();root.add(this.gun);this.caps=[];this.fall=null;this.kick=0;this.gs={}}
+    n.LM={L:lim('L'),R:lim('R')};for(const s in n.LM)n.LM[s].hi=n.LM[s].hq.clone().invert();return n}
+  // puts it on in place of what was worn. The gun, the pose and a fall go on as they were
+  put(n){const old=this.g,was=this.mats,sk=new Set();if(old){old.traverse(o=>{if(o.isSkinnedMesh)sk.add(o.skeleton)});this.root.remove(old);for(const m of was)m.dispose();for(const k of sk)k.dispose()}
+    this.g=n.g;this.mats=n.mats;this.mesh=n.mesh;this.B=n.B;this.rq=n.rq;this.rp=n.rp;this.LM=n.LM;this.hatM=n.hat;this.ch=n.b.k;this.hipY=n.rp.Pelvis.y;this.ankY=n.rp.L_Foot.y;this.root.add(n.g);if(this.hatM)this.hatM.visible=this.hatOn!==false;if(this.onWear)this.onWear()}
+  // the character this one is (a key of js/chars.js). It is the soldier until the body has arrived, and stays the soldier if it never does or does not fit
+  wear(k){k=CHAR.key(k);if(this.own||this.want===k)return;this.want=k;const b=Kit.bodies[k];if(b&&b.ok){if(this.ch!==k)this.put(this.make(b));return}
+    if(this.ch!=='soldier')this.put(this.make(Kit.bodies.soldier));
+    Kit.body(k).then(b=>{if(!b||this.want!==k)return;const n=this.make(b);return Kit.warm(n.g).then(()=>{b.ok=1;if(this.want===k&&this.ch!==k)this.put(n);else for(const m of n.mats)m.dispose()})}).catch(e=>console.warn('character not put on:',k,e))}
   // camouflage takes the enemy colour, plus a bright edge so the outline always reads against the wall
-  paint(m,k){const T=k==='head'?0:k==='body'?.1:.42;m.onBeforeCompile=s=>{s.uniforms.eC=this.col;s.uniforms.eG=this.glow;s.uniforms.eO=this.edge;s.fragmentShader='uniform vec3 eC;uniform float eG,eO;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  paint(m,k){const T=k==='head'||k==='hair'?0:k==='body'?.1:.42,two=m.side===THREE.DoubleSide;m.onBeforeCompile=s=>{s.uniforms.eC=this.col;s.uniforms.eG=this.glow;s.uniforms.eO=this.edge;s.fragmentShader='uniform vec3 eC;uniform float eG,eO;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
      {float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.92,.86,.74),eC*(l*1.1+.01),${T.toFixed(2)});}`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-     {float f=1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.);totalEmissiveRadiance+=eC*(smoothstep(.62,.92,f)*.55*eO+eG);}`)};m.customProgramCacheKey=()=>'en'+k}
+     {float f=1.-${two?'abs(dot(normalize(vNormal),normalize(vViewPosition)))':'clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.)'};totalEmissiveRadiance+=eC*(smoothstep(.62,.92,f)*.55*eO+eG);}`)};m.customProgramCacheKey=()=>'en'+k+(two?2:'')}
   set(n,q){const b=this.B[n];if(!b)return;const t=b.parent.getWorldQuaternion(_sq);b.quaternion.copy(t.invert()).multiply(q);b.updateMatrixWorld(true)}
   wp(n){return this.B[n].getWorldPosition(new V3())}
   limb(s,kind,T,pole){const l=this.LM[s][kind],n=kind==='arm'?['UpperArm','Forearm']:['Thigh','Calf'],A=this.wp(s+'_'+n[0]),d=T.clone().sub(A);let L=Math.min(d.length(),(l.l1+l.l2)*.997);d.normalize();const c=clamp((l.l1*l.l1+L*L-l.l2*l.l2)/(2*l.l1*L),-1,1),p=pole.clone().addScaledVector(d,-pole.dot(d)).normalize(),mid=A.clone().addScaledVector(d,l.l1*c).addScaledVector(p,l.l1*Math.sqrt(1-c*c)),end=A.clone().addScaledVector(d,L),a=mid.clone().sub(A).normalize(),b=end.sub(mid).normalize(),h=new V3().crossVectors(a,b).normalize();
@@ -95,7 +131,8 @@ class Soldier{
   slash(k){this.sl=k;this.slT=0}
   // a hit rocks the part it struck. d: the way the bullet was going
   flinch(part,d){this.flT=0;this.flS=Math.random()<.5?-1:1;this.flH=part==='head'?1.35:.5;this.flB=part==='head'?.6:part==='leg'?.45:1;this.fla=d?[d.x,d.z]:[0,0]}
-  helmet(on){const m=this.mesh.find(m=>m.material===this.mats[2]);if(m)m.visible=on;return m}
+  // only the soldier's kind of helmet comes off and is left off without armour. A fire helmet, a cap or a hard hat is part of the character
+  helmet(on){this.hatOn=on;const m=this.hatM;if(m)m.visible=on;return m}
   // bullets still knock a fallen body about
   shove(o,d,max,pow=1){const f=this.fall;if(!f)return null;let best=max,hit=null;for(const k in f.p){if(k[0]==='g')continue;const a=f.p[k].a,t=(a.x-o.x)*d.x+(a.y-o.y)*d.y+(a.z-o.z)*d.z,x=a.x-o.x-d.x*t,y=a.y-o.y-d.y*t,z=a.z-o.z-d.z*t,r=/Spine2|Pelvis/.test(k)?.24:.17;if(t>0&&t<best&&x*x+y*y+z*z<r*r){best=t;hit=k}}
     if(!hit)return null;for(const k in f.p){const w=k[0]==='g'?0:k===hit?1:f.p[k].a.distanceTo(f.p[hit].a)<.45?.4:0;if(w){f.p[k].o.addScaledVector(d,-3.2*pow*w/120);f.p[k].o.y-=1.3*pow*w/120}}f.t=Math.min(f.t,2.5);return best}
@@ -166,4 +203,5 @@ class Soldier{
           o[c]=x[c]+(k[0]==='g'&&!i&&Math.abs(vn)>.012?vn*.25:0);const tu=x[u]-o[u],tv=x[v]-o[v],l=Math.hypot(tu,tv)||1e-9,g=Math.min(1,(c==='y'?.75:.3)*h/l);o[u]+=tu*g;o[v]+=tv*g}}}}}
   revive(){this.fall=null;this.edge.value=1;this.flT=9;this.helmet(true);this.kick=0;this.ph=0}
 }
-function cloneSkin(src){const map=new Map(),c=src.clone(),w=(a,b)=>{map.set(a,b);a.children.forEach((k,i)=>w(k,b.children[i]))};w(src,c);src.traverse(o=>{if(!o.isSkinnedMesh)return;const n=map.get(o);n.skeleton=new THREE.Skeleton(o.skeleton.bones.map(b=>map.get(b)),o.skeleton.boneInverses);n.bindMatrix.copy(o.bindMatrix);n.bindMatrixInverse.copy(o.bindMatrixInverse)});return c}
+// parts that share a skeleton in the model share one in the copy too, so the joints are worked out once a frame and not once for every part
+function cloneSkin(src){const map=new Map(),sk=new Map(),c=src.clone(),w=(a,b)=>{map.set(a,b);a.children.forEach((k,i)=>w(k,b.children[i]))};w(src,c);src.traverse(o=>{if(!o.isSkinnedMesh)return;const n=map.get(o);let k=sk.get(o.skeleton);if(!k)sk.set(o.skeleton,k=new THREE.Skeleton(o.skeleton.bones.map(b=>map.get(b)),o.skeleton.boneInverses));n.skeleton=k;n.bindMatrix.copy(o.bindMatrix);n.bindMatrixInverse.copy(o.bindMatrixInverse)});return c}

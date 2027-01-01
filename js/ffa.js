@@ -9,7 +9,7 @@ const Party={
     DM.k=DM.d=DM.life=0;DM.rt=0;DM.safe=0;this.clockT=0;
     DM.all.forEach((q,i)=>{
       Object.assign(q,{id:ids[i],name:names[ids[i]],remote:new Remote(),bot:null,k:0,d:0,gap:1,seen:0,first:0,step:0,rt:0});
-      if(!q.s.root.parent)W.scene.add(q.s.root);
+      if(!q.s.root.parent)W.scene.add(q.s.root);Teams.dress(q);
       this.hide(q);
     });
     DM.use(DM.all[0]);document.body.classList.add('dm');
@@ -54,7 +54,7 @@ const Party={
       if(G.st!=='over'){G.st='over';DM.board();DM.end()}return
     }
     const q=DM.all.find(q=>q.id===from&&q.name);if(!q)return;
-    if(m.k==='s'){if(!q.a.dead&&q.remote.push(m.d)){q.a.hpSeen=clamp(m.d[10],0,100);if(Number.isFinite(m.ar))q.a.ar=clamp(m.ar,0,100)}return}
+    if(m.k==='s'){Teams.seen(q,m);if(!q.a.dead&&q.remote.push(m.d)){q.a.hpSeen=clamp(m.d[10],0,100);if(Number.isFinite(m.ar))q.a.ar=clamp(m.ar,0,100)}return}
     if(m.k==='up'){if(this.at(m.p))this.up(q,m.p);return}
     const keep=DM.cur;DM.use(q);
     try{

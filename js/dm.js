@@ -7,7 +7,7 @@ const DM={on:false,ffa:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:
   enemies(){return this.team?this.all.slice(0,2):this.all},
   models(){if(!this.all.length)this.all=this.NAMES.map((name,i)=>({name,i,a:i?new Actor():foe,s:i?new Soldier():foeS,who:[1,3,4][i]}));},
   start(cfg){const M=MAPS[G.mapI];this.models();
-    for(const q of this.all){q.name=this.NAMES[q.i];if(!q.s.root.parent)W.scene.add(q.s.root);q.s.root.visible=true;q.s.col.value.set(S.enemy);q.bot=new Bot(q.a,+cfg.level,M);/* less waiting in corners than in a duel */q.bot.mood.hold*=.35;q.bot.onReload=()=>SFX.reload(q.a.g,q.a.p);Object.assign(q,{k:0,d:0,gap:1,seen:0,first:0,step:0,rt:0,tg:null,tT:0})}
+    for(const q of this.all){q.name=this.NAMES[q.i];q.s.wear(BOTS.ch[q.i]);if(!q.s.root.parent)W.scene.add(q.s.root);q.s.root.visible=true;q.s.col.value.set(S.enemy);q.bot=new Bot(q.a,+cfg.level,M);/* less waiting in corners than in a duel */q.bot.mood.hold*=.35;q.bot.onReload=()=>SFX.reload(q.a.g,q.a.p);Object.assign(q,{k:0,d:0,gap:1,seen:0,first:0,step:0,rt:0,tg:null,tT:0})}
     this.on=true;this.cur=this.killer=null;this.k=this.d=this.life=0;this.safe=0;this.use(this.all[0]);document.body.classList.add('dm')},
   off(){if(!this.on)return;for(const q of this.all)SFX.hush(q.who);this.use(this.all[0]);for(const mesh of this.all[2]?.shade||[])mesh.visible=false;this.team=this.ffa=this.on=false;this.cur=null;this.all[0].s.root.visible=true;SFX.who=1;for(const q of this.all.slice(1))q.s.root.visible=false;document.body.classList.remove('dm')},
   // after round() has cleared the arena: everybody to a place of their own
@@ -60,23 +60,30 @@ const Teams={
     DM.models();DM.on=DM.team=true;DM.safe=0;DM.cur=null;
     DM.all.forEach((q,i)=>{
       q.id=ids[i];q.name=names[q.id];q.remote=new Remote();
-      q.gap=1;q.seen=q.first=q.step=0;q.bot=null;q.s.root.visible=!!q.name;if(!q.name){q.a.dead=true;return}if(!q.s.root.parent)W.scene.add(q.s.root);
+      q.gap=1;q.seen=q.first=q.step=0;q.bot=null;Teams.dress(q);q.s.root.visible=!!q.name;if(!q.name){q.a.dead=true;return}if(!q.s.root.parent)W.scene.add(q.s.root);
     });
     // Reuse the teammate's animated skeleton. Only draw fragments behind cover.
     const mate=DM.all[2];
-    if(mate.name&&mate.s.g&&!mate.shade){
-      const skin=[],blue=new THREE.MeshBasicMaterial({color:0x35dbff,depthFunc:THREE.GreaterDepth,
-        depthWrite:false,transparent:true,opacity:.48,fog:false,polygonOffset:true,polygonOffsetUnits:-4});
-      mate.s.g.traverse(o=>{if(o.isSkinnedMesh)skin.push(o)});
-      mate.shade=skin.map(o=>{
-        const copy=new THREE.SkinnedMesh(o.geometry,blue);
-        copy.bind(o.skeleton,o.bindMatrix);copy.frustumCulled=false;
-        o.add(copy);return copy;
-      });
-    }
+    if(mate.name&&mate.s.g){this.ghost(mate);mate.s.onWear=()=>{if(DM.team)this.ghost(mate)}}
     DM.use(DM.all[0]);
     $('#n0').textContent='Your team';$('#n1').textContent='Rivals';
   },
+  // the teammate's blue shape behind cover. It is made again when their body changes. Hair and glass are left out: their cards would show as blue squares
+  ghost(mate){
+    const s=mate.s;if(mate.shadeG===s.g)return;mate.shadeG=s.g;
+    const skin=[],see=Kit.bodies[s.ch].see,blue=this.blue||(this.blue=new THREE.MeshBasicMaterial({color:0x35dbff,depthFunc:THREE.GreaterDepth,
+        depthWrite:false,transparent:true,opacity:.48,fog:false,polygonOffset:true,polygonOffsetUnits:-4}));
+    s.g.traverse(o=>{if(o.isSkinnedMesh&&!see[o.userData.part])skin.push(o)});
+    mate.shade=skin.map(o=>{
+      const copy=new THREE.SkinnedMesh(o.geometry,blue);
+      copy.bind(o.skeleton,o.bindMatrix);copy.frustumCulled=false;
+      o.add(copy);return copy;
+    });
+  },
+  // who in the room is which character. Everybody says theirs with each position they send (TeamRoom.tx), so it also gets through a host on an older page.
+  // It is remembered per seat and name, so the next match starts with the right bodies. Nothing heard yet, or an older page: the soldier
+  seen(q,m){(net.room.ch=net.room.ch||[])[q.id]={n:q.name,c:m.c};q.s.wear(CHAR.of(m.c))},
+  dress(q){const r=net.room.ch&&net.room.ch[q.id];q.s.wear(q.name&&r&&r.n===q.name?CHAR.of(r.c):'soldier')},
   round(){
     const {id}=net.room,[x,z]=MAPS[G.mapI].spawn;
     DM.killer=null;
@@ -115,7 +122,7 @@ const Teams={
       over(m.w===2?2:flip?1-m.w:m.w,m.why);return
     }
     const q=DM.all.find(q=>q.id===from);if(!q)return;
-    if(m.k==='s'){if(q.remote.push(m.d))q.a.hpSeen=clamp(m.d[10],0,100);return}
+    if(m.k==='s'){this.seen(q,m);if(q.remote.push(m.d))q.a.hpSeen=clamp(m.d[10],0,100);return}
     const keep=DM.cur;DM.use(q);
     try{
       if(m.k==='dead'&&!foe.dead&&G.st==='live'&&Array.isArray(m.v)&&m.v.length===3&&m.v.every(Number.isFinite)){

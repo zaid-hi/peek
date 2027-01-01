@@ -152,7 +152,7 @@ class TeamRoom{
   }
   tx(m){
     if(m.k==='h')m.to=DM.cur.id;
-    if(!['go','round'].includes(m.k))m.r=DM.ffa?G.cfg.seed:G.r;if(m.k==='s'&&DM.ffa)m.ar=me.ar;
+    if(!['go','round'].includes(m.k))m.r=DM.ffa?G.cfg.seed:G.r;if(m.k==='s'&&DM.ffa)m.ar=me.ar;/* which character this player is (js/chars.js): its number rides on every position, so a host on an older page passes it on too */if(m.k==='s')m.c=CHAR.id(S.char);
     if(this.id===0)this.route(0,m);
     else this.send(this.net.c,{k:'team',data:m});
   }

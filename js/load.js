@@ -1,7 +1,7 @@
 // Which piece of data/p is fetched when. The big pictures, models and sounds come in pieces (listed in data/parts.js): what the menu and the first match need first, the rest quietly afterwards.
-// ?all=1 fetches everything before the menu, as it used to be. A page opened from disk does that too, there is nothing to save there (?all=0 for the pieces).
+// ?all=1 fetches everything but the characters before the menu, as it used to be. A page opened from disk does that too, there is nothing to save there (?all=0 for the pieces).
 window.ASSETS=window.ASSETS||{};
-var Load=(()=>{const P=typeof PARTS==='undefined'?null:PARTS,Q=new URLSearchParams(location.search),a=Q.get('all'),all=!!P&&(a==='1'||a!=='0'&&location.protocol==='file:'),at={},J={},keys={},bg=[];let now=0,low=0,busy=()=>false,open=false;
+var Load=(()=>{const P=typeof PARTS==='undefined'?null:PARTS,/* a character's body (c_...) is never fetched ahead: only when somebody in the match wears it (Kit.body in js/body.js) */own=p=>!p.startsWith('c_'),Q=new URLSearchParams(location.search),a=Q.get('all'),all=!!P&&(a==='1'||a!=='0'&&location.protocol==='file:'),at={},J={},keys={},bg=[];let now=0,low=0,busy=()=>false,open=false;
  for(const p in P||{})for(const k of keys[p]=P[p][2].split(' '))at[k]=p;
  // what each arena shows. base: the surfaces they all share
  const BASE=['plastered_wall','damaged_plaster','concrete_wall_008','weathered_brown_planks','painted_metal_shutter'],SKY={sky2:'sky0',sky3:'sky1'},PROPS=['mcrate','barrel','barrier'],
@@ -31,12 +31,12 @@ var Load=(()=>{const P=typeof PARTS==='undefined'?null:PARTS,Q=new URLSearchPara
   // how much of these pieces is here, 0 to 1
   done(L){let h=0,n=1;for(const p of new Set(L))if(P[p]){n+=P[p][1];if(T.here(p))h+=P[p][1]}return h/n},
   // the rest, in this order. q: true while a match online should not be disturbed
-  rest(L,q){busy=q;open=true;pump();if(!P||navigator.connection&&navigator.connection.saveData)return;for(const p of new Set([...L,...Object.keys(P)]))if(!T.here(p))T.get(p,0)},pump};
+  rest(L,q){busy=q;open=true;pump();if(!P||navigator.connection&&navigator.connection.saveData)return;for(const p of new Set([...L,...Object.keys(P).filter(own)]))if(!T.here(p))T.get(p,0)},pump};
  if(!P){T.map=0;T.first=T.guns=[];T.count=0;return T}
  // the first ones: from what this player has saved, or from the invite or clip link (its arena is in it)
  let S={},old=false;try{const s=localStorage.getItem('peek');old=!!s;S=JSON.parse(s)||{}}catch(e){}
  const h=/^#clip=\d+\.(\d+)\./.exec(location.hash),m=h?h[1]%100:Q.get('join')&&Q.get('m')||S.map;T.map=A[+m]?+m:0;T.guns=[at[S.prim+'.glb']?S.prim:'ak',at[S.sec+'.glb']?S.sec:'usp'];if(S.mode==='snipe'&&!/awp|scout/.test(T.guns[0]))T.guns.push('awp');
  if(all)T.guns=Object.keys(P).filter(p=>p.startsWith('g_')).map(p=>p.slice(2));T.knives=all?Object.keys(P).filter(p=>p.startsWith('k_')).map(p=>p.slice(2)):P['k_'+S.knife]?[S.knife]:[];
- T.first=[...new Set(all?Object.keys(P):['soldier','snd',...T.guns.map(g=>'g_'+g),...T.parts(T.map),...T.knives.map(k=>'k_'+k),...(old?['fine']:[])])];T.count=T.first.reduce((n,p)=>n+keys[p].filter(k=>!k.endsWith('.snd')).length,0);
+ T.first=[...new Set(all?Object.keys(P).filter(own):['soldier','snd',...T.guns.map(g=>'g_'+g),...T.parts(T.map),...T.knives.map(k=>'k_'+k),...(old?['fine']:[]),/* the body this player picked, if it is not the soldier */...(typeof S.char==='string'&&P['c_'+S.char]?['c_'+S.char]:[])])];T.count=T.first.reduce((n,p)=>n+keys[p].filter(k=>!k.endsWith('.snd')).length,0);
  if(window.LOADP&&LOADP.more)LOADP.more(Object.fromEntries(T.first.map(p=>['data/p/'+p+'.js',P[p][1]])));
  for(const p of T.first)T.get(p);addEventListener('online',()=>{for(const p in J){const j=J[p];if(j.t&&!j.here){clearTimeout(j.t);send(j)}}});return T})();
