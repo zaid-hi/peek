@@ -105,8 +105,8 @@ function frame(){const on=G.on&&G.st!=='end',port=on&&innerHeight>innerWidth;
   E.fire.innerHTML=E.fire2.innerHTML=mode===2?'Use':mode?'Slash':IC.fire;E.ads.hidden=!mode&&!me.G.scope||mode===2;E.ads.textContent=mode?'Stab':'Scope';
   E.rel.hidden=!!mode;E.buy.hidden=!on||!shop;E.skip.hidden=!on||!skip;E.clip.hidden=!clip;E.duck.classList.toggle('on',!!K.c)}
 // the tip at the start of each early round, in taps instead of keys
-function tip(r){if(GAD.on&&!r)return(G.cfg.dm||G.cfg.ffa?'Every kill and every death is a coin.':'Win a round for 2 coins, lose one for 3.')+' Tap Guns, then Power-ups.';if(r===3&&GAD.on)return'Tap your power-up in the weapon list, then Use.';
+function tip(r){if(GAD.on&&r===(G.cfg.dm||G.cfg.ffa?0:1))return(G.cfg.dm||G.cfg.ffa?'Every kill and every death is a coin.':'Win a round for 2 coins, lose one for 3.')+' Tap Guns, then Power-ups.';if(r===3&&GAD.on)return'Tap your power-up in the weapon list, then Use.';
   if(r===4&&RULE.bh)return'Hold the jump button to hop. In the air, push the stick sideways and turn the same way to gain speed.';
-  if(r===1)return'Tap your knife in the weapon list. You run faster with it.';if(r===2)return'Tap your pistol in the weapon list. Faster than reloading.';
+  if(r===(GAD.on?2:1))return'Tap your knife in the weapon list. You run faster with it.';if(r===(GAD.on?5:2))return'Tap your pistol in the weapon list. Faster than reloading.';
   if(r===0)return'Left thumb moves, right thumb aims. '+({rifle:'Stop before you shoot.',smg:'You can keep moving while you spray.',pistol:'One bullet at a time.',sniper:'Tap Scope, stand still, then fire.'})[me.G.c];return''}
 return{frame,tip,drop,get fric(){return fric},get held(){return P.size}}})();
