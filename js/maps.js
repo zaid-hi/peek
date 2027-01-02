@@ -195,7 +195,7 @@ class World{
   ready(i){return!Load.P||Load.arena(i).every(k=>this.has[k])}
   async make(k){const T=this.T,m=this.mt,v=(t,c,o={},dirt=.35)=>{const q=Skin.plain(T[t].clone(),dirt);if(Array.isArray(c))q.color.setRGB(...c);else q.color.set(c);Object.assign(q,o);return q},pl=(c,o,dirt)=>{const q=Skin.plain(new THREE.MeshStandardMaterial({color:c,...o}),dirt);return q};
     // one after the other: two skies can come from the same photo
-    if(/^sky/.test(k))return this.skyQ=(this.skyQ||Promise.resolve()).catch(()=>{}).then(async()=>{const p=this.pm||(this.pm=new THREE.PMREMGenerator(this.R));this.sky[k]=await this.mkSky(Load.photo(k),k);if(Object.keys(this.sky).length===4){p.dispose();this.pm=null}});
+    if(/^sky/.test(k))return this.skyQ=(this.skyQ||Promise.resolve()).catch(()=>{}).then(async()=>{this.sky[k]=await this.mkSky(Load.photo(k),k)});
     if(/^(mcrate|barrel|barrier)$/.test(k)){const[P,q]=await Promise.all([glb({mcrate:'wooden_military_crate',barrel:'Barrel_01',barrier:'concrete_road_barrier_02'}[k]+'.glb'),pbr(k)]);if(k==='barrel'){q.map=await this.grey('barrel_d',.95,false);q.color.set('#5f8794')}P.scene.traverse(o=>{if(o.isMesh){o.material=q;o.castShadow=o.receiveShadow=true}});this.prop[k]=P.scene;return}
     if(k!=='base'){T[k]=await pbr(k,true);
       if(k==='concrete_pavers_02')m[k]=Skin.floor(T[k],{lum:.124,dust:'#a98f6c',amt:.55,tint:new THREE.Color(1.5,1.62,1.75)});
@@ -217,19 +217,25 @@ class World{
   async grey(n,b=2.1,rep=true){const t=await tex(n,true,rep),c=document.createElement('canvas');c.width=t.image.width;c.height=t.image.height;const x=c.getContext('2d');tone(x,0,b,()=>x.drawImage(t.image,0,0));const r=t.clone();r.image=c;r.needsUpdate=true;return r}
   // the sky photo, a little paler, with haze near the horizon
   // two more are made from the same two: grey snow clouds, and the sun going down. n: which one
-  async mkSky(k,n=k){const own=n===k,t=await tex(k,true),c=document.createElement('canvas'),z=MOB?.5:1;c.width=4096*z;c.height=2048*z;const x=c.getContext('2d');tone(x,...{sky0:[.62,1.12],sky1:[.8,1.05],sky2:[.12,1.18],sky3:[.7,.92]}[n],()=>x.drawImage(t.image,0,0,4096*z,1100*z));t.image.width=t.image.height=1;delete texC[k];x.scale(z,z);if(!own){this.paintSky(x,n);const e=this.half(c);if(n==='sky2'){c.width=1}return this.skyOf(n==='sky2'?e:c,e)}
+  async mkSky(k,n=k){const own=n===k,t=await tex(k,true),c=document.createElement('canvas'),z=MOB?.5:1;c.width=4096*z;c.height=2048*z;const x=c.getContext('2d',{willReadFrequently:true});tone(x,...{sky0:[.62,1.12],sky1:[.8,1.05],sky2:[.12,1.18],sky3:[.7,.92]}[n],()=>x.drawImage(t.image,0,0,4096*z,1100*z));t.image.width=t.image.height=1;delete texC[k];x.scale(z,z);if(!own){this.paintSky(x,n);if(n==='sky2'){const e=this.half(c);c.width=1;return e}return c}
     let g=x.createLinearGradient(0,520,0,1040);g.addColorStop(0,'rgba(226,226,218,0)');g.addColorStop(1,'rgba(228,222,208,.8)');x.fillStyle=g;x.fillRect(0,520,4096,560);
     g=x.createLinearGradient(0,1010,0,1100);g.addColorStop(0,'rgba(168,146,116,0)');g.addColorStop(1,'rgb(168,146,116)');x.fillStyle=g;x.fillRect(0,1010,4096,90);x.fillStyle='rgb(168,146,116)';x.fillRect(0,1099,4096,949);
-    return this.skyOf(c)}
+    return c}
   paintSky(x,n){const G=(y0,y1,S)=>{const g=x.createLinearGradient(0,y0,0,y1);S.forEach(([a,c])=>g.addColorStop(a,c));x.fillStyle=g;x.fillRect(0,y0,4096,y1-y0)};
     if(n==='sky2'){G(0,1100,[[0,'rgba(176,187,198,.74)'],[.55,'rgba(201,209,217,.8)'],[1,'rgba(216,222,227,.96)']]);x.fillStyle='rgb(200,206,212)';x.fillRect(0,1099,4096,949);return}
     x.globalCompositeOperation='multiply';G(0,1100,[[0,'#8d97cc'],[.5,'#c0aad0'],[.8,'#f2c3bd'],[1,'#ffc4a0']]);x.globalCompositeOperation='source-over';G(420,1100,[[0,'rgba(244,150,130,0)'],[.7,'rgba(248,166,128,.3)'],[1,'rgba(214,170,162,.86)']]);x.fillStyle='rgb(128,112,116)';x.fillRect(0,1099,4096,949)}
-  half(c){const e=document.createElement('canvas');e.width=MOB?1024:2048;e.height=e.width/2;const y=e.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(c,0,0,e.width,e.height);return e}
-  skyOf(c,e=this.half(c)){const of=c=>{const r=new THREE.CanvasTexture(c);r.mapping=THREE.EquirectangularReflectionMapping;r.colorSpace=THREE.SRGBColorSpace;return r};
-    // reflections come from a smaller copy: at full size each sky needed 100 MB of graphics memory, and nobody could see the difference
-    const s=of(e),env=this.pm.fromEquirectangular(s).texture;s.dispose();return{bg:slim(of(c)),env}}
+  half(c){const e=document.createElement('canvas');e.width=MOB?1024:2048;e.height=e.width/2;const y=e.getContext('2d',{willReadFrequently:true});y.imageSmoothingQuality='high';y.drawImage(c,0,0,e.width,e.height);return e}
+  // Keep the painted canvas for return visits. Only one sky needs graphics memory.
+  useSky(sk){if(this.activeSky===sk)return;
+    if(this.cube){this.cube.dispose();this.lightMap.dispose()}
+    const of=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t},bg=of(sk);
+    this.cube=new THREE.WebGLCubeRenderTarget(sk.width/4,{depthBuffer:false});
+    this.cube.fromEquirectangularTexture(this.R,bg);bg.dispose();
+    const e=sk.width===(MOB?1024:2048)?sk:this.half(sk),s=of(e),p=new THREE.PMREMGenerator(this.R);s.mapping=THREE.EquirectangularReflectionMapping;
+    this.lightMap=p.fromEquirectangular(s);s.dispose();p.dispose();if(e!==sk)e.width=1;
+    this.scene.background=this.cube.texture;this.scene.environment=this.lightMap.texture;this.activeSky=sk}
   build(i){const M=this.M=MAPS[i];M.wall='w'+(M.of??i);if(M.sideWall)M.side=M.wall;this.g.traverse(o=>{if(o.isMesh&&o.userData.own)o.geometry.dispose()});this.g.clear();Crowd.clear();BOX=this.box=solids(M);RAY.set(this.lb=BOX.filter(b=>b.k!=='net'));this.seen=new Map();
-    const sk=this.sky[M.sky];/* the sky you are leaving gives its graphics memory back */if(!MOB&&this.scene.background&&this.scene.background!==sk.bg)this.scene.background.dispose();this.scene.background=sk.bg;this.scene.environment=sk.env;this.scene.environmentIntensity=1.5;this.scene.backgroundIntensity=1.28;this.scene.fog=new THREE.Fog(M.fog||'#d6d2c6',...M.far||[26,170]);
+    this.useSky(this.sky[M.sky]);this.scene.environmentIntensity=1.5;this.scene.backgroundIntensity=1.28;this.scene.fog=new THREE.Fog(M.fog||'#d6d2c6',...M.far||[26,170]);
     this.sd.set(...M.sun).normalize();this.sun.color.set(M.sunC);this.sun.intensity=M.sunI;this.sun.position.copy(this.sd).multiplyScalar(40);const s=Math.hypot(M.W,M.L)/2+2,c=this.sun.shadow.camera;c.left=c.bottom=-s;c.right=c.top=s;c.near=5;c.far=80;c.updateProjectionMatrix();
     this.bat={};this.rays=[];for(let k=0;k<32;k++){const y=1-(k+.5)/32,r=Math.sqrt(1-y*y),a=k*2.39996;this.rays.push([Math.cos(a)*r,y,Math.sin(a)*r])}const sc=this.sun.color;this.lit=[sc.r*M.sunI/Math.PI,sc.g*M.sunI/Math.PI,sc.b*M.sunI/Math.PI];
     for(const b of BOX)this.solid(b,M);if(M.roof)this.city(M);else this.dress(M);this.fittings(M);this.contact(M);
