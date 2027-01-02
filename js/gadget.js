@@ -230,7 +230,7 @@ function plan(a,i,lv){const me=prey();if(i==='shrink')return{};const e=a.eye(),m
   const F=bot.F,c=F.in(me.p);for(let n=0;n<80;n++){const k=Math.floor(Math.random()*F.n0);if(F.sees(k,c)||F.d(k,c)<5||!fits(a,F.x[k],F.y[k],F.z[k]))continue;return{e:[F.x[k],F.y[k]+.1,F.z[k]],to:[F.x[k],F.y[k]+.005,F.z[k]]}}return null}
 // who the computer goes after: you, or the copy of you if it falls for it
 function eyes(t=me){const q=dec[0];if(t!==me||!q||me.dead)return t;const e=foe.eye(),see=a=>clear(e,new V3(a.p.x,a.p.y+1.2*a.sz,a.p.z));if((q.lt=(q.lt||0)-TICK)<=0){q.lt=.15;q.fool??=Math.random()<[.95,.85,.7,.5][clamp(+G.cfg.level|0,0,3)];q.as=see(q.a)&&(q.fool||!see(me))}return q.as?q.a:me}
-function shop1(a){a.bt={w:0,cd:.6,at:1+Math.random()*3};if(!a.gad){const L=GSELL.filter(k=>k!=='grap'&&GIT[k].c<=a.coins);if(L.length&&(Math.random()>.2||a.coins>3)){a.gad=L[Math.floor(Math.random()*L.length)];a.coins-=GIT[a.gad].c}}a.nade=a.gad?GIT[a.gad].u:0}
+function shop1(a){a.bt={w:0,cd:.6,at:1+Math.random()*3};if(!a.gad){const L=GSELL.filter(k=>(+G.cfg.level===0?k==='decoy'||k==='ice':k!=='grap')&&GIT[k].c<=a.coins);if(L.length&&(Math.random()>.2||a.coins>3)){a.gad=L[Math.floor(Math.random()*L.length)];a.coins-=GIT[a.gad].c}}a.nade=a.gad?GIT[a.gad].u:0}
 
 /* ---------- coins and the shop ---------- */
 function start(c){/* off only when a friend's page is too old to know them */on=c.gad===undefined||!!c.gad;coins=GSET.start;fresh=false;for(const a of new Set([me,foe,...DM.all.map(q=>q.a)])){a.gad='';a.nade=a.szT=a.blind=0;a.coins=GSET.start;a.over=a.bt=null}if(c.range)coins=99;$('#gst').textContent=T_=''}
