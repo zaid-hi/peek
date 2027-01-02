@@ -82,8 +82,13 @@ body.mob .panel>div,body.mob #set>div,body.mob #xset>div{max-height:calc(100dvh 
 body.mob #xset #xp{top:-18px}
 body.mob th,body.mob td{padding:5px 0;font-size:14px}
 @media(orientation:landscape){body.mob #pause>div{grid-template-columns:1fr 1fr}body.mob #pause>div>:is(h2,p,#resume,#pfree){grid-column:1/3}}
-/* the start button stays in reach while the menu scrolls under it */
-@media(orientation:landscape){body.mob #play{position:fixed;right:calc(20px + var(--sr));bottom:calc(20px + var(--sb));z-index:2;padding:0 34px;min-height:56px}}
+/* Stop the scrolling controls above the pinned action. */
+@media(orientation:landscape){
+ body.mob #menu:is([data-page=bot]:has(#bot:not([hidden])),[data-page=rules],[data-page=friend]:has(#make:not([hidden]))){bottom:calc(80px + var(--sb))}
+ body.mob #menu :is(#play,#rdone,#make button){position:fixed;right:calc(16px + var(--sr));bottom:calc(12px + var(--sb));z-index:2;min-height:56px}
+ body.mob #top[hidden]+#menu[data-page=first]{padding-block:10px;gap:6px}
+ body.mob #menu #first{gap:8px}body.mob #menu #first dl{margin:0;padding-top:8px}
+}
 @media(orientation:portrait){body.mob #bot .acts{position:sticky;bottom:0;z-index:2;padding:8px 0;background:var(--ink)}}
 /* the usual HUD, moved out from under the thumbs */
 body.mob #score{top:calc(6px + var(--st));grid-template-columns:1fr 60px 1fr;padding:5px 12px 4px}body.mob #score span{font-size:22px;gap:8px}body.mob #score em{font-size:12px;max-width:92px;overflow:hidden;text-overflow:ellipsis}body.mob #clock{font-size:15px}
@@ -92,7 +97,7 @@ body.mob #sl,body.mob #buy{pointer-events:auto}
 body.mob #sl{top:calc(58px + var(--st));bottom:auto;right:calc(12px + var(--sr));gap:4px;font-size:12px}
 body.mob #sl li{display:grid;place-items:center;width:76px;height:48px;line-height:1.15;padding:2px 6px;overflow:hidden;text-align:center;background:#14211f8c;border:1px solid #f1e8d833}
 body.mob #sl .on{background:var(--pl);border-color:var(--pl)}body.mob #sl kbd,body.mob #sl .gi{display:none}
-body.mob #feed{top:calc(84px + var(--st));right:auto;left:calc(12px + var(--sl));justify-items:start;font-size:13px}body.mob #feed .gi{width:54px;height:18px}
+body.mob #feed{top:calc(96px + var(--st));right:auto;left:calc(12px + var(--sl));justify-items:start;font-size:13px}body.mob #feed .gi{width:54px;height:18px}
 body.mob #net,body.mob #net.bad{top:calc(48px + var(--st));right:auto;left:50%;transform:translateX(-50%);font-size:12px}
 body.mob #tip{top:auto;bottom:calc(50px + var(--bo));left:46%;max-width:38vw;font-size:14px;padding:5px 12px 6px}
 body.mob #spd{bottom:118px;font-size:18px}
