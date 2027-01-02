@@ -45,7 +45,7 @@ const DM={on:false,ffa:false,all:[],cur:null,killer:null,TIME:300,HEAL:40,NAMES:
   title(){const L=this.all.filter(q=>q.name),i=L.filter(q=>q.k>this.k||q.k===this.k&&q.d<this.d).length;return i?'You came '+(i===L.length?'last':['','second','third'][i]):L.some(q=>q.k===this.k&&q.d===this.d)?'You tied for first':'You won the '+(this.ffa?'free for all':'deathmatch')},
   // said on the scoreboard when kills alone did not settle your place
   tie(){return this.all.some(q=>q.name&&q.k===this.k&&q.d!==this.d)?' With equal kills, fewer deaths wins.':''},
-  end(){buy(0);G.st='over';G.lap=true;G.t=4.5;const r=this.rank();tipN++;$('#tip').textContent=MOB?'':'Enter for the scoreboard';banner(this.title(),r.map(q=>q.name+' '+q.k).join(', '))},
+  end(){buy(0);G.st='over';G.lap=true;G.t=4.5;const r=this.rank();tipN++;$('#tip').textContent=MOB?'':'Enter for results';banner(this.title(),r.map(q=>q.name+' '+q.k).join(', '))},
   // your bullet or blade is about to land: point foe at the living one nearest along it
   aim(o,d,max){let b=null,t=max;for(const q of this.enemies())if(!q.a.dead){const h=rayCaps(o,d,q.s.caps,t);if(h){t=h.t;b=q}}if(b)this.use(b);else if(this.ally(this.cur))this.use(this.all[0])},
   // the living one closest to your crosshair, for the aim help on phones
